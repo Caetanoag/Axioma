@@ -1,6 +1,11 @@
 import type { PoolClient } from "pg";
 import pool from "../../db/pool";
 import { ForbiddenError } from "../../lib/errors";
+import {
+	getLinkedTags,
+	replaceLinkedTags,
+	type Tag,
+} from "../tags/tags.repository";
 import { hasWorkspacePermission } from "../workspaces/workspaces.repository";
 
 export type ProjectVisibility = "private" | "workspace" | "public";
@@ -18,11 +23,7 @@ export type Project = {
 	archived_at: Date | null;
 };
 
-export type Tag = {
-	id: number;
-	title: string;
-	description: string;
-};
+export type { Tag } from "../tags/tags.repository";
 
 export type ProjectWithTags = Project & { tags: Tag[] };
 const PROJECT_COLUMNS = `
@@ -299,19 +300,8 @@ export const restoreProject = async (
 	return result.rows[0];
 };
 
-export const getProjectTags = async (projectId: number): Promise<Tag[]> => {
-	const result = await pool.query<Tag>(
-		`
-            select t.id, t.title, t.description
-            from project_tags pt
-            join tags t on t.id = pt.tag_id
-            where pt.project_id = $1
-            order by t.title asc
-        `,
-		[projectId],
-	);
-	return result.rows;
-};
+export const getProjectTags = (projectId: number): Promise<Tag[]> =>
+	getLinkedTags("project", projectId);
 
 export const getTagsByProjectIds = async (
 	projectIds: number[],
@@ -348,11 +338,8 @@ export const replaceProjectTags = async (
 	projectId: number,
 	userId: number,
 	titles: string[],
-): Promise<Tag[] | null> => {
-	const client = await pool.connect();
-	try {
-		await client.query("begin");
-
+): Promise<Tag[] | null> =>
+	withProjectTransaction(async (client) => {
 		const access = await findProjectAccess(
 			projectId,
 			userId,
@@ -360,68 +347,19 @@ export const replaceProjectTags = async (
 			false,
 			client,
 		);
-		if (!access) {
-			await client.query("rollback");
-			return null;
-		}
+		if (!access) return null;
 		if (!access.allowed) {
 			throw new ForbiddenError(
 				"You do not have permission to edit this project",
 			);
 		}
 
-		const tagIds: number[] = [];
-		for (const title of titles) {
-			const upsert = await client.query<Tag>(
-				`
-                    insert into tags (title, description)
-                    values ($1, '')
-                    on conflict (title) do update set title = tags.title
-                    returning id, title, description
-                `,
-				[title],
-			);
-			tagIds.push(upsert.rows[0].id);
-		}
-
-		await client.query(`delete from project_tags where project_id = $1`, [
-			projectId,
-		]);
-		if (tagIds.length > 0) {
-			await client.query(
-				`
-                    insert into project_tags (project_id, tag_id)
-                    select $1, unnest($2::bigint[])
-                    on conflict do nothing
-                `,
-				[projectId, tagIds],
-			);
-		}
-
+		const tags = await replaceLinkedTags("project", projectId, titles, client);
 		await client.query(`update projects set updated_at = now() where id = $1`, [
 			projectId,
 		]);
-
-		const tagsResult = await client.query<Tag>(
-			`
-                select t.id, t.title, t.description
-                from project_tags pt
-                join tags t on t.id = pt.tag_id
-                where pt.project_id = $1
-                order by t.title asc
-            `,
-			[projectId],
-		);
-
-		await client.query("commit");
-		return tagsResult.rows;
-	} catch (error) {
-		await client.query("rollback");
-		throw error;
-	} finally {
-		client.release();
-	}
-};
+		return tags;
+	});
 
 export type ProjectMember = {
 	user_id: string;
