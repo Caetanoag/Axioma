@@ -10,6 +10,7 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 
 - **Contas e sessões:** cadastro, login, logout, consulta ao usuário atual (`/auth/me`), lista e revogação de sessões, logout de todos os dispositivos e exclusão da conta protegida por senha. O token é enviado no cabeçalho `Authorization: Bearer <token>` e armazenado no `localStorage` do navegador.
 - **Workspaces e projetos:** criação, edição e exclusão lógica (soft delete) de workspaces e projetos. Projetos têm título, descrição e visibilidade (`private`, `workspace` ou `public`). Projetos arquivados podem ser restaurados.
+- **Project tags:** active and archived projects display their saved tags. Open **Tags** on an active project to view them. Owners and editors can add or remove tags and select **Save** to apply changes. Project tags are shared through the API. Workspace tags are stored in the current browser.
 - **Editor de arquivos:** árvore de arquivos por caminho (`/main.tex`, `capitulos/intro.tex`, etc.), criação e exclusão de arquivos, definição do arquivo principal, edição com destaque de sintaxe LaTeX, autocomplete de comandos e trechos (snippets) com tab stops.
 - **Compilação para PDF:** todos os arquivos do projeto são copiados para um diretório temporário e compilados com `latexmk`. A resposta é o PDF ou o log de erro; compilações que excedem o timeout retornam HTTP 504.
 - **Controle de acesso na API:** o dono tem acesso total; papéis de membro e a visibilidade do projeto definem quem pode ler ou editar. A triagem de acesso acontece no backend.
@@ -142,6 +143,7 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 | Usuários     | `GET /users/:id` (dados públicos do perfil)                                                                                                                                        |
 | Workspaces   | `GET /workspaces`, `POST /workspaces`, `GET /workspaces/:id`, `PATCH /workspaces/:id`, `DELETE /workspaces/:id`                                                                    |
 | Projetos     | `GET /projects`, `POST /projects`, `GET /projects/:id`, `PATCH /projects/:id`, `DELETE /projects/:id`, `POST /projects/:id/restore`                                                |
+| Project tags | `GET /projects/:id/tags`, `PUT /projects/:id/tags` |
 | Arquivos     | `GET/POST /projects/:projectId/files`, `GET/PUT/DELETE /files/:id`, `PATCH /files/:id/main`                                                                                        |
 | Compilação   | `POST /files/:id/compile`                                                                                                                                                          |
 
