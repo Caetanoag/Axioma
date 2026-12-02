@@ -1,0 +1,51 @@
+# LaTeX Editor roadmap
+
+## Completed phase — Frontend parity
+
+### Scope
+
+Expose the existing application API through the browser and align current flows with its validation, permissions, and responses. The PostgreSQL schema is strictly off limits. Keep all of `src/server/`, `db/`, and database definitions, migrations, and generated schema artifacts outside frontend implementation PRs 01–07. Use the existing API and test fixtures or mocked responses for frontend tests.
+
+The baseline is `main` at `b6145f4`. The frontend already calls the authentication, workspace, user, file, and compilation routes and supports project creation, editing, archiving, and restoration. The project tag routes have no browser integration at this baseline. Workspace tags are a separate browser-local feature. The repository's operational routes and features that lack an application endpoint are outside this roadmap.
+
+### Frontend development workflow
+
+- Follow [AGENTS.md](AGENTS.md) and the matching specification in [PRS.md](PRS.md). Use one branch, one dedicated worktree, and one PR per increment.
+- Start the first branch from updated `main`. Start each subsequent branch from updated `main` after the repository owner merges the preceding PR on GitHub. The owner performs every merge manually on GitHub.
+- Use short English Conventional Commits. Each commit changes one file. Split a large change to one file into multiple commits when each step is coherent. Include regenerated `public/js/` files in the same PR as their source changes, in their own commits.
+- Run the existing frontend tests with `bun test src/public/test`. This roadmap uses browser verification for new frontend behavior. Use `bun run build` after source changes and `bun run check` before each commit. Run applicable existing API integration tests against a running test API and PostgreSQL. Compilation verification also needs `latexmk`.
+- Review the complete PR diff for backend and schema changes. Record checks actually run, browser verification, and any limitations in the PR. Track implementation and merge separately.
+
+### Completed increments
+
+| ID | Feature | Branch | Predecessor | Implementation | Merge |
+| --- | --- | --- | --- | --- | --- |
+| 01 | Project tags | `feature-project-tags-ui` | None | Implemented ([PR #1](https://github.com/Caetanoag/LaTeX-Editor/pull/1)) | Merged (`2bf9db3`) |
+| 02 | Project permissions | `feature-project-permissions-ui` | 01 | Implemented ([PR #2](https://github.com/Caetanoag/LaTeX-Editor/pull/2)) | Merged (`2a3ad7a`) |
+| 03 | All accessible projects | `feature-all-accessible-projects` | 02 | Implemented ([PR #3](https://github.com/Caetanoag/LaTeX-Editor/pull/3)) | Merged (`499fe72`) |
+| 04 | Editor file operations | `feature-editor-file-operations` | 03 | Implemented ([PR #4](https://github.com/Caetanoag/LaTeX-Editor/pull/4)) | Merged (`ccde388`) |
+| 05 | Compilation and PDF | `feature-compilation-pdf-ui` | 04 | Implemented ([PR #5](https://github.com/Caetanoag/LaTeX-Editor/pull/5)) | Merged (`f3ce666`) |
+| 06 | Account and session states | `feature-account-session-states` | 05 | Implemented ([PR #6](https://github.com/Caetanoag/LaTeX-Editor/pull/6)) | Merged (`1268943`) |
+| 07 | Project owner profile | `feature-project-owner-profile` | 06 | Implemented ([PR #7](https://github.com/Caetanoag/LaTeX-Editor/pull/7)) | Merged (`11ec729`) |
+
+An increment is implemented when its acceptance criteria and applicable checks are complete. Record it as merged after verifying the merge on GitHub.
+
+## Backend phase — Schema-backed APIs
+
+Implement the capabilities already modeled in `db/schema.sql`. This phase covers the backend, integration tests, and documentation. UI controls and the database schema stay as they are during this phase.
+
+- Use one branch and one worktree per PR. Start each increment from updated `main` once the repository owner manually merges its predecessor on GitHub.
+- Write failing integration tests first. Initialize disposable PostgreSQL with `db/schema.sql` alone, run `bun run check` and affected integration tests, and run the complete backend suite with the API, PostgreSQL, and `latexmk` before closing the phase.
+- Use atomic, one-file Conventional Commits. Review each PR for schema and frontend changes and record actual verification results in its description.
+
+| ID | Feature | Branch | Predecessor | Implementation | Merge |
+| -- | ------- | ------ | ----------- | -------------- | ----- |
+| 08 | Database-backed permissions | `feature-backend-rbac` | 07 | Implemented | Pending |
+| 09 | Workspace members | `feature-workspace-members` | 08 | Planned | Pending |
+| 10 | Workspace invitations | `feature-workspace-invitations` | 09 | Planned | Pending |
+| 11 | Project members | `feature-project-members` | 10 | Planned | Pending |
+| 12 | Editable user profiles | `feature-user-profiles` | 11 | Planned | Pending |
+| 13 | Workspace tags | `feature-workspace-tags` | 12 | Planned | Pending |
+| 14 | Project comments | `feature-project-comments` | 13 | Planned | Pending |
+| 15 | File history | `feature-file-versions` | 14 | Planned | Pending |
+| 16 | Project forks and permanent deletion | `feature-project-fork-and-purge` | 15 | Planned | Pending |
