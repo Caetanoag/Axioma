@@ -34,6 +34,7 @@ type Project = {
 };
 
 type ProjectTag = { title: string };
+type ProjectDetail = Project & { effectiveRole: string };
 
 type Owner = {
 	id: string;
@@ -145,7 +146,12 @@ const workspaceDialogTitle = document.querySelector<HTMLElement>(
 	"#workspace-dialog-title",
 );
 
-const selectedProjectIds = new Set<string>();
+const selectedProjects = new Map<string, Project>();
+let selectedProjectDetail: ProjectDetail | undefined;
+let projectDetailRequest: AbortController | undefined;
+let projectListRequest = 0;
+let currentUserId: string | undefined;
+let archivingProjects = false;
 let editingProjectId: string | null = null;
 let selectedWorkspaceId: string | null = null;
 let editingWorkspaceId: string | null = null;
@@ -208,16 +214,27 @@ const setDialogError = (element: HTMLElement | null, message: string): void => {
 	element.classList.toggle("hidden", message === "");
 };
 
+const ownsProject = (project: Project): boolean =>
+	currentUserId === String(project.owner_id);
+
+const canEditProject = ({ effectiveRole }: ProjectDetail): boolean =>
+	effectiveRole === "owner" || effectiveRole === "editor";
+
 const updateSelectionCard = (): void => {
-	const count = selectedProjectIds.size;
+	const count = selectedProjects.size;
 	const hasProjects = count > 0;
 	selectionCard?.classList.toggle("hidden", !hasProjects || showArchived);
 	if (selectionCount) {
 		selectionCount.textContent =
 			count === 1 ? "1 project selected" : `${count} projects selected`;
 	}
-	if (editProjectButton) editProjectButton.disabled = count !== 1;
-	if (archiveProjectsButton) archiveProjectsButton.disabled = !hasProjects;
+	if (editProjectButton)
+		editProjectButton.disabled =
+			!selectedProjectDetail || !canEditProject(selectedProjectDetail);
+	if (archiveProjectsButton)
+		archiveProjectsButton.disabled =
+			archivingProjects ||
+			!Array.from(selectedProjects.values()).some(ownsProject);
 
 	const showWorkspace =
 		!showArchived &&
@@ -255,7 +272,9 @@ const updateSelectionCard = (): void => {
 };
 
 const clearSelection = (): void => {
-	selectedProjectIds.clear();
+	projectDetailRequest?.abort();
+	selectedProjectDetail = undefined;
+	selectedProjects.clear();
 	updateSelectionCard();
 };
 
@@ -303,6 +322,33 @@ const apiFetch = async <T>(
 	}
 	if (response.status === 204) return undefined as T;
 	return (await response.json()) as T;
+};
+
+const loadSelectedProjectDetail = async (): Promise<void> => {
+	projectDetailRequest?.abort();
+	selectedProjectDetail = undefined;
+	updateSelectionCard();
+	if (selectedProjects.size !== 1) return;
+
+	const [project] = selectedProjects.values();
+	const request = new AbortController();
+	projectDetailRequest = request;
+	try {
+		const { project: detail } = await apiFetch<{ project: ProjectDetail }>(
+			`/projects/${project.id}`,
+			{ signal: request.signal },
+		);
+		if (request.signal.aborted) return;
+		selectedProjectDetail = detail;
+		updateSelectionCard();
+	} catch (error) {
+		if (!request.signal.aborted)
+			showMessage(
+				error instanceof Error
+					? error.message
+					: "Unable to load project permissions.",
+			);
+	}
 };
 
 const relativeTime = (isoDate: string): string => {
@@ -490,24 +536,34 @@ const openProjectTagsDialog = async (
 
 const loadProjects = async (workspace: Workspace): Promise<void> => {
 	if (!projectsBody) return;
+	const request = ++projectListRequest;
+	const archived = showArchived;
 
 	clearMessage();
 	clearSelection();
 	projectsBody.replaceChildren();
 
 	try {
-		const query = showArchived
+		const query = archived
 			? `/projects?workspaceId=${workspace.id}&archived=true`
 			: `/projects?workspaceId=${workspace.id}`;
-		const { projects } = await apiFetch<{ projects: Project[] }>(query);
+		const [{ projects }, userId] = await Promise.all([
+			apiFetch<{ projects: Project[] }>(query),
+			currentUserId ??
+				apiFetch<{ user: { id: string | number } }>("/auth/me")
+					.then(({ user }) => String(user.id))
+					.catch(() => undefined),
+		]);
+		if (request !== projectListRequest) return;
+		currentUserId = userId;
 		if (projects.length === 0) {
 			const row = document.createElement("tr");
 			const cell = textCell(
-				showArchived
+				archived
 					? "No archived projects in this workspace."
 					: "No projects in this workspace yet.",
 			);
-			cell.colSpan = showArchived ? 4 : 5;
+			cell.colSpan = archived ? 4 : 5;
 			row.appendChild(cell);
 			projectsBody.appendChild(row);
 			return;
@@ -525,18 +581,23 @@ const loadProjects = async (workspace: Workspace): Promise<void> => {
 				}
 			}),
 		);
+		if (request !== projectListRequest) return;
 
 		for (const project of projects) {
 			const row = document.createElement("tr");
 
-			if (!showArchived) {
+			if (!archived) {
 				const checkboxCell = document.createElement("td");
 				const checkbox = document.createElement("input");
 				checkbox.type = "checkbox";
 				checkbox.className = "table-checkbox";
 				checkbox.dataset.projectId = project.id;
-				checkbox.checked = selectedProjectIds.has(project.id);
 				checkbox.setAttribute("aria-label", `Select ${project.title}`);
+				checkbox.addEventListener("change", () => {
+					if (checkbox.checked) selectedProjects.set(project.id, project);
+					else selectedProjects.delete(project.id);
+					void loadSelectedProjectDetail();
+				});
 				checkboxCell.appendChild(checkbox);
 				row.appendChild(checkboxCell);
 			}
@@ -552,16 +613,16 @@ const loadProjects = async (workspace: Workspace): Promise<void> => {
 			row.appendChild(textCell(relativeTime(project.updated_at)));
 
 			const actionsCell = document.createElement("td");
-			if (showArchived) {
+			if (archived && ownsProject(project)) {
 				const restoreButton = document.createElement("button");
 				restoreButton.type = "button";
 				restoreButton.textContent = "Restore";
 				restoreButton.setAttribute("aria-label", `Restore ${project.title}`);
 				restoreButton.addEventListener("click", () => {
-					void restoreProject(project);
+					void restoreProject(project, restoreButton);
 				});
 				actionsCell.appendChild(restoreButton);
-			} else {
+			} else if (!archived) {
 				actionsCell.classList.add("project-row-actions");
 				const editorLink = document.createElement("a");
 				editorLink.className = "project-open-link";
@@ -585,39 +646,39 @@ const loadProjects = async (workspace: Workspace): Promise<void> => {
 
 			projectsBody.appendChild(row);
 		}
+		if (currentUserId === undefined)
+			showMessage(
+				"Unable to verify project ownership. Reload to enable archive and restore for your projects.",
+			);
 	} catch {
+		if (request !== projectListRequest) return;
 		showMessage(
-			showArchived
+			archived
 				? "Unable to load archived projects."
 				: "Unable to load projects.",
 		);
 	}
 };
 
-const restoreProject = async (project: Project): Promise<void> => {
+const restoreProject = async (
+	project: Project,
+	button: HTMLButtonElement,
+): Promise<void> => {
+	if (!ownsProject(project) || button.disabled) return;
 	if (!window.confirm(`Restore "${project.title}"?`)) return;
 
+	button.disabled = true;
 	try {
 		await apiFetch(`/projects/${project.id}/restore`, { method: "POST" });
 		if (currentWorkspace) await loadProjects(currentWorkspace);
 		showMessage(`Restored "${project.title}".`);
-	} catch {
-		showMessage("Unable to restore project.");
+	} catch (error) {
+		const reason = error instanceof Error ? ` ${error.message}` : "";
+		showMessage(`Unable to restore "${project.title}".${reason}`);
+	} finally {
+		button.disabled = false;
 	}
 };
-
-projectsBody?.addEventListener("change", (event) => {
-	const target = event.target;
-	if (!(target instanceof HTMLInputElement)) return;
-	if (!target.matches(".table-checkbox")) return;
-
-	const projectId = target.dataset.projectId;
-	if (!projectId) return;
-
-	if (target.checked) selectedProjectIds.add(projectId);
-	else selectedProjectIds.delete(projectId);
-	updateSelectionCard();
-});
 
 const renderWorkspaceButtons = (
 	workspaces: Workspace[],
@@ -668,6 +729,7 @@ const loadWorkspaces = async (preferredId?: string): Promise<void> => {
 			workspaces.find((workspace) => workspace.id === storedId) ??
 			workspaces[0];
 		if (!selected) {
+			projectListRequest++;
 			currentWorkspace = undefined;
 			selectedWorkspaceId = null;
 			clearSelection();
@@ -875,34 +937,21 @@ createProjectButton?.addEventListener("click", () => {
 
 cancelProjectButton?.addEventListener("click", () => projectDialog?.close());
 
-const openEditProjectDialog = async (projectId: string): Promise<void> => {
-	resetProjectDialog();
-	if (submitProjectButton) submitProjectButton.disabled = true;
-	try {
-		const { project } = await apiFetch<{ project: Project }>(
-			`/projects/${projectId}`,
-		);
-		editingProjectId = projectId;
-		if (projectDialogTitle) projectDialogTitle.textContent = "Edit Project";
-		if (submitProjectButton) submitProjectButton.textContent = "Save";
-		if (projectTitleInput) projectTitleInput.value = project.title;
-		if (projectDescriptionInput)
-			projectDescriptionInput.value = project.description ?? "";
-		if (projectVisibilitySelect)
-			projectVisibilitySelect.value = project.visibility;
-		projectDialog?.showModal();
-		projectTitleInput?.focus();
-	} catch {
-		showMessage("Unable to load project.");
-	} finally {
-		if (submitProjectButton) submitProjectButton.disabled = false;
-	}
-};
-
 editProjectButton?.addEventListener("click", () => {
-	if (selectedProjectIds.size !== 1) return;
-	const [projectId] = selectedProjectIds;
-	if (projectId) void openEditProjectDialog(projectId);
+	const project = selectedProjectDetail;
+	if (!project || !canEditProject(project)) return;
+
+	resetProjectDialog();
+	editingProjectId = project.id;
+	if (projectDialogTitle) projectDialogTitle.textContent = "Edit Project";
+	if (submitProjectButton) submitProjectButton.textContent = "Save";
+	if (projectTitleInput) projectTitleInput.value = project.title;
+	if (projectDescriptionInput)
+		projectDescriptionInput.value = project.description ?? "";
+	if (projectVisibilitySelect)
+		projectVisibilitySelect.value = project.visibility;
+	projectDialog?.showModal();
+	projectTitleInput?.focus();
 });
 
 archivedButton?.addEventListener("click", () => {
@@ -912,27 +961,47 @@ archivedButton?.addEventListener("click", () => {
 	else projectsBody?.replaceChildren();
 });
 
-archiveProjectsButton?.addEventListener("click", () => {
-	const projectIds = [...selectedProjectIds];
-	if (projectIds.length === 0) return;
+archiveProjectsButton?.addEventListener("click", async () => {
+	const projects = [...selectedProjects.values()].filter(ownsProject);
+	if (archivingProjects || projects.length === 0) return;
 
 	const label =
-		projectIds.length === 1 ? "this project" : `${projectIds.length} projects`;
-	if (!window.confirm(`Archive ${label}?`)) return;
+		projects.length === 1
+			? `"${projects[0].title}"`
+			: `${projects.length} projects`;
+	const skipped = selectedProjects.size - projects.length;
+	const scope =
+		skipped > 0
+			? ` Only projects you own will be archived. Other selected projects: ${skipped}.`
+			: "";
+	if (!window.confirm(`Archive ${label}?${scope}`)) return;
 
-	void (async () => {
-		try {
-			await Promise.all(
-				projectIds.map((projectId) =>
-					apiFetch<void>(`/projects/${projectId}`, { method: "DELETE" }),
-				),
-			);
-			clearSelection();
-			if (currentWorkspace) await loadProjects(currentWorkspace);
-		} catch {
-			showMessage("Unable to archive selected projects.");
-		}
-	})();
+	archivingProjects = true;
+	updateSelectionCard();
+	const results = await Promise.allSettled(
+		projects.map((project) =>
+			apiFetch<void>(`/projects/${project.id}`, { method: "DELETE" }),
+		),
+	);
+	if (currentWorkspace) await loadProjects(currentWorkspace);
+	archivingProjects = false;
+	updateSelectionCard();
+
+	const failures = results.flatMap((result, index) => {
+		if (result.status === "fulfilled") return [];
+		const reason =
+			result.reason instanceof Error
+				? result.reason.message
+				: "Request failed.";
+		return [`Failed to archive "${projects[index].title}": ${reason}`];
+	});
+	const archived = projects.length - failures.length;
+	showMessage(
+		[
+			`Archived ${archived} of ${projects.length} ${projects.length === 1 ? "project" : "projects"}.`,
+			...failures,
+		].join(" "),
+	);
 });
 
 createProjectForm?.addEventListener("submit", async (event) => {
@@ -971,11 +1040,13 @@ createProjectForm?.addEventListener("submit", async (event) => {
 		projectDialog?.close();
 		clearSelection();
 		if (currentWorkspace) await loadProjects(currentWorkspace);
-	} catch {
+	} catch (error) {
 		setDialogError(
 			projectDialogError,
 			editingProjectId
-				? "Unable to update project."
+				? error instanceof Error
+					? error.message
+					: "Unable to update project."
 				: "Unable to create project.",
 		);
 	} finally {
