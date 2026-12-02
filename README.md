@@ -10,8 +10,8 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 
 - **Contas e sessões:** cadastro, login, logout, consulta ao usuário atual (`/auth/me`), lista e revogação de sessões, logout de todos os dispositivos e exclusão da conta protegida por senha. O token é enviado no cabeçalho `Authorization: Bearer <token>` e armazenado no `localStorage` do navegador.
 - **Workspaces e projetos:** criação, edição e exclusão lógica (soft delete) de workspaces e projetos. Projetos têm título, descrição e visibilidade (`private`, `workspace` ou `public`). Projetos arquivados podem ser restaurados.
-- **Project tags:** active and archived projects display their saved tags. Open **Tags** on an active project to view them. Owners and editors can add or remove tags and select **Save** to apply changes. Project tags are shared through the API. Workspace tags are stored in the current browser.
-- **Project actions:** owners and editors can edit project details. Only owners can archive or restore projects. When a selection includes projects owned by different users, the archive confirmation shows how many projects will be skipped. The dashboard refreshes the list and reports failed requests after the batch.
+- **Project tags:** active and archived projects display their saved tags. Open **Tags** on an active project to view them. Owners can add or remove tags and select **Save** to apply changes. Project tags are shared through the API. Workspace tags are stored in the current browser.
+- **Project actions:** the default API role matrix grants project metadata updates, archiving, and restoration to project owners. When a selection includes projects owned by different users, the archive confirmation shows how many projects will be skipped. The dashboard refreshes the list and reports failed requests after the batch.
 - **All projects:** browse projects you can access across workspaces, including public projects and projects shared with your account. Use **Archived** to switch the current list. Select a workspace to filter the list or create a project.
 - **Owner profiles:** select an owner name in the project list to see their username, account creation date, and last login when available.
 - **Editor de arquivos:** árvore de arquivos por caminho (`/main.tex`, `capitulos/intro.tex`, etc.), criação e exclusão de arquivos, definição do arquivo principal, edição com destaque de sintaxe LaTeX, autocomplete de comandos e trechos (snippets) com tab stops.
@@ -155,6 +155,10 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 | Compilação   | `POST /files/:id/compile`                                                                                                                                                          |
 
 `GET /projects` aceita `workspaceId` e `archived=true` para listar projetos arquivados. `GET /health` serve para checar se a API está viva.
+
+The API checks the database role and permission grants for workspace and project operations. In the default matrix, workspace owners and admins can edit the workspace and create projects. Workspace deletion requires the owner role. Project editors can create files, save content, and set the main file. Project owners can also edit project metadata, replace project tags, archive or restore the project, and delete files.
+
+Public projects allow authenticated users to read and compile. Workspace-visible projects extend that access to workspace members. Project membership grants apply until their expiration. Deleting a workspace hides its active and archived projects, files, and tags and prevents compilation. The current dashboard and editor may still show controls that the API rejects with `403`.
 
 ## Desenvolvimento
 
