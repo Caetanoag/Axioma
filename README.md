@@ -22,7 +22,7 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 
 ### O que ainda não está implementado
 
-The API supports workspace members, invitations, direct project sharing, and comment threads. See the backend roadmap for file history. Real-time collaborative editing is outside the current roadmap.
+The API supports workspace members, invitations, direct project sharing, comment threads, and file history. Real-time collaborative editing is outside the current roadmap.
 
 ## Stack
 
@@ -158,6 +158,7 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 | Project members | `GET/POST /projects/:id/members`, `PATCH/DELETE /projects/:id/members/:userId` |
 | Project comments | `GET/POST /projects/:id/comments`, `PATCH/DELETE /projects/:id/comments/:commentId`, `PATCH /projects/:id/comments/:commentId/resolution` |
 | Arquivos     | `GET/POST /projects/:projectId/files`, `GET/PUT/DELETE /files/:id`, `PATCH /files/:id/main`                                                                                        |
+| File history | `GET/POST /files/:id/versions`, `GET /files/:id/versions/:versionId`, `POST /files/:id/versions/:versionId/restore` |
 | Compilação   | `POST /files/:id/compile`                                                                                                                                                          |
 
 `GET /projects` aceita `workspaceId` e `archived=true` para listar projetos arquivados. `GET /health` serve para checar se a API está viva.
@@ -185,6 +186,10 @@ The list returns `{ members }`, including expired grants. A grant or update retu
 Authenticated users with project read access can list comments, including resolved threads. Creating a comment requires `project.comment`. Send `{ "content": "Review this section", "fileId": "42", "lineNumber": 3 }` to anchor a new thread to a file and line. Omit the line for a file-level thread and omit both anchor fields for a project-level thread. Replies use `parentId` and inherit the parent's anchor.
 
 Authors with active project access can edit their own comment's `content`. The author or project owner can delete a comment and its replies. Resolve or reopen a thread through its root comment ID with `{ "resolved": true }` or `{ "resolved": false }`. This requires `project.comment.resolve`.
+
+File history reads require `project.file.read`. Listing returns revision metadata, and reading one revision includes its content. Saving and restoring require `project.file.write`. Send `{ "fileContent": "...", "message": "Optional note" }` to `POST /files/:id/versions`. It saves the content and records a revision if the latest revision differs and is at least ten minutes old. The first request records an initial revision. The response contains `{ file, version }` with status `201` for a new revision or `200` with a null version for a save only.
+
+Restoring a revision records the change immediately if the saved file differs from the selected revision, including when unsnapshotted edits are undone. Restoring identical content returns a null version. Call the snapshot endpoint to record revisions.
 
 Workspace members can read tags through `GET /workspaces/:id/tags`. Replacing tags through `PUT /workspaces/:id/tags` requires `workspace.update` and accepts the project tag format `{ "tags": [{ "title": "Documentation" }] }`. Send `{ "tags": [] }` to clear the workspace's tags. The response contains `{ tags }` with each tag's `id`, `title`, and `description`. Tags shared with other workspaces or projects remain available there.
 
