@@ -41,7 +41,7 @@
 			<div class="sidebar-section">
 				<div class="sidebar-label">Files</div>
 				<div id="editor-file-tree" class="file-tree"></div>
-				<p id="main-file-status" class="form-help hidden" role="status">No main file selected.</p>
+				<p id="main-file-status" class="form-help hidden" role="status"></p>
 				<button type="button" id="new-file-button" class="create-button" disabled>
 					+ New File
 				</button>
@@ -75,7 +75,10 @@
 		</section>
 
 		<section class="preview-pane" id="preview-pane">
-			<div class="pane-header">PDF preview</div>
+			<div class="pane-header">
+				<span>PDF preview</span>
+				<a id="pdf-download" class="hidden" download>Download PDF</a>
+			</div>
 			<iframe
 				id="pdf-preview"
 				class="pdf-preview"
