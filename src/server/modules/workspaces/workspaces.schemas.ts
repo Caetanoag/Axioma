@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { databaseIdSchema } from "../../lib/id-schema";
 
 export const createWorkspaceSchema = z.object({
 	name: z
@@ -35,20 +36,14 @@ export const updateWorkspaceSchema = z.object({
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>;
 export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceSchema>;
 
-export const workspaceRecordIdSchema = z
-	.string()
-	.regex(/^[1-9][0-9]{0,18}$/)
-	.refine(
-		(id) => id.length < 19 || id <= "9223372036854775807",
-		"ID exceeds the PostgreSQL bigint range",
-	);
+export { databaseIdSchema as workspaceRecordIdSchema };
 
 export const workspaceMembersParamsSchema = z.object({
-	id: workspaceRecordIdSchema,
+	id: databaseIdSchema,
 });
 
 export const workspaceMemberParamsSchema = workspaceMembersParamsSchema.extend({
-	userId: workspaceRecordIdSchema,
+	userId: databaseIdSchema,
 });
 
 export const updateWorkspaceMemberSchema = z.object({
