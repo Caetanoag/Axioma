@@ -153,6 +153,7 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 | Workspace invitations | `GET/POST /workspaces/:id/invitations`, `DELETE /workspaces/:id/invitations/:invitationId` |
 | Invitation lookup and acceptance | `GET /invite/:token`, `POST /invite/:token/accept`, `GET /users/me/invitations`, `POST /users/me/invitations/:invitationId/accept` |
 | Projetos     | `GET /projects`, `POST /projects`, `GET /projects/:id`, `PATCH /projects/:id`, `DELETE /projects/:id`, `POST /projects/:id/restore`                                                |
+| Project forks and permanent deletion | `POST /projects/:id/fork`, `DELETE /projects/:id/permanent` |
 | Project tags | `GET /projects/:id/tags`, `PUT /projects/:id/tags` |
 | Workspace tags | `GET /workspaces/:id/tags`, `PUT /workspaces/:id/tags` |
 | Project members | `GET/POST /projects/:id/members`, `PATCH/DELETE /projects/:id/members/:userId` |
@@ -182,6 +183,10 @@ Anyone with a valid link can read the workspace name, offered role, and expirati
 Project owners with `project.member.manage` can share a project directly with an existing account. Send `{ "userId": "42", "role": "editor", "expiresAt": "2030-01-01T12:00:00Z" }` to grant access. Roles are `editor`, `commenter`, and `reader`. The optional `expiresAt` accepts a future ISO 8601 timestamp. A direct grant works for a private project without requiring membership in the project's workspace.
 
 The list returns `{ members }`, including expired grants. A grant or update returns `{ member }`. Removal returns `204`. Send a new `role`, a new `expiresAt`, or both to update a grant. Omit `expiresAt` in an update to retain the current expiration, or send `null` to grant indefinite access. The project owner membership is protected.
+
+Fork a project through `POST /projects/:id/fork` with `{ "workspaceId": "42" }`. The source requires `project.fork` and the destination requires `workspace.project.create`. The caller owns the private fork. It copies the current files, main file, and project tags, and records the source in `forked_from_id`. Other memberships, comments, and revisions stay with the source.
+
+`DELETE /projects/:id` archives a project. To permanently delete an archived project, its owner must have `project.delete` and send `{ "confirm": true }` to `DELETE /projects/:id/permanent`. Existing forks retain their content, and their source reference becomes null.
 
 Authenticated users with project read access can list comments, including resolved threads. Creating a comment requires `project.comment`. Send `{ "content": "Review this section", "fileId": "42", "lineNumber": 3 }` to anchor a new thread to a file and line. Omit the line for a file-level thread and omit both anchor fields for a project-level thread. Replies use `parentId` and inherit the parent's anchor.
 
