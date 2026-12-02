@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { databaseIdSchema } from "../../lib/id-schema";
 
 const VISIBILITIES = ["private", "workspace", "public"] as const;
 
@@ -64,3 +65,42 @@ export const putProjectTagsSchema = z
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 export type PutProjectTagsInput = z.infer<typeof putProjectTagsSchema>;
+
+const memberRoleSchema = z.enum(["editor", "commenter", "reader"]);
+const expirationSchema = z.iso
+	.datetime({ offset: true })
+	.transform((value) => new Date(value))
+	.nullable()
+	.optional();
+
+export const projectMembersParamsSchema = z.object({
+	id: databaseIdSchema,
+});
+
+export const projectMemberParamsSchema = projectMembersParamsSchema.extend({
+	userId: databaseIdSchema,
+});
+
+export const grantProjectMemberSchema = z.strictObject({
+	userId: z.union([
+		databaseIdSchema,
+		z.number().int().positive().transform(String),
+	]),
+	role: memberRoleSchema,
+	expiresAt: expirationSchema,
+});
+
+export const updateProjectMemberSchema = z
+	.strictObject({
+		role: memberRoleSchema.optional(),
+		expiresAt: expirationSchema,
+	})
+	.refine(
+		(input) => input.role !== undefined || input.expiresAt !== undefined,
+		"Provide a role or expiration",
+	);
+
+export type GrantProjectMemberInput = z.infer<typeof grantProjectMemberSchema>;
+export type UpdateProjectMemberInput = z.infer<
+	typeof updateProjectMemberSchema
+>;
