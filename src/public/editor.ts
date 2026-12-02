@@ -65,6 +65,7 @@ const autocompleteMenu =
 	document.querySelector<HTMLElement>("#autocomplete-menu");
 const highlightLayer = document.querySelector<HTMLElement>("#highlight-layer");
 const pdfPreview = document.querySelector<HTMLIFrameElement>("#pdf-preview");
+const pdfDownload = document.querySelector<HTMLAnchorElement>("#pdf-download");
 const compileLog = document.querySelector<HTMLElement>("#compile-log");
 const saveButton = document.querySelector<HTMLButtonElement>("#save-button");
 const setMainButton =
@@ -207,9 +208,17 @@ const refreshActions = (): void => {
 			!canChangeFiles || !opened || activeFile?.is_main === true;
 	if (deleteFileButton) deleteFileButton.disabled = !opened || !canChangeFiles;
 	if (newFileButton) newFileButton.disabled = !canChangeFiles;
-	if (compileButton)
+	if (compileButton) {
 		compileButton.disabled =
-			!opened || !!openingFile || !!pendingSave || changingFiles || compiling;
+			!opened ||
+			!files.some((file) => file.is_main) ||
+			!!openingFile ||
+			!!pendingSave ||
+			changingFiles ||
+			compiling;
+		const label = compiling ? "Compiling…" : "Compile PDF";
+		if (compileButton.textContent !== label) compileButton.textContent = label;
+	}
 	if (codeEditor) {
 		codeEditor.disabled = !opened;
 		codeEditor.readOnly = !canEdit;
@@ -536,11 +545,19 @@ const appendNode = (
 
 const renderTree = (): void => {
 	if (!fileTree) return;
-	if (mainFileStatus)
-		mainFileStatus.classList.toggle(
-			"hidden",
-			files.length === 0 || files.some((file) => file.is_main),
-		);
+	if (mainFileStatus) {
+		const main = files.find((file) => file.is_main);
+		let status = "This project has no main file.";
+		if (main) status = `Main file · ${main.file_path}`;
+		else if (canWrite)
+			status =
+				files.length > 0
+					? "No main file. Open a file and choose Set as main."
+					: "Create a file to set the project's main file.";
+		if (mainFileStatus.textContent !== status)
+			mainFileStatus.textContent = status;
+		mainFileStatus.classList.remove("hidden");
+	}
 	fileTree.replaceChildren();
 
 	const root = buildTree(files);
@@ -679,12 +696,25 @@ const setDialogError = (message: string): void => {
 };
 
 const compile = async (): Promise<void> => {
-	const file = activeFile;
-	if (!file || openingFile || pendingSave || changingFiles || compiling) return;
+	const main = files.find((file) => file.is_main);
+	if (
+		!main ||
+		!activeFile ||
+		openingFile ||
+		pendingSave ||
+		changingFiles ||
+		compiling
+	)
+		return;
 	compiling = true;
+	if (compileLog) {
+		compileLog.textContent = "";
+		compileLog.classList.add("hidden");
+	}
+	showMessage("Compiling PDF…");
 	refreshActions();
 	try {
-		if (canWrite) {
+		if (canWrite && dirty) {
 			try {
 				await saveFile(false);
 			} catch (error) {
@@ -692,26 +722,49 @@ const compile = async (): Promise<void> => {
 				return;
 			}
 		}
-		const response = await authFetch(`/files/${file.id}/compile`, {
+		const response = await authFetch(`/files/${main.id}/compile`, {
 			method: "POST",
 		});
 		const contentType = response.headers.get("content-type") ?? "";
-		if (contentType.includes("application/pdf")) {
-			const blob = await response.blob();
-			if (pdfObjectUrl) URL.revokeObjectURL(pdfObjectUrl);
-			pdfObjectUrl = URL.createObjectURL(blob);
-			if (pdfPreview) pdfPreview.src = pdfObjectUrl;
-			compileLog?.classList.add("hidden");
-			showMessage("PDF compiled.");
-		} else {
-			const data = (await response.json().catch(() => undefined)) as
-				| { message?: string }
-				| undefined;
-			showMessage(data?.message ?? "Compilation failed.");
+		if (!contentType.includes("application/pdf")) {
+			showMessage("The server did not return a PDF.");
+			return;
 		}
+		const filename =
+			response.headers
+				.get("Content-Disposition")
+				?.match(/(?:^|;)\s*filename="([^"]+)"/i)?.[1] ?? "document.pdf";
+		const duration = response.headers.get("X-Compile-Duration-Ms");
+		const url = URL.createObjectURL(await response.blob());
+		const previousUrl = pdfObjectUrl;
+		pdfObjectUrl = url;
+		if (pdfPreview) {
+			pdfPreview.src = url;
+			pdfPreview.title = filename;
+		}
+		if (pdfDownload) {
+			pdfDownload.href = url;
+			pdfDownload.download = filename;
+			pdfDownload.classList.remove("hidden");
+		}
+		if (previousUrl) URL.revokeObjectURL(previousUrl);
+		showMessage(
+			duration && /^\d+$/.test(duration)
+				? `PDF compiled in ${duration} ms.`
+				: "PDF compiled.",
+		);
 	} catch (error) {
+		if (error instanceof EditorApiError && error.code === "compile_timeout") {
+			showMessage(`Compilation timed out. ${error.message}`);
+			return;
+		}
 		showError(error, "Unable to compile the project.");
-		if (error instanceof EditorApiError && error.log && compileLog) {
+		if (
+			error instanceof EditorApiError &&
+			error.code === "compile_error" &&
+			error.log &&
+			compileLog
+		) {
 			compileLog.textContent = error.log;
 			compileLog.classList.remove("hidden");
 		}
@@ -993,5 +1046,8 @@ const initEditor = async (): Promise<void> => {
 };
 
 if (document.body.dataset.page === "editor" && hasValidSession()) {
+	window.addEventListener("pagehide", (event) => {
+		if (!event.persisted && pdfObjectUrl) URL.revokeObjectURL(pdfObjectUrl);
+	});
 	void initEditor();
 }
