@@ -198,8 +198,12 @@ The four project member integration tests failed against the previous API and pa
 - **Title** `feat: allow users to edit their profiles`
 - **Predecessor** 11
 
-- [ ] Add `display_name` and `bio` to authenticated `GET /users/:id` responses. Default the display name to the username for accounts without a profile.
-- [ ] Add `PATCH /users/me/profile` for the authenticated account and create its profile on the first save.
+- [x] Add `display_name` and `bio` to authenticated `GET /users/:id` responses. Default the display name to the username for accounts without a profile.
+- [x] Add `PATCH /users/me/profile` for the authenticated account and create its profile on the first save.
+
+### Verification results
+
+The three new profile integration tests failed against the previous API. All 32 tests covering users, authentication, accounts, workspace invitations, and project membership passed with the API and disposable PostgreSQL initialized only from `db/schema.sql`. The Biome check and browser build passed.
 
 ## PR 13 — Workspace tags
 
