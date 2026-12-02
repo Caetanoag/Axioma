@@ -25,6 +25,7 @@ type Workspace = {
 
 type Project = {
 	id: string;
+	workspace_id: string;
 	title: string;
 	description: string | null;
 	visibility: "private" | "workspace" | "public";
@@ -44,10 +45,21 @@ type Owner = {
 const WORKSPACE_STORAGE_KEY = "currentWorkspaceId";
 const authService = new AuthService(`${window.location.origin}/auth`);
 let currentWorkspace: Workspace | undefined;
+let workspaceNames = new Map<string, string>();
 
 const projectsBody =
 	document.querySelector<HTMLTableSectionElement>("#projects-body");
 const workspaceList = document.querySelector<HTMLDivElement>("#workspace-list");
+const allProjectsButton = document.querySelector<HTMLButtonElement>(
+	"#all-projects-button",
+);
+const projectWorkspaceHeader = document.querySelector<HTMLTableCellElement>(
+	"#project-workspace-header",
+);
+const projectsStatus = document.querySelector<HTMLElement>("#projects-status");
+const workspacesMessage = document.querySelector<HTMLElement>(
+	"#workspaces-message",
+);
 const dashboardMessage =
 	document.querySelector<HTMLElement>("#dashboard-message");
 const createWorkspaceButton = document.querySelector<HTMLButtonElement>(
@@ -279,14 +291,25 @@ const clearSelection = (): void => {
 };
 
 const renderView = (): void => {
+	const allProjects = currentWorkspace === undefined;
 	if (selectionHeader) selectionHeader.hidden = showArchived;
+	if (projectWorkspaceHeader) projectWorkspaceHeader.hidden = !allProjects;
+	allProjectsButton?.setAttribute("aria-pressed", String(allProjects));
+	for (const button of workspaceList?.querySelectorAll<HTMLButtonElement>(
+		"button[data-workspace-id]",
+	) ?? []) {
+		button.setAttribute(
+			"aria-pressed",
+			String(button.dataset.workspaceId === currentWorkspace?.id),
+		);
+	}
 	if (archivedButton) {
 		archivedButton.textContent = showArchived ? "Back to projects" : "Archived";
 		archivedButton.setAttribute("aria-pressed", String(showArchived));
 	}
-	createProjectButton?.classList.toggle("hidden", showArchived);
+	createProjectButton?.classList.toggle("hidden", showArchived || allProjects);
 	if (dashboardTitle) {
-		const name = currentWorkspace?.name ?? "No workspace";
+		const name = currentWorkspace?.name ?? "All projects";
 		dashboardTitle.textContent = showArchived ? `Archived · ${name}` : name;
 	}
 	updateSelectionCard();
@@ -534,21 +557,24 @@ const openProjectTagsDialog = async (
 	}
 };
 
-const loadProjects = async (workspace: Workspace): Promise<void> => {
+const loadProjects = async (): Promise<void> => {
 	if (!projectsBody) return;
 	const request = ++projectListRequest;
 	const archived = showArchived;
+	const workspace = currentWorkspace;
 
 	clearMessage();
 	clearSelection();
 	projectsBody.replaceChildren();
+	setDialogError(projectsStatus, "Loading projects…");
 
 	try {
-		const query = archived
-			? `/projects?workspaceId=${workspace.id}&archived=true`
-			: `/projects?workspaceId=${workspace.id}`;
+		const query = new URLSearchParams();
+		if (workspace) query.set("workspaceId", workspace.id);
+		if (archived) query.set("archived", "true");
+		const path = query.size > 0 ? `/projects?${query}` : "/projects";
 		const [{ projects }, userId] = await Promise.all([
-			apiFetch<{ projects: Project[] }>(query),
+			apiFetch<{ projects: Project[] }>(path),
 			currentUserId ??
 				apiFetch<{ user: { id: string | number } }>("/auth/me")
 					.then(({ user }) => String(user.id))
@@ -557,15 +583,13 @@ const loadProjects = async (workspace: Workspace): Promise<void> => {
 		if (request !== projectListRequest) return;
 		currentUserId = userId;
 		if (projects.length === 0) {
-			const row = document.createElement("tr");
-			const cell = textCell(
-				archived
-					? "No archived projects in this workspace."
-					: "No projects in this workspace yet.",
+			const projectType = archived ? "archived projects" : "projects";
+			setDialogError(
+				projectsStatus,
+				workspace
+					? `No ${projectType} in this workspace.`
+					: `No accessible ${projectType}.`,
 			);
-			cell.colSpan = archived ? 4 : 5;
-			row.appendChild(cell);
-			projectsBody.appendChild(row);
 			return;
 		}
 
@@ -609,6 +633,13 @@ const loadProjects = async (workspace: Workspace): Promise<void> => {
 			renderTagChips(chips, titles, titles.length);
 			titleCell.appendChild(chips);
 			row.appendChild(titleCell);
+			if (!workspace)
+				row.appendChild(
+					textCell(
+						workspaceNames.get(String(project.workspace_id)) ??
+							`Workspace #${project.workspace_id}`,
+					),
+				);
 			row.appendChild(textCell(owners.get(project.owner_id) ?? "Unknown"));
 			row.appendChild(textCell(relativeTime(project.updated_at)));
 
@@ -646,13 +677,15 @@ const loadProjects = async (workspace: Workspace): Promise<void> => {
 
 			projectsBody.appendChild(row);
 		}
+		setDialogError(projectsStatus, "");
 		if (currentUserId === undefined)
 			showMessage(
 				"Unable to verify project ownership. Reload to enable archive and restore for your projects.",
 			);
 	} catch {
 		if (request !== projectListRequest) return;
-		showMessage(
+		setDialogError(
+			projectsStatus,
 			archived
 				? "Unable to load archived projects."
 				: "Unable to load projects.",
@@ -670,7 +703,7 @@ const restoreProject = async (
 	button.disabled = true;
 	try {
 		await apiFetch(`/projects/${project.id}/restore`, { method: "POST" });
-		if (currentWorkspace) await loadProjects(currentWorkspace);
+		await loadProjects();
 		showMessage(`Restored "${project.title}".`);
 	} catch (error) {
 		const reason = error instanceof Error ? ` ${error.message}` : "";
@@ -680,10 +713,7 @@ const restoreProject = async (
 	}
 };
 
-const renderWorkspaceButtons = (
-	workspaces: Workspace[],
-	selectedId: string,
-): void => {
+const renderWorkspaceButtons = (workspaces: Workspace[]): void => {
 	if (!workspaceList) return;
 
 	workspaceList.replaceChildren();
@@ -692,7 +722,6 @@ const renderWorkspaceButtons = (
 		button.type = "button";
 		button.dataset.workspaceId = workspace.id;
 		button.setAttribute("aria-label", workspace.name);
-		button.setAttribute("aria-pressed", String(workspace.id === selectedId));
 
 		const name = document.createElement("span");
 		name.className = "workspace-name";
@@ -709,46 +738,44 @@ const renderWorkspaceButtons = (
 			currentWorkspace = workspace;
 			selectedWorkspaceId = workspace.id;
 			localStorage.setItem(WORKSPACE_STORAGE_KEY, String(workspace.id));
-			clearSelection();
-			renderWorkspaceButtons(workspaces, workspace.id);
 			renderView();
-			void loadProjects(workspace);
+			void loadProjects();
 		});
 		workspaceList.appendChild(button);
 	}
 };
 
 const loadWorkspaces = async (preferredId?: string): Promise<void> => {
-	clearMessage();
+	setDialogError(workspacesMessage, "");
 	try {
 		const { workspaces } = await apiFetch<{ workspaces: Workspace[] }>(
 			"/workspaces",
 		);
 		const storedId = preferredId ?? localStorage.getItem(WORKSPACE_STORAGE_KEY);
-		const selected =
-			workspaces.find((workspace) => workspace.id === storedId) ??
-			workspaces[0];
-		if (!selected) {
-			projectListRequest++;
-			currentWorkspace = undefined;
+		currentWorkspace = workspaces.find(
+			(workspace) => workspace.id === storedId,
+		);
+		if (currentWorkspace)
+			localStorage.setItem(WORKSPACE_STORAGE_KEY, currentWorkspace.id);
+		else localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+		if (selectedWorkspaceId !== currentWorkspace?.id)
 			selectedWorkspaceId = null;
-			clearSelection();
-			renderWorkspaceButtons(workspaces, "");
-			projectsBody?.replaceChildren();
-			renderView();
-			showMessage("No workspaces yet.");
-			return;
-		}
-
-		currentWorkspace = selected;
-		localStorage.setItem(WORKSPACE_STORAGE_KEY, selected.id);
-		renderWorkspaceButtons(workspaces, selected.id);
-		renderView();
-		await loadProjects(selected);
+		workspaceNames = new Map(workspaces.map(({ id, name }) => [id, name]));
+		renderWorkspaceButtons(workspaces);
 	} catch {
-		showMessage("Unable to load workspaces.");
+		setDialogError(workspacesMessage, "Unable to load workspaces.");
 	}
+	renderView();
+	await loadProjects();
 };
+
+allProjectsButton?.addEventListener("click", () => {
+	currentWorkspace = undefined;
+	selectedWorkspaceId = null;
+	localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+	renderView();
+	void loadProjects();
+});
 
 const createWorkspace = async (
 	name: string,
@@ -838,8 +865,10 @@ deleteWorkspaceButton?.addEventListener("click", () => {
 			if (localStorage.getItem(WORKSPACE_STORAGE_KEY) === workspaceId) {
 				localStorage.removeItem(WORKSPACE_STORAGE_KEY);
 			}
-			selectedWorkspaceId = null;
-			currentWorkspace = undefined;
+			if (currentWorkspace?.id === workspaceId) {
+				selectedWorkspaceId = null;
+				currentWorkspace = undefined;
+			}
 			clearSelection();
 			await loadWorkspaces();
 		} catch {
@@ -925,10 +954,7 @@ const resetProjectDialog = (): void => {
 };
 
 createProjectButton?.addEventListener("click", () => {
-	if (!currentWorkspace) {
-		showMessage("Create a workspace first.");
-		return;
-	}
+	if (!currentWorkspace || showArchived) return;
 
 	resetProjectDialog();
 	projectDialog?.showModal();
@@ -957,8 +983,7 @@ editProjectButton?.addEventListener("click", () => {
 archivedButton?.addEventListener("click", () => {
 	showArchived = !showArchived;
 	renderView();
-	if (currentWorkspace) void loadProjects(currentWorkspace);
-	else projectsBody?.replaceChildren();
+	void loadProjects();
 });
 
 archiveProjectsButton?.addEventListener("click", async () => {
@@ -983,7 +1008,7 @@ archiveProjectsButton?.addEventListener("click", async () => {
 			apiFetch<void>(`/projects/${project.id}`, { method: "DELETE" }),
 		),
 	);
-	if (currentWorkspace) await loadProjects(currentWorkspace);
+	await loadProjects();
 	archivingProjects = false;
 	updateSelectionCard();
 
@@ -1006,7 +1031,7 @@ archiveProjectsButton?.addEventListener("click", async () => {
 
 createProjectForm?.addEventListener("submit", async (event) => {
 	event.preventDefault();
-	if (!currentWorkspace && !editingProjectId) return;
+	if (!editingProjectId && (!currentWorkspace || showArchived)) return;
 
 	const title = projectTitleInput?.value.trim() ?? "";
 	if (!title) {
@@ -1039,7 +1064,7 @@ createProjectForm?.addEventListener("submit", async (event) => {
 		}
 		projectDialog?.close();
 		clearSelection();
-		if (currentWorkspace) await loadProjects(currentWorkspace);
+		await loadProjects();
 	} catch (error) {
 		setDialogError(
 			projectDialogError,
@@ -1057,5 +1082,6 @@ createProjectForm?.addEventListener("submit", async (event) => {
 renderView();
 
 if (hasValidSession() && projectsBody) {
+	setDialogError(projectsStatus, "Loading projects…");
 	void loadWorkspaces();
 }
