@@ -37,9 +37,10 @@ type Project = {
 type ProjectTag = { title: string };
 type ProjectDetail = Project & { effectiveRole: string };
 
-type Owner = {
-	id: string;
+type OwnerProfile = {
 	username: string;
+	created_at: string;
+	last_login_at: string | null;
 };
 
 const WORKSPACE_STORAGE_KEY = "currentWorkspaceId";
@@ -375,6 +376,50 @@ const textCell = (text: string): HTMLTableCellElement => {
 	return cell;
 };
 
+const showOwnerProfile = (owner: OwnerProfile): void => {
+	const dialog = document.querySelector<HTMLDialogElement>(
+		"#owner-profile-dialog",
+	);
+	const username = document.querySelector<HTMLElement>(
+		"#owner-profile-username",
+	);
+	const created = document.querySelector<HTMLElement>("#owner-profile-created");
+	const lastLogin = document.querySelector<HTMLElement>(
+		"#owner-profile-last-login",
+	);
+	if (!dialog || dialog.open || !username || !created || !lastLogin) return;
+
+	const format = new Intl.DateTimeFormat(undefined, {
+		dateStyle: "medium",
+		timeStyle: "short",
+	});
+	username.textContent = owner.username;
+	created.textContent = format.format(new Date(owner.created_at));
+	lastLogin.textContent = owner.last_login_at
+		? format.format(new Date(owner.last_login_at))
+		: "Never";
+	dialog.showModal();
+};
+
+const renderOwnerCell = (
+	cell: HTMLTableCellElement,
+	owner?: OwnerProfile,
+): void => {
+	if (!owner) {
+		cell.textContent = "Profile unavailable";
+		return;
+	}
+
+	const button = document.createElement("button");
+	button.type = "button";
+	button.className = "project-owner-button";
+	button.textContent = owner.username;
+	button.setAttribute("aria-haspopup", "dialog");
+	button.setAttribute("aria-label", `View profile for ${owner.username}`);
+	button.addEventListener("click", () => showOwnerProfile(owner));
+	cell.replaceChildren(button);
+};
+
 const openProjectTagsDialog = async (
 	project: Project,
 	rowChips: HTMLElement,
@@ -570,20 +615,7 @@ const loadProjects = async (): Promise<void> => {
 			return;
 		}
 
-		const ownerIds = [...new Set(projects.map((project) => project.owner_id))];
-		const owners = new Map<string, string>();
-		await Promise.all(
-			ownerIds.map(async (id) => {
-				try {
-					const { user } = await apiFetch<{ user: Owner }>(`/users/${id}`);
-					owners.set(id, user.username);
-				} catch {
-					owners.set(id, "Unknown");
-				}
-			}),
-		);
-		if (request !== projectListRequest) return;
-
+		const ownerCells = new Map<string, HTMLTableCellElement[]>();
 		for (const project of projects) {
 			const row = document.createElement("tr");
 
@@ -617,7 +649,11 @@ const loadProjects = async (): Promise<void> => {
 							`Workspace #${project.workspace_id}`,
 					),
 				);
-			row.appendChild(textCell(owners.get(project.owner_id) ?? "Unknown"));
+			const ownerCell = textCell("Loading profile…");
+			const cells = ownerCells.get(project.owner_id);
+			if (cells) cells.push(ownerCell);
+			else ownerCells.set(project.owner_id, [ownerCell]);
+			row.appendChild(ownerCell);
 			row.appendChild(textCell(relativeTime(project.updated_at)));
 
 			const actionsCell = document.createElement("td");
@@ -659,6 +695,17 @@ const loadProjects = async (): Promise<void> => {
 			showMessage(
 				"Unable to verify project ownership. Reload to enable archive and restore for your projects.",
 			);
+		for (const [id, cells] of ownerCells) {
+			void apiFetch<{ user: OwnerProfile }>(`/users/${encodeURIComponent(id)}`)
+				.then(({ user }) => {
+					if (request === projectListRequest)
+						for (const cell of cells) renderOwnerCell(cell, user);
+				})
+				.catch(() => {
+					if (request === projectListRequest)
+						for (const cell of cells) renderOwnerCell(cell);
+				});
+		}
 	} catch (error) {
 		if (request !== projectListRequest) return;
 		setDialogError(

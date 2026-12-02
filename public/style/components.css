@@ -243,13 +243,23 @@
 #project-tags-list button {
 	cursor: pointer;
 }
-.project-open-link {
+.project-open-link,
+.project-owner-button {
 	color: var(--indigo-velvet);
 	font-weight: 600;
 	text-decoration: none;
 }
-.project-open-link:hover {
+.project-open-link:hover,
+.project-owner-button:hover {
 	text-decoration: underline;
+}
+.project-owner-button {
+	border: 0;
+	padding: 0;
+	background: transparent;
+	font-family: inherit;
+	font-size: inherit;
+	cursor: pointer;
 }
 .dashboard-header {
 	grid-area: header;
