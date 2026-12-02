@@ -1,5 +1,8 @@
+import type { PoolClient } from "pg";
 import pool from "../../db/pool";
 import { ForbiddenError } from "../../lib/errors";
+import { hasWorkspacePermission } from "../workspaces/workspaces.repository";
+
 export type ProjectVisibility = "private" | "workspace" | "public";
 
 export type Project = {
@@ -26,6 +29,38 @@ const PROJECT_COLUMNS = `
   id, workspace_id, owner_id, title, description, visibility,
   forked_from_id, created_at, updated_at, archived_at
 `;
+const QUALIFIED_PROJECT_COLUMNS = PROJECT_COLUMNS.split(",")
+	.map((column) => `p.${column.trim()}`)
+	.join(", ");
+
+const ACTIVE_WORKSPACE = `exists (
+	select 1 from workspaces w where w.id = p.workspace_id and w.deleted_at is null
+)`;
+
+const PROJECT_ACCESS_JOINS = `
+	left join project_members pm on pm.project_id = p.id and pm.user_id = $1
+		and (pm.expires_at is null or pm.expires_at > now())
+	left join roles project_role on project_role.id = pm.role_id
+		and project_role.scope = 'project'
+	left join workspace_members wm on p.visibility = 'workspace'
+		and wm.workspace_id = p.workspace_id and wm.user_id = $1
+	left join roles workspace_role on workspace_role.id = wm.role_id
+		and workspace_role.scope = 'workspace'
+`;
+
+const VISIBILITY_ROLE = `case
+	when p.visibility = 'public' then 'public'
+	when workspace_role.id is not null then 'workspace'
+end`;
+
+const projectPermission = (placeholder: "$2" | "$3") => `exists (
+	select 1 from role_permissions rp
+	join permissions permission on permission.id = rp.permission_id
+	where rp.role_id = project_role.id and permission.code = ${placeholder}
+)`;
+
+export type ProjectPermission = `project.${string}`;
+
 const DEFAULT_MAIN_FILE_PATH = "/main.tex";
 const DEFAULT_MAIN_FILE_CONTENT = `\\documentclass{article}
 
@@ -51,6 +86,40 @@ export const findProjectMemberRole = async (
 	return result.rows[0]?.role;
 };
 
+export const findProjectAccess = async (
+	projectId: number,
+	userId: number,
+	permission: ProjectPermission,
+	archived = false,
+	client?: PoolClient,
+): Promise<
+	| { project: Project; effectiveRole: string | null; allowed: boolean }
+	| undefined
+> => {
+	const result = await (client ?? pool).query<
+		Project & { effective_role: string | null; allowed: boolean }
+	>(
+		`
+		select ${QUALIFIED_PROJECT_COLUMNS},
+			coalesce(project_role.name, ${VISIBILITY_ROLE}) as effective_role,
+			${projectPermission("$3")} or (
+				$3 in ('project.view', 'project.file.read') and (${VISIBILITY_ROLE}) is not null
+			) as allowed
+		from projects p
+		${PROJECT_ACCESS_JOINS}
+		where p.id = $2 and ${ACTIVE_WORKSPACE}
+			and p.archived_at is ${archived ? "not null" : "null"}
+		${client ? "for update of p" : ""}
+		`,
+		[userId, projectId, permission],
+	);
+
+	const row = result.rows[0];
+	if (!row) return undefined;
+	const { effective_role, allowed, ...project } = row;
+	return { project, effectiveRole: effective_role, allowed };
+};
+
 export const createProject = async (input: {
 	workspaceId: number;
 	ownerId: number;
@@ -70,6 +139,18 @@ export const createProject = async (input: {
 	const client = await pool.connect();
 	try {
 		await client.query("begin");
+		if (
+			!(await hasWorkspacePermission(
+				input.workspaceId,
+				input.ownerId,
+				"workspace.project.create",
+				client,
+			))
+		) {
+			throw new ForbiddenError(
+				"You do not have permission to create projects in this workspace",
+			);
+		}
 		const projectResult = await client.query<Project>(
 			`
                 insert into projects (workspace_id, owner_id, title, description, visibility)
@@ -117,9 +198,9 @@ export const findProjectById = async (
 ): Promise<Project | undefined> => {
 	const result = await pool.query<Project>(
 		`
-            select ${PROJECT_COLUMNS} from projects
+            select ${PROJECT_COLUMNS} from projects p
             where id = $1
-            and archived_at is null
+            and archived_at is null and ${ACTIVE_WORKSPACE}
         `,
 		[id],
 	);
@@ -131,7 +212,7 @@ export const listProjectsForUser = async (
 	workspaceId?: number,
 	archived = false,
 ): Promise<Project[]> => {
-	const params: number[] = [userId];
+	const params: (number | ProjectPermission)[] = [userId, "project.view"];
 
 	let workspaceFilter = "";
 	if (workspaceId !== undefined) {
@@ -145,25 +226,12 @@ export const listProjectsForUser = async (
 
 	const result = await pool.query<Project>(
 		`
-    select ${PROJECT_COLUMNS}
+    select ${QUALIFIED_PROJECT_COLUMNS}
     from projects p
-    where ${archivedFilter}
+    ${PROJECT_ACCESS_JOINS}
+    where ${archivedFilter} and ${ACTIVE_WORKSPACE}
       ${workspaceFilter}
-      and (
-        p.owner_id = $1
-        or exists (
-          select 1 from project_members pm
-          where pm.project_id = p.id and pm.user_id = $1
-        )
-        or (
-          p.visibility = 'workspace'
-          and exists (
-            select 1 from workspace_members wm
-            where wm.workspace_id = p.workspace_id and wm.user_id = $1
-          )
-        )
-        or p.visibility = 'public'
-      )
+      and (${projectPermission("$2")} or (${VISIBILITY_ROLE}) is not null)
     order by p.updated_at desc
     `,
 		params,
@@ -200,10 +268,10 @@ export const updateProject = async (
 	values.push(id);
 	const result = await pool.query<Project>(
 		`
-            update projects
+            update projects p
             set ${fields.join(", ")}
             where id = $${index}
-            and archived_at is null
+            and archived_at is null and ${ACTIVE_WORKSPACE}
             returning ${PROJECT_COLUMNS}
         `,
 		values,
@@ -214,10 +282,10 @@ export const updateProject = async (
 export const deleteProject = async (id: number): Promise<void> => {
 	await pool.query(
 		`
-            update projects
+            update projects p
             set archived_at = now(), updated_at = now()
             where id = $1
-            and archived_at is null
+            and archived_at is null and ${ACTIVE_WORKSPACE}
         `,
 		[id],
 	);
@@ -228,9 +296,9 @@ export const findArchivedProjectById = async (
 ): Promise<Project | undefined> => {
 	const result = await pool.query<Project>(
 		`
-            select ${PROJECT_COLUMNS} from projects
+            select ${PROJECT_COLUMNS} from projects p
             where id = $1
-            and archived_at is not null
+            and archived_at is not null and ${ACTIVE_WORKSPACE}
         `,
 		[id],
 	);
@@ -242,10 +310,10 @@ export const restoreProject = async (
 ): Promise<Project | undefined> => {
 	const result = await pool.query<Project>(
 		`
-            update projects
+            update projects p
             set archived_at = null, updated_at = now()
             where id = $1
-            and archived_at is not null
+            and archived_at is not null and ${ACTIVE_WORKSPACE}
             returning ${PROJECT_COLUMNS}
         `,
 		[id],
@@ -307,34 +375,21 @@ export const replaceProjectTags = async (
 	try {
 		await client.query("begin");
 
-		const lock = await client.query<Project>(
-			`select ${PROJECT_COLUMNS} from projects where id = $1 and archived_at is null for update`,
-			[projectId],
+		const access = await findProjectAccess(
+			projectId,
+			userId,
+			"project.update",
+			false,
+			client,
 		);
-		const project = lock.rows[0];
-		if (!project) {
+		if (!access) {
 			await client.query("rollback");
 			return null;
 		}
-
-		if (project.owner_id !== userId) {
-			const roleResult = await client.query<{ role: string }>(
-				`
-                select r.name as role
-                from project_members pm
-                join roles r on r.id = pm.role_id
-                where pm.project_id = $1
-                and pm.user_id = $2
-                `,
-				[projectId, userId],
+		if (!access.allowed) {
+			throw new ForbiddenError(
+				"You do not have permission to edit this project",
 			);
-			const role = roleResult.rows[0]?.role;
-			if (!role || !["owner", "editor"].includes(role)) {
-				await client.query("rollback");
-				throw new ForbiddenError(
-					"You do not have permission to edit this project",
-				);
-			}
 		}
 
 		const tagIds: number[] = [];
