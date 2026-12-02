@@ -33,6 +33,18 @@ const apiErrorMessages: Record<string, string> = {
 	invalid_credentials: "Error: invalid email or password",
 };
 
+const loginDestination = (): string => {
+	const { href, origin, search } = window.location;
+	const requestedPath = new URLSearchParams(search).get("next");
+	if (requestedPath?.startsWith("/") && !requestedPath.startsWith("//")) {
+		try {
+			const destination = new URL(requestedPath, origin);
+			if (destination.origin === origin) return destination.href;
+		} catch {}
+	}
+	return new URL("html/dashboard.html", href).href;
+};
+
 if (loginForm && errorBox) {
 	loginForm.addEventListener("submit", async (event) => {
 		event.preventDefault();
@@ -47,7 +59,7 @@ if (loginForm && errorBox) {
 			{ condition: !email, message: "Error: missing email" },
 		]);
 		if (!isValid) return;
-		const authProvider = new AuthService(`${window.location.origin}/auth`);
+		const authProvider = new AuthService();
 		try {
 			const response = await authProvider.login({
 				email,
@@ -56,22 +68,13 @@ if (loginForm && errorBox) {
 			console.log(
 				`User ${response.user.username} logged in (${response.user.created_at})`,
 			);
-			const requestedPath = new URLSearchParams(window.location.search).get(
-				"next",
-			);
-			const destination =
-				requestedPath?.startsWith("/") &&
-				new URL(requestedPath, window.location.origin).origin ===
-					window.location.origin
-					? requestedPath
-					: "html/dashboard.html";
-			window.location.assign(destination);
+			window.location.assign(loginDestination());
 		} catch (err) {
 			if (err instanceof AuthRequestError) {
 				showError(apiErrorMessages[err.code] ?? `Error: ${err.message}`);
 				return;
 			}
-			showError("Error: unable to complete registration");
+			showError("Error: unable to log in");
 		}
 	});
 }
