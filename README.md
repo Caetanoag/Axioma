@@ -22,7 +22,7 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 
 ### O que ainda não está implementado
 
-Edição colaborativa em tempo real, convites, compartilhamento e comentários **não** existem hoje. O schema do banco já prevê tabelas para membros, convites, comentários e versões de arquivos, mas não há rotas nem interface para esses recursos. Da mesma forma, o gerenciamento de membros ainda não tem UI: a visibilidade `workspace` e `public` funciona, mas não há uma tela para adicionar pessoas a um workspace ou projeto.
+Edição colaborativa em tempo real, convites, compartilhamento e comentários **não** existem hoje. Workspace member management is available through the API. See the backend roadmap for planned additions, including invitations, project members, comments, and file history.
 
 ## Stack
 
@@ -149,6 +149,7 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 | Autenticação | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `POST /auth/logout-all`, `DELETE /auth/account` |
 | Usuários     | `GET /users/:id` (dados públicos do perfil)                                                                                                                                        |
 | Workspaces   | `GET /workspaces`, `POST /workspaces`, `GET /workspaces/:id`, `PATCH /workspaces/:id`, `DELETE /workspaces/:id`                                                                    |
+| Workspace members | `GET /workspaces/:id/members`, `PATCH /workspaces/:id/members/:userId`, `DELETE /workspaces/:id/members/:userId` |
 | Projetos     | `GET /projects`, `POST /projects`, `GET /projects/:id`, `PATCH /projects/:id`, `DELETE /projects/:id`, `POST /projects/:id/restore`                                                |
 | Project tags | `GET /projects/:id/tags`, `PUT /projects/:id/tags` |
 | Arquivos     | `GET/POST /projects/:projectId/files`, `GET/PUT/DELETE /files/:id`, `PATCH /files/:id/main`                                                                                        |
@@ -159,6 +160,10 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 The API checks the database role and permission grants for workspace and project operations. In the default matrix, workspace owners and admins can edit the workspace and create projects. Workspace deletion requires the owner role. Project editors can create files, save content, and set the main file. Project owners can also edit project metadata, replace project tags, archive or restore the project, and delete files.
 
 Public projects allow authenticated users to read and compile. Workspace-visible projects extend that access to workspace members. Project membership grants apply until their expiration. Deleting a workspace hides its active and archived projects, files, and tags and prevents compilation. The current dashboard and editor may still show controls that the API rejects with `403`.
+
+Workspace members can list active accounts in their workspace. The response contains `{ members }`, with `user_id`, `username`, `role`, and `joined_at` for each member. To change another member's role, send `{ "role": "<workspace role>" }` in a PATCH request. A successful update returns `{ member }`, and a successful removal returns `204`. The API checks `workspace.member.update_role` and `workspace.member.remove` for the corresponding operation.
+
+The current owner transfers ownership by setting an active member's role to `owner`. The same transaction changes the previous owner's role to `admin`. The workspace's `owner_id` continues to identify its creator. Attempts to demote or remove the current owner directly return `409`.
 
 ## Desenvolvimento
 
