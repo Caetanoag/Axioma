@@ -6,6 +6,12 @@ import {
 	ValidationError,
 } from "../../lib/errors";
 import {
+	getLinkedTags,
+	replaceLinkedTags,
+	type Tag,
+} from "../tags/tags.repository";
+import { getTagTitles, type PutTagsInput } from "../tags/tags.schemas";
+import {
 	createWorkspace as createWorkspaceRepo,
 	deleteWorkspace as deleteWorkspaceRepo,
 	findActiveWorkspaceMember,
@@ -239,5 +245,30 @@ export const removeWorkspaceMember = async (
 			);
 		}
 		await removeWorkspaceMemberRepo(workspaceId, memberId, client);
+	});
+};
+
+export const getWorkspaceTags = async (
+	workspaceId: string,
+	userId: number,
+): Promise<Tag[]> => {
+	await ensureMembership(workspaceId, userId);
+	return getLinkedTags("workspace", workspaceId);
+};
+
+export const replaceWorkspaceTags = async (
+	workspaceId: string,
+	userId: number,
+	input: PutTagsInput,
+): Promise<Tag[]> => {
+	const titles = getTagTitles(input);
+	return withWorkspaceTransaction(async (client) => {
+		await ensureWorkspacePermission(
+			workspaceId,
+			userId,
+			"workspace.update",
+			client,
+		);
+		return replaceLinkedTags("workspace", workspaceId, titles, client);
 	});
 };
