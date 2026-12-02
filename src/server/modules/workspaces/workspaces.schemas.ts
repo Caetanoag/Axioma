@@ -34,3 +34,23 @@ export const updateWorkspaceSchema = z.object({
 
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>;
 export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceSchema>;
+
+const workspaceMemberIdSchema = z
+	.string()
+	.regex(/^[1-9][0-9]{0,18}$/)
+	.refine(
+		(id) => id.length < 19 || id <= "9223372036854775807",
+		"ID exceeds the PostgreSQL bigint range",
+	);
+
+export const workspaceMembersParamsSchema = z.object({
+	id: workspaceMemberIdSchema,
+});
+
+export const workspaceMemberParamsSchema = workspaceMembersParamsSchema.extend({
+	userId: workspaceMemberIdSchema,
+});
+
+export const updateWorkspaceMemberSchema = z.object({
+	role: z.string().trim().min(1).max(50),
+});
