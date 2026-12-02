@@ -1,4 +1,4 @@
-import { AuthService } from "./shared/auth";
+import { AuthService, requestMessage } from "./shared/auth";
 import { hasValidSession } from "./shared/page-guard";
 import {
 	formatTagsInput,
@@ -43,7 +43,7 @@ type Owner = {
 };
 
 const WORKSPACE_STORAGE_KEY = "currentWorkspaceId";
-const authService = new AuthService(`${window.location.origin}/auth`);
+const authService = new AuthService();
 let currentWorkspace: Workspace | undefined;
 let workspaceNames = new Map<string, string>();
 
@@ -319,30 +319,7 @@ const apiFetch = async <T>(
 	path: string,
 	init: RequestInit = {},
 ): Promise<T> => {
-	const token = authService.getSession()?.token;
-	if (!token) throw new Error("No session");
-
-	const headers = new Headers(init.headers);
-	headers.set("Authorization", `Bearer ${token}`);
-	if (init.body) headers.set("Content-Type", "application/json");
-
-	const response = await fetch(`${window.location.origin}${path}`, {
-		...init,
-		headers,
-	});
-	if (response.status === 401) {
-		authService.clearSession();
-		window.location.replace(
-			new URL("../index.html", window.location.href).toString(),
-		);
-		throw new Error("Unauthorized");
-	}
-	if (!response.ok) {
-		const error = (await response.json().catch(() => undefined)) as
-			| { message?: string }
-			| undefined;
-		throw new Error(error?.message ?? `Request failed with ${response.status}`);
-	}
+	const response = await authService.fetchAuthenticated(path, init);
 	if (response.status === 204) return undefined as T;
 	return (await response.json()) as T;
 };
@@ -682,13 +659,16 @@ const loadProjects = async (): Promise<void> => {
 			showMessage(
 				"Unable to verify project ownership. Reload to enable archive and restore for your projects.",
 			);
-	} catch {
+	} catch (error) {
 		if (request !== projectListRequest) return;
 		setDialogError(
 			projectsStatus,
-			archived
-				? "Unable to load archived projects."
-				: "Unable to load projects.",
+			requestMessage(
+				archived
+					? "Unable to load archived projects."
+					: "Unable to load projects.",
+				error,
+			),
 		);
 	}
 };
@@ -762,8 +742,11 @@ const loadWorkspaces = async (preferredId?: string): Promise<void> => {
 			selectedWorkspaceId = null;
 		workspaceNames = new Map(workspaces.map(({ id, name }) => [id, name]));
 		renderWorkspaceButtons(workspaces);
-	} catch {
-		setDialogError(workspacesMessage, "Unable to load workspaces.");
+	} catch (error) {
+		setDialogError(
+			workspacesMessage,
+			requestMessage("Unable to load workspaces.", error),
+		);
 	}
 	renderView();
 	await loadProjects();
@@ -839,8 +822,8 @@ const openEditWorkspaceDialog = async (workspaceId: string): Promise<void> => {
 			);
 		workspaceDialog?.showModal();
 		workspaceNameInput?.focus();
-	} catch {
-		showMessage("Unable to load workspace.");
+	} catch (error) {
+		showMessage(requestMessage("Unable to load workspace.", error));
 	} finally {
 		if (submitWorkspaceButton) submitWorkspaceButton.disabled = false;
 	}
@@ -871,8 +854,8 @@ deleteWorkspaceButton?.addEventListener("click", () => {
 			}
 			clearSelection();
 			await loadWorkspaces();
-		} catch {
-			showMessage("Unable to delete workspace.");
+		} catch (error) {
+			showMessage(requestMessage("Unable to delete workspace.", error));
 		}
 	})();
 });
@@ -933,12 +916,15 @@ createWorkspaceForm?.addEventListener("submit", async (event) => {
 		selectedWorkspaceId = workspaceId;
 		if (savedWorkspace) await loadWorkspaces(workspaceId);
 		else refreshWorkspaceTags(workspaceId);
-	} catch {
+	} catch (error) {
 		setDialogError(
 			workspaceDialogError,
-			wasCreating
-				? "Unable to create workspace."
-				: "Unable to update workspace.",
+			requestMessage(
+				wasCreating
+					? "Unable to create workspace."
+					: "Unable to update workspace.",
+				error,
+			),
 		);
 	} finally {
 		if (submitWorkspaceButton) submitWorkspaceButton.disabled = false;
@@ -1068,11 +1054,12 @@ createProjectForm?.addEventListener("submit", async (event) => {
 	} catch (error) {
 		setDialogError(
 			projectDialogError,
-			editingProjectId
-				? error instanceof Error
-					? error.message
-					: "Unable to update project."
-				: "Unable to create project.",
+			requestMessage(
+				editingProjectId
+					? "Unable to update project."
+					: "Unable to create project.",
+				error,
+			),
 		);
 	} finally {
 		if (submitProjectButton) submitProjectButton.disabled = false;
