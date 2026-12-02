@@ -6,12 +6,16 @@ import {
 	ValidationError,
 } from "../../lib/errors";
 import { getTagTitles } from "../tags/tags.schemas";
-import { getRoleId } from "../workspaces/workspaces.repository";
+import {
+	getRoleId,
+	hasWorkspacePermission,
+} from "../workspaces/workspaces.repository";
 import {
 	addProjectMember,
 	deleteProject as archiveProjectRepo,
 	createProject as createProjectRepo,
 	findProjectAccess,
+	forkProject as forkProjectRepo,
 	getProjectTags,
 	getTagsByProjectIds,
 	listProjectMembers as listProjectMembersRepo,
@@ -21,6 +25,7 @@ import {
 	type ProjectMember,
 	type ProjectPermission,
 	type ProjectWithTags,
+	purgeArchivedProject,
 	removeProjectMember as removeProjectMemberRepo,
 	replaceProjectTags,
 	restoreProject as restoreProjectRepo,
@@ -279,5 +284,75 @@ export const removeProjectMember = async (
 		if (!(await removeProjectMemberRepo(projectId, memberId, client))) {
 			throw new NotFoundError("Project member not found");
 		}
+	});
+};
+
+export const forkProject = async (
+	projectId: string,
+	workspaceId: string,
+	userId: number,
+): Promise<ProjectWithTags> =>
+	withProjectTransaction(async (client) => {
+		await ensureProjectAccess(projectId, userId, "project.fork", false, client);
+		if (
+			!(await hasWorkspacePermission(
+				workspaceId,
+				userId,
+				"workspace.project.create",
+				client,
+			))
+		) {
+			throw new ForbiddenError(
+				"You do not have permission to create projects in this workspace",
+			);
+		}
+		const ownerRoleId = await getRoleId("project", "owner", client);
+		if (ownerRoleId === undefined)
+			throw new Error("Project owner role is missing");
+
+		const project = await forkProjectRepo(
+			projectId,
+			workspaceId,
+			userId,
+			ownerRoleId,
+			client,
+		);
+		if (!project) throw new NotFoundError("Project not found");
+		return { ...project, tags: await getProjectTags(project.id, client) };
+	});
+
+export const permanentlyDeleteProject = async (
+	projectId: string,
+	userId: number,
+): Promise<void> => {
+	await withProjectTransaction(async (client) => {
+		const archived = await findProjectAccess(
+			projectId,
+			userId,
+			"project.delete",
+			true,
+			client,
+		);
+		const access =
+			archived ??
+			(await findProjectAccess(
+				projectId,
+				userId,
+				"project.delete",
+				false,
+				client,
+			));
+		if (!access) throw new NotFoundError("Project not found");
+		if (!access.allowed || String(access.project.owner_id) !== String(userId)) {
+			throw new ForbiddenError(
+				"Only an authorized project owner can permanently delete this project",
+			);
+		}
+		if (!archived)
+			throw new ConflictError(
+				"Archive the project before permanently deleting it",
+			);
+		if (!(await purgeArchivedProject(projectId, client)))
+			throw new NotFoundError("Archived project not found");
 	});
 };

@@ -40,7 +40,7 @@ const ACTIVE_WORKSPACE = `exists (
 
 const PROJECT_ACCESS_JOINS = `
 	left join project_members pm on pm.project_id = p.id and pm.user_id = $1
-		and (pm.expires_at is null or pm.expires_at > now())
+		and (pm.expires_at is null or pm.expires_at > statement_timestamp())
 	left join roles project_role on project_role.id = pm.role_id
 		and project_role.scope = 'project'
 	left join workspace_members wm on p.visibility = 'workspace'
@@ -80,6 +80,18 @@ export const findProjectAccess = async (
 	| { project: Project; effectiveRole: string | null; allowed: boolean }
 	| undefined
 > => {
+	const archiveState = archived ? "not null" : "null";
+	if (client) {
+		// Read the grant after obtaining the project row lock.
+		const lock = await client.query(
+			`select p.id from projects p
+			 where p.id = $1 and p.archived_at is ${archiveState} and ${ACTIVE_WORKSPACE}
+			 for update of p`,
+			[projectId],
+		);
+		if (lock.rowCount !== 1) return undefined;
+	}
+
 	const result = await (client ?? pool).query<
 		Project & { effective_role: string | null; allowed: boolean }
 	>(
@@ -92,8 +104,7 @@ export const findProjectAccess = async (
 		from projects p
 		${PROJECT_ACCESS_JOINS}
 		where p.id = $2 and ${ACTIVE_WORKSPACE}
-			and p.archived_at is ${archived ? "not null" : "null"}
-		${client ? "for update of p" : ""}
+			and p.archived_at is ${archiveState}
 		`,
 		[userId, projectId, permission],
 	);
@@ -300,8 +311,10 @@ export const restoreProject = async (
 	return result.rows[0];
 };
 
-export const getProjectTags = (projectId: number): Promise<Tag[]> =>
-	getLinkedTags("project", projectId);
+export const getProjectTags = (
+	projectId: number,
+	client?: PoolClient,
+): Promise<Tag[]> => getLinkedTags("project", projectId, client);
 
 export const getTagsByProjectIds = async (
 	projectIds: number[],
@@ -461,6 +474,48 @@ export const removeProjectMember = async (
 		`delete from project_members pm using roles r
 		 where pm.project_id = $1 and pm.user_id = $2 and ${MANAGEABLE_MEMBER_ROLE}`,
 		[projectId, userId],
+	);
+	return result.rowCount === 1;
+};
+
+export const forkProject = async (
+	sourceId: string,
+	workspaceId: string,
+	ownerId: number,
+	ownerRoleId: number,
+	client: PoolClient,
+): Promise<Project | undefined> => {
+	const result = await client.query<Project>(
+		`with fork as (
+			insert into projects (workspace_id, owner_id, title, description, visibility, forked_from_id)
+			select $2, $3, p.title, p.description, 'private', p.id
+			from projects p where p.id = $1 and p.archived_at is null and ${ACTIVE_WORKSPACE}
+			returning ${PROJECT_COLUMNS}
+		 ), copied_files as (
+			insert into project_files (project_id, file_path, file_content, is_main)
+			select fork.id, source.file_path, source.file_content, source.is_main
+			from fork join project_files source on source.project_id = fork.forked_from_id
+		 ), copied_tags as (
+			insert into project_tags (project_id, tag_id)
+			select fork.id, source.tag_id
+			from fork join project_tags source on source.project_id = fork.forked_from_id
+		 ), owner_membership as (
+			insert into project_members (project_id, user_id, role_id, granted_by)
+			select id, owner_id, $4, owner_id from fork
+		 )
+		 select ${PROJECT_COLUMNS} from fork`,
+		[sourceId, workspaceId, ownerId, ownerRoleId],
+	);
+	return result.rows[0];
+};
+
+export const purgeArchivedProject = async (
+	projectId: string,
+	client: PoolClient,
+): Promise<boolean> => {
+	const result = await client.query(
+		`delete from projects p where p.id = $1 and p.archived_at is not null and ${ACTIVE_WORKSPACE}`,
+		[projectId],
 	);
 	return result.rowCount === 1;
 };

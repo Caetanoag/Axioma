@@ -252,6 +252,10 @@ The four new version tests failed against the previous API. All 104 backend test
 - **Title** `feat: fork and permanently delete projects`
 - **Predecessor** 15
 
-- [ ] Add `POST /projects/:id/fork`. Require `project.fork` on the source and `workspace.project.create` on the destination.
-- [ ] Create a private fork owned by the caller and copy the current files, main file, and tag links in one transaction. Record `forked_from_id`. Source memberships, comments, and history stay with the source.
-- [ ] Add `DELETE /projects/:id/permanent`. Require ownership, `project.delete`, prior archiving, and explicit body confirmation. Verify schema cascades and survival of existing forks exclusively with disposable test projects. The existing `DELETE` archives projects.
+- [x] Add `POST /projects/:id/fork`. Require `project.fork` on the source and `workspace.project.create` on the destination.
+- [x] Create a private fork owned by the caller and copy the current files, main file, and tag links in one transaction. Record `forked_from_id`. Source memberships, comments, and history stay with the source.
+- [x] Add `DELETE /projects/:id/permanent`. Require ownership, `project.delete`, prior archiving, and explicit body confirmation. Verify schema cascades and survival of existing forks exclusively with disposable test projects. The existing `DELETE` archives projects.
+
+### Verification results
+
+The three new fork and purge tests failed against the previous API. All 107 backend tests passed with the API, disposable PostgreSQL initialized only from `db/schema.sql`, and real compilation through `latexmk`. Coverage includes both fork permissions, private copies, transaction rollback, archive and confirmation requirements, cascades, and fork survival. The build and Biome check passed.
