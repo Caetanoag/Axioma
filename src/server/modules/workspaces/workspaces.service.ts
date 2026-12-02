@@ -5,9 +5,11 @@ import {
 	findMemberRole,
 	findWorkspaceById,
 	findWorkspaceByUrlIdentifier,
+	hasWorkspacePermission,
 	listWorkspacesForUser,
 	updateWorkspace as updatedWorkspaceRepo,
 	type Workspace,
+	type WorkspacePermission,
 	type WorkspaceWithRole,
 } from "./workspaces.repository";
 import type {
@@ -59,20 +61,21 @@ const ensureMembership = async (
 	return { workspace, role };
 };
 
-const ensureRole = async (
+export const ensureWorkspacePermission = async (
 	workspaceId: number,
 	userId: number,
-	allowedRoles: string[],
-): Promise<Workspace> => {
-	const { workspace, role } = await ensureMembership(workspaceId, userId);
-
-	if (!allowedRoles.includes(role)) {
-		throw new ForbiddenError(
-			`This action requires one of: ${allowedRoles.join(", ")}`,
-		);
+	permission: WorkspacePermission,
+): Promise<void> => {
+	const workspace = await findWorkspaceById(workspaceId);
+	if (!workspace) {
+		throw new NotFoundError(`Workspace with id ${workspaceId} not found`);
 	}
 
-	return workspace;
+	if (!(await hasWorkspacePermission(workspaceId, userId, permission))) {
+		throw new ForbiddenError(
+			"You do not have permission for this workspace action",
+		);
+	}
 };
 
 export const createWorkspace = async (
@@ -108,7 +111,7 @@ export const updateWorkspace = async (
 	userId: number,
 	input: UpdateWorkspaceInput,
 ): Promise<Workspace> => {
-	await ensureRole(workspaceId, userId, ["owner", "admin"]);
+	await ensureWorkspacePermission(workspaceId, userId, "workspace.update");
 
 	const updated = await updatedWorkspaceRepo(workspaceId, {
 		name: input.name,
@@ -124,6 +127,6 @@ export const deleteWorkspace = async (
 	workspaceId: number,
 	userId: number,
 ): Promise<void> => {
-	await ensureRole(workspaceId, userId, ["owner"]);
+	await ensureWorkspacePermission(workspaceId, userId, "workspace.delete");
 	await deleteWorkspaceRepo(workspaceId);
 };
