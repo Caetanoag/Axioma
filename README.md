@@ -147,7 +147,7 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 | Grupo        | Rotas                                                                                                                                                                              |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Autenticação | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `POST /auth/logout-all`, `DELETE /auth/account` |
-| Usuários     | `GET /users/:id` (dados públicos do perfil)                                                                                                                                        |
+| User profiles | `GET /users/:id`, `PATCH /users/me/profile` |
 | Workspaces   | `GET /workspaces`, `POST /workspaces`, `GET /workspaces/:id`, `PATCH /workspaces/:id`, `DELETE /workspaces/:id`                                                                    |
 | Workspace members | `GET /workspaces/:id/members`, `PATCH /workspaces/:id/members/:userId`, `DELETE /workspaces/:id/members/:userId` |
 | Workspace invitations | `GET/POST /workspaces/:id/invitations`, `DELETE /workspaces/:id/invitations/:invitationId` |
@@ -159,6 +159,10 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 | Compilação   | `POST /files/:id/compile`                                                                                                                                                          |
 
 `GET /projects` aceita `workspaceId` e `archived=true` para listar projetos arquivados. `GET /health` serve para checar se a API está viva.
+
+Authenticated users can read public profile fields through `GET /users/:id`. The response includes `display_name` and `bio` alongside the account's ID, username, creation date, and last login. Accounts without a profile use their username as the display name and return a null bio.
+
+Update your own profile through `PATCH /users/me/profile` with `{ "displayName": "Ada Lovelace", "bio": "A short biography." }`. Send either field to update it independently. Display names are trimmed and limited to 100 characters. Send `"bio": null` to clear the bio. The first save creates a profile if needed.
 
 The API checks the database role and permission grants for workspace and project operations. In the default matrix, workspace owners and admins can edit the workspace and create projects. Workspace deletion requires the owner role. Project editors can create files, save content, and set the main file. Project owners can also edit project metadata, replace project tags, archive or restore the project, and delete files.
 
