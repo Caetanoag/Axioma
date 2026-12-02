@@ -55,6 +55,7 @@ const projectTitle = document.querySelector<HTMLElement>(
 );
 const editorMessage = document.querySelector<HTMLElement>("#editor-message");
 const fileTree = document.querySelector<HTMLElement>("#editor-file-tree");
+const mainFileStatus = document.querySelector<HTMLElement>("#main-file-status");
 const filePathLabel = document.querySelector<HTMLElement>("#editor-file-path");
 const dirtyIndicator = document.querySelector<HTMLElement>(
 	"#editor-dirty-indicator",
@@ -91,6 +92,13 @@ let files: FileMeta[] = [];
 let activeFile: EditorFile | undefined;
 let canWrite = false;
 let dirty = false;
+let openingFile: AbortController | undefined;
+let fileSelection = 0;
+let pendingSave:
+	| { fileId: string; request: Promise<{ file: EditorFile }> }
+	| undefined;
+let changingFiles = false;
+let compiling = false;
 let pdfObjectUrl: string | null = null;
 const collapsedPaths = new Set<string>();
 
@@ -117,9 +125,17 @@ const showError = (error: unknown, fallback: string): void => {
 	showMessage(error instanceof EditorApiError ? error.message : fallback);
 };
 
+const warnBeforeLeaving = (event: BeforeUnloadEvent): void => {
+	event.preventDefault();
+	event.returnValue = true;
+};
+
 const setDirty = (value: boolean): void => {
+	if (dirty === value) return;
 	dirty = value;
 	dirtyIndicator?.classList.toggle("hidden", !value);
+	if (value) window.addEventListener("beforeunload", warnBeforeLeaving);
+	else window.removeEventListener("beforeunload", warnBeforeLeaving);
 };
 
 const toMeta = (file: EditorFile): FileMeta => ({
@@ -183,16 +199,20 @@ const apiFetch = async <T>(
 
 const refreshActions = (): void => {
 	const opened = activeFile !== undefined;
-	const editable = opened && canWrite;
-	if (saveButton) saveButton.disabled = !editable;
+	const canEdit = canWrite && !openingFile && !changingFiles;
+	const canChangeFiles = canEdit && !pendingSave && !compiling;
+	if (saveButton) saveButton.disabled = !opened || !canChangeFiles;
 	if (setMainButton)
-		setMainButton.disabled = !editable || activeFile?.is_main === true;
-	if (deleteFileButton) deleteFileButton.disabled = !editable;
-	if (newFileButton) newFileButton.disabled = !canWrite;
-	if (compileButton) compileButton.disabled = !opened;
+		setMainButton.disabled =
+			!canChangeFiles || !opened || activeFile?.is_main === true;
+	if (deleteFileButton) deleteFileButton.disabled = !opened || !canChangeFiles;
+	if (newFileButton) newFileButton.disabled = !canChangeFiles;
+	if (compileButton)
+		compileButton.disabled =
+			!opened || !!openingFile || !!pendingSave || changingFiles || compiling;
 	if (codeEditor) {
 		codeEditor.disabled = !opened;
-		codeEditor.readOnly = !canWrite;
+		codeEditor.readOnly = !canEdit;
 	}
 };
 
@@ -311,7 +331,7 @@ const positionAutocomplete = (): void => {
 };
 
 const acceptSuggestion = (index: number): void => {
-	if (!codeEditor || !completionContext) return;
+	if (!codeEditor || codeEditor.readOnly || !completionContext) return;
 	const suggestion = suggestions[index];
 	if (!suggestion) return;
 
@@ -471,7 +491,7 @@ const appendNode = (
 				button.setAttribute("aria-current", "true");
 			}
 			button.addEventListener("click", () => {
-				void openFile(file);
+				if (!changingFiles) void openFile(file);
 			});
 			row.appendChild(button);
 
@@ -516,6 +536,11 @@ const appendNode = (
 
 const renderTree = (): void => {
 	if (!fileTree) return;
+	if (mainFileStatus)
+		mainFileStatus.classList.toggle(
+			"hidden",
+			files.length === 0 || files.some((file) => file.is_main),
+		);
 	fileTree.replaceChildren();
 
 	const root = buildTree(files);
@@ -538,26 +563,48 @@ const renderTree = (): void => {
 	});
 };
 
+const selectFile = (file?: EditorFile): void => {
+	fileSelection++;
+	activeFile = file;
+	if (codeEditor) codeEditor.value = file?.file_content ?? "";
+	resetEditorTracking();
+	renderHighlight();
+	if (filePathLabel)
+		filePathLabel.textContent = file?.file_path ?? "No file selected";
+	setDirty(false);
+	renderTree();
+};
+
 const openFile = async (file: FileMeta): Promise<void> => {
+	if (activeFile?.id === file.id) {
+		openingFile?.abort();
+		openingFile = undefined;
+		refreshActions();
+		return;
+	}
 	if (dirty && !window.confirm("Discard unsaved changes?")) return;
-	if (setMainButton) setMainButton.disabled = true;
-	if (compileButton) compileButton.disabled = true;
+	openingFile?.abort();
+	const request = new AbortController();
+	openingFile = request;
+	closeAutocomplete();
+	refreshActions();
 
 	try {
+		if (pendingSave?.fileId === file.id)
+			await pendingSave.request.catch(() => undefined);
+		if (request.signal.aborted) return;
 		const { file: loaded } = await apiFetch<{ file: EditorFile }>(
 			`/files/${file.id}`,
+			{ signal: request.signal },
 		);
-		activeFile = loaded;
-		if (codeEditor) codeEditor.value = loaded.file_content;
-		resetEditorTracking();
-		renderHighlight();
-		if (filePathLabel) filePathLabel.textContent = loaded.file_path;
-		setDirty(false);
-		renderTree();
+		if (!request.signal.aborted) selectFile(loaded);
 	} catch (error) {
-		showError(error, "Unable to open file.");
+		if (!request.signal.aborted) showError(error, "Unable to open file.");
 	} finally {
-		refreshActions();
+		if (openingFile === request) {
+			openingFile = undefined;
+			refreshActions();
+		}
 	}
 };
 
@@ -568,6 +615,8 @@ const loadFiles = async (): Promise<void> => {
 			`/projects/${projectId}/files`,
 		);
 		files = loaded;
+		const selected = files.find((file) => file.id === activeFile?.id);
+		if (activeFile && selected) activeFile = { ...activeFile, ...selected };
 		renderTree();
 	} catch (error) {
 		showError(error, "Unable to load files.");
@@ -576,21 +625,43 @@ const loadFiles = async (): Promise<void> => {
 };
 
 const saveFile = async (announce = true): Promise<void> => {
-	if (!activeFile) return;
+	if (
+		!activeFile ||
+		!codeEditor ||
+		!canWrite ||
+		pendingSave ||
+		openingFile ||
+		changingFiles
+	)
+		return;
 	const fileId = activeFile.id;
-	const fileContent = codeEditor?.value ?? "";
-
-	const { file } = await apiFetch<{ file: EditorFile }>(`/files/${fileId}`, {
+	const selection = fileSelection;
+	const fileContent = codeEditor.value;
+	if (fileContent.length > 500_000)
+		throw new EditorApiError(
+			"File content must be 500,000 characters or fewer.",
+			400,
+			"validation_error",
+		);
+	const request = apiFetch<{ file: EditorFile }>(`/files/${fileId}`, {
 		method: "PUT",
 		body: JSON.stringify({ fileContent }),
 	});
-
-	activeFile = file;
-	files = files.map((item) => (item.id === file.id ? toMeta(file) : item));
-	setDirty(false);
-	renderTree();
+	pendingSave = { fileId, request };
 	refreshActions();
-	if (announce) showMessage(`Saved ${file.file_path}.`);
+	try {
+		const { file } = await request;
+		files = files.map((item) => (item.id === file.id ? toMeta(file) : item));
+		if (fileSelection === selection) {
+			activeFile = file;
+			setDirty(codeEditor.value !== fileContent);
+		}
+		renderTree();
+		if (announce) showMessage(`Saved ${file.file_path}.`);
+	} finally {
+		pendingSave = undefined;
+		refreshActions();
+	}
 };
 
 const saveWithFeedback = async (): Promise<void> => {
@@ -608,20 +679,20 @@ const setDialogError = (message: string): void => {
 };
 
 const compile = async (): Promise<void> => {
-	if (!activeFile) return;
-
-	if (canWrite) {
-		try {
-			await saveFile(false);
-		} catch (error) {
-			showError(error, "Unable to save file before compiling.");
-			return;
-		}
-	}
-
-	if (compileButton) compileButton.disabled = true;
+	const file = activeFile;
+	if (!file || openingFile || pendingSave || changingFiles || compiling) return;
+	compiling = true;
+	refreshActions();
 	try {
-		const response = await authFetch(`/files/${activeFile.id}/compile`, {
+		if (canWrite) {
+			try {
+				await saveFile(false);
+			} catch (error) {
+				showError(error, "Unable to save file before compiling.");
+				return;
+			}
+		}
+		const response = await authFetch(`/files/${file.id}/compile`, {
 			method: "POST",
 		});
 		const contentType = response.headers.get("content-type") ?? "";
@@ -645,6 +716,7 @@ const compile = async (): Promise<void> => {
 			compileLog.classList.remove("hidden");
 		}
 	} finally {
+		compiling = false;
 		refreshActions();
 	}
 };
@@ -653,57 +725,53 @@ saveButton?.addEventListener("click", () => {
 	void saveWithFeedback();
 });
 
-setMainButton?.addEventListener("click", () => {
+setMainButton?.addEventListener("click", async () => {
 	const file = activeFile;
-	if (!file) return;
-	void (async () => {
-		try {
-			const { file: updated } = await apiFetch<{ file: EditorFile }>(
-				`/files/${file.id}/main`,
-				{ method: "PATCH" },
-			);
-			if (activeFile?.id === updated.id) {
-				activeFile = { ...activeFile, is_main: true };
-			}
-			files = files.map((item) => ({
-				...item,
-				is_main: item.id === updated.id,
-			}));
-			renderTree();
-			refreshActions();
-			showMessage(`${updated.file_path} is now the main file.`);
-		} catch (error) {
-			showError(error, "Unable to set the main file.");
-		}
-	})();
+	if (!file || setMainButton.disabled) return;
+	changingFiles = true;
+	refreshActions();
+	try {
+		const { file: updated } = await apiFetch<{ file: EditorFile }>(
+			`/files/${file.id}/main`,
+			{ method: "PATCH" },
+		);
+		activeFile = { ...file, ...toMeta(updated) };
+		files = files.map((item) =>
+			item.id === updated.id ? toMeta(updated) : { ...item, is_main: false },
+		);
+		renderTree();
+		showMessage(`${updated.file_path} is now the main file.`);
+		await loadFiles();
+	} catch (error) {
+		showError(error, "Unable to set the main file.");
+	} finally {
+		changingFiles = false;
+		refreshActions();
+	}
 });
 
-deleteFileButton?.addEventListener("click", () => {
+deleteFileButton?.addEventListener("click", async () => {
 	const file = activeFile;
-	if (!file) return;
-	if (!window.confirm(`Delete ${file.file_path}?`)) return;
-
-	void (async () => {
-		try {
-			await apiFetch<void>(`/files/${file.id}`, { method: "DELETE" });
-			if (activeFile?.id === file.id) {
-				activeFile = undefined;
-				if (codeEditor) codeEditor.value = "";
-				resetEditorTracking();
-				renderHighlight();
-				if (filePathLabel) filePathLabel.textContent = "No file selected";
-				setDirty(false);
-			}
-			await loadFiles();
-			const next = files.find((item) => item.is_main) ?? files[0];
-			if (next) await openFile(next);
-			showMessage(`Deleted ${file.file_path}.`);
-		} catch (error) {
-			showError(error, "Unable to delete file.");
-		} finally {
-			refreshActions();
-		}
-	})();
+	if (!file || deleteFileButton.disabled) return;
+	const warning = dirty ? " Unsaved changes to this file will be lost." : "";
+	if (!window.confirm(`Delete ${file.file_path}?${warning}`)) return;
+	changingFiles = true;
+	closeAutocomplete();
+	refreshActions();
+	try {
+		await apiFetch<void>(`/files/${file.id}`, { method: "DELETE" });
+		files = files.filter((item) => item.id !== file.id);
+		selectFile();
+		showMessage(`Deleted ${file.file_path}.`);
+		await loadFiles();
+		const next = files.find((item) => item.is_main) ?? files[0];
+		if (next) await openFile(next);
+	} catch (error) {
+		showError(error, "Unable to delete file.");
+	} finally {
+		changingFiles = false;
+		refreshActions();
+	}
 });
 
 compileButton?.addEventListener("click", () => {
@@ -711,24 +779,57 @@ compileButton?.addEventListener("click", () => {
 });
 
 newFileButton?.addEventListener("click", () => {
+	if (newFileButton.disabled) return;
 	setDialogError("");
 	newFileForm?.reset();
 	newFileDialog?.showModal();
 	newFilePathInput?.focus();
 });
 
-cancelNewFile?.addEventListener("click", () => newFileDialog?.close());
+cancelNewFile?.addEventListener("click", () => {
+	if (!changingFiles) newFileDialog?.close();
+});
+newFileDialog?.addEventListener("cancel", (event) => {
+	if (changingFiles) event.preventDefault();
+});
 
 newFileForm?.addEventListener("submit", async (event) => {
 	event.preventDefault();
-	if (!projectId) return;
+	if (
+		!projectId ||
+		!canWrite ||
+		openingFile ||
+		pendingSave ||
+		changingFiles ||
+		compiling
+	)
+		return;
 
 	const filePath = newFilePathInput?.value.trim() ?? "";
-	if (!filePath) {
-		setDialogError("Path is required.");
+	if (filePath.length > 255) {
+		setDialogError("Paths must be 255 characters or fewer.");
 		return;
 	}
+	if (
+		!/^\/[a-zA-Z0-9._\-/]+$/.test(filePath) ||
+		filePath.includes("..") ||
+		filePath.includes("//")
+	) {
+		setDialogError(
+			"Use an absolute path with letters, digits, dots, underscores or hyphens. Avoid '..' and '//'.",
+		);
+		return;
+	}
+	if (!/\.(tex|bib|sty|cls|txt)$/.test(filePath)) {
+		setDialogError("Use a .tex, .bib, .sty, .cls or .txt extension.");
+		return;
+	}
+	changingFiles = true;
+	refreshActions();
 	if (confirmNewFile) confirmNewFile.disabled = true;
+	if (cancelNewFile) cancelNewFile.disabled = true;
+	if (newFilePathInput) newFilePathInput.readOnly = true;
+	setDialogError("");
 	try {
 		const { file } = await apiFetch<{ file: EditorFile }>(
 			`/projects/${projectId}/files`,
@@ -742,10 +843,11 @@ newFileForm?.addEventListener("submit", async (event) => {
 			},
 		);
 		newFileDialog?.close();
-		await loadFiles();
-		const created = files.find((item) => item.id === file.id);
-		if (created) await openFile(created);
+		files = [...files, toMeta(file)];
+		if (!dirty) selectFile(file);
+		else renderTree();
 		showMessage(`Created ${file.file_path}.`);
+		await loadFiles();
 	} catch (error) {
 		setDialogError(
 			error instanceof EditorApiError
@@ -753,7 +855,11 @@ newFileForm?.addEventListener("submit", async (event) => {
 				: "Unable to create file.",
 		);
 	} finally {
+		changingFiles = false;
 		if (confirmNewFile) confirmNewFile.disabled = false;
+		if (cancelNewFile) cancelNewFile.disabled = false;
+		if (newFilePathInput) newFilePathInput.readOnly = false;
+		refreshActions();
 	}
 });
 
@@ -805,7 +911,7 @@ codeEditor?.addEventListener("blur", closeAutocomplete);
 codeEditor?.addEventListener("scroll", syncHighlightScroll);
 
 codeEditor?.addEventListener("keydown", (event) => {
-	if (!codeEditor) return;
+	if (!codeEditor || codeEditor.readOnly) return;
 	if (event.key === "Escape" && completionContext) {
 		event.preventDefault();
 		closeAutocomplete();
@@ -839,7 +945,6 @@ codeEditor?.addEventListener("keydown", (event) => {
 		lastEditorCaret = stop;
 		return;
 	}
-	if (codeEditor.readOnly) return;
 	event.preventDefault();
 	codeEditor.setRangeText(
 		"  ",
