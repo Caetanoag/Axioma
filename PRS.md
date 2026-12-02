@@ -155,9 +155,13 @@ The six RBAC integration tests failed against the original API and passed with t
 - **Title** `feat: manage workspace members`
 - **Predecessor** 08
 
-- [ ] Add `GET /workspaces/:id/members` and `PATCH` and `DELETE /workspaces/:id/members/:userId`.
-- [ ] Apply `workspace.member.update_role` and `workspace.member.remove`. Reject roles from other scopes and protect the owner from generic role changes and removal.
-- [ ] Transfer ownership to an active member in a transaction, demote the previous owner to `admin`, and keep `workspaces.owner_id` as the creator ID.
+- [x] Add `GET /workspaces/:id/members` and `PATCH` and `DELETE /workspaces/:id/members/:userId`.
+- [x] Apply `workspace.member.update_role` and `workspace.member.remove`. Reject roles from other scopes and protect the owner from generic role changes and removal.
+- [x] Transfer ownership to an active member in a transaction, demote the previous owner to `admin`, and keep `workspaces.owner_id` as the creator ID.
+
+### Verification results
+
+The four initial integration tests demonstrated that the previous API lacked the member endpoints. The complete backend suite passed all 81 tests with the API, disposable PostgreSQL initialized from `db/schema.sql`, and real `latexmk` compilation. The five membership tests include concurrent transfers and workspace deletion racing with a transfer. The Biome check and browser build passed.
 
 ## PR 10 — Workspace invitations
 
