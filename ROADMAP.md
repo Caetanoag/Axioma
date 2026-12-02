@@ -48,4 +48,6 @@ Implement the capabilities already modeled in `db/schema.sql`. This phase covers
 | 13 | Workspace tags | `feature-workspace-tags` | 12 | Implemented ([PR #13](https://github.com/Caetanoag/LaTeX-Editor/pull/13)) | Merged (`3c66d99`) |
 | 14 | Project comments | `feature-project-comments` | 13 | Implemented ([PR #14](https://github.com/Caetanoag/LaTeX-Editor/pull/14)) | Merged (`edd83bc`) |
 | 15 | File history | `feature-file-versions` | 14 | Implemented ([PR #15](https://github.com/Caetanoag/LaTeX-Editor/pull/15)) | Merged (`d43a471`) |
-| 16 | Project forks and permanent deletion | `feature-project-fork-and-purge` | 15 | Implemented | Pending |
+| 16 | Project forks and permanent deletion | `feature-project-fork-and-purge` | 15 | Implemented ([PR #16](https://github.com/Caetanoag/LaTeX-Editor/pull/16)) | Merged (`6ee76f4`) |
+
+All nine backend increments have merged. The final backend suite passed 107 tests with the API, disposable PostgreSQL initialized from `db/schema.sql`, and real `latexmk` compilation. The build and Biome check passed. The phase diff preserves the database schema and frontend files.
