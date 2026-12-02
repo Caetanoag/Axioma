@@ -69,23 +69,6 @@ const DEFAULT_MAIN_FILE_CONTENT = `\\documentclass{article}
 \\end{document}
 `;
 
-export const findProjectMemberRole = async (
-	projectId: number,
-	userId: number,
-): Promise<string | undefined> => {
-	const result = await pool.query<{ role: string }>(
-		`
-        select r.name as role
-        from project_members pm
-        join roles r on r.id = pm.role_id
-        where pm.project_id = $1
-        and pm.user_id = $2
-        `,
-		[projectId, userId],
-	);
-	return result.rows[0]?.role;
-};
-
 export const findProjectAccess = async (
 	projectId: number,
 	userId: number,
@@ -289,20 +272,6 @@ export const deleteProject = async (id: number): Promise<void> => {
         `,
 		[id],
 	);
-};
-
-export const findArchivedProjectById = async (
-	id: number,
-): Promise<Project | undefined> => {
-	const result = await pool.query<Project>(
-		`
-            select ${PROJECT_COLUMNS} from projects p
-            where id = $1
-            and archived_at is not null and ${ACTIVE_WORKSPACE}
-        `,
-		[id],
-	);
-	return result.rows[0];
 };
 
 export const restoreProject = async (
