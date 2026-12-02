@@ -70,7 +70,7 @@ const DEFAULT_MAIN_FILE_CONTENT = `\\documentclass{article}
 `;
 
 export const findProjectAccess = async (
-	projectId: number,
+	projectId: number | string,
 	userId: number,
 	permission: ProjectPermission,
 	archived = false,
@@ -103,6 +103,23 @@ export const findProjectAccess = async (
 	return { project, effectiveRole: effective_role, allowed };
 };
 
+export const withProjectTransaction = async <T>(
+	operation: (client: PoolClient) => Promise<T>,
+): Promise<T> => {
+	const client = await pool.connect();
+	try {
+		await client.query("begin");
+		const result = await operation(client);
+		await client.query("commit");
+		return result;
+	} catch (error) {
+		await client.query("rollback");
+		throw error;
+	} finally {
+		client.release();
+	}
+};
+
 export const createProject = async (input: {
 	workspaceId: number;
 	ownerId: number;
@@ -119,9 +136,7 @@ export const createProject = async (input: {
 
 	if (!ownerRoleId) throw new Error("Role owner (project) not found");
 
-	const client = await pool.connect();
-	try {
-		await client.query("begin");
+	return withProjectTransaction(async (client) => {
 		if (
 			!(await hasWorkspacePermission(
 				input.workspaceId,
@@ -166,14 +181,8 @@ export const createProject = async (input: {
             `,
 			[project.id, DEFAULT_MAIN_FILE_PATH, DEFAULT_MAIN_FILE_CONTENT],
 		);
-		await client.query("commit");
 		return project;
-	} catch (error) {
-		await client.query("rollback");
-		throw error;
-	} finally {
-		client.release();
-	}
+	});
 };
 
 export const findProjectById = async (
@@ -412,4 +421,108 @@ export const replaceProjectTags = async (
 	} finally {
 		client.release();
 	}
+};
+
+export type ProjectMember = {
+	user_id: string;
+	username: string;
+	role: string;
+	granted_by: string | null;
+	granted_at: Date;
+	expires_at: Date | null;
+};
+
+const MEMBER_COLUMNS =
+	"pm.user_id, u.username, r.name as role, pm.granted_by, pm.granted_at, pm.expires_at";
+const MEMBER_JOINS = `
+	join roles r on r.id = pm.role_id and r.scope = 'project'
+	join users u on u.id = pm.user_id and u.deleted_at is null
+`;
+
+export const listProjectMembers = async (
+	projectId: string,
+): Promise<ProjectMember[]> => {
+	const result = await pool.query<ProjectMember>(
+		`select ${MEMBER_COLUMNS} from project_members pm ${MEMBER_JOINS}
+		 where pm.project_id = $1 order by pm.granted_at, pm.user_id`,
+		[projectId],
+	);
+	return result.rows;
+};
+
+export const lockActiveProjectMemberAccount = async (
+	userId: string,
+	client: PoolClient,
+): Promise<boolean> => {
+	const result = await client.query(
+		"select id from users where id = $1 and deleted_at is null for share",
+		[userId],
+	);
+	return result.rowCount === 1;
+};
+
+export const addProjectMember = async (
+	projectId: string,
+	input: {
+		userId: string;
+		roleId: number;
+		grantedBy: number;
+		expiresAt: Date | null;
+	},
+	client: PoolClient,
+): Promise<ProjectMember | undefined> => {
+	const result = await client.query<ProjectMember>(
+		`with changed as (
+			insert into project_members (project_id, user_id, role_id, granted_by, expires_at)
+			values ($1, $2, $3, $4, $5)
+			on conflict (project_id, user_id) do nothing
+			returning user_id, role_id, granted_by, granted_at, expires_at
+		 )
+		 select ${MEMBER_COLUMNS} from changed pm ${MEMBER_JOINS}`,
+		[projectId, input.userId, input.roleId, input.grantedBy, input.expiresAt],
+	);
+	return result.rows[0];
+};
+
+const MANAGEABLE_MEMBER_ROLE =
+	"r.id = pm.role_id and r.scope = 'project' and r.name <> 'owner'";
+
+export const updateProjectMember = async (
+	projectId: string,
+	userId: string,
+	input: { roleId?: number; expiresAt?: Date | null },
+	client: PoolClient,
+): Promise<ProjectMember | undefined> => {
+	const result = await client.query<ProjectMember>(
+		`with changed as (
+			update project_members pm
+			set role_id = coalesce($3, pm.role_id),
+				expires_at = case when $4 then $5::timestamptz else pm.expires_at end
+			from roles r
+			where pm.project_id = $1 and pm.user_id = $2 and ${MANAGEABLE_MEMBER_ROLE}
+			returning pm.user_id, pm.role_id, pm.granted_by, pm.granted_at, pm.expires_at
+		 )
+		 select ${MEMBER_COLUMNS} from changed pm ${MEMBER_JOINS}`,
+		[
+			projectId,
+			userId,
+			input.roleId ?? null,
+			input.expiresAt !== undefined,
+			input.expiresAt ?? null,
+		],
+	);
+	return result.rows[0];
+};
+
+export const removeProjectMember = async (
+	projectId: string,
+	userId: string,
+	client: PoolClient,
+): Promise<boolean> => {
+	const result = await client.query(
+		`delete from project_members pm using roles r
+		 where pm.project_id = $1 and pm.user_id = $2 and ${MANAGEABLE_MEMBER_ROLE}`,
+		[projectId, userId],
+	);
+	return result.rowCount === 1;
 };
