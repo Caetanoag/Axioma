@@ -1,10 +1,13 @@
 import { Router } from "express";
 import { z } from "zod";
 import { UnauthorizedError } from "../../lib/errors";
+import { databaseIdSchema } from "../../lib/id-schema";
 import { requireAuth } from "../../middleware/require-auth";
 import { commentsRouter } from "../comments/comments.index";
 import {
+	confirmProjectPurgeSchema,
 	createProjectSchema,
+	forkProjectSchema,
 	grantProjectMemberSchema,
 	listProjectsQuerySchema,
 	projectMemberParamsSchema,
@@ -16,11 +19,13 @@ import {
 import {
 	createProject,
 	deleteProject,
+	forkProject,
 	getProjectInformation,
 	getProjectTagsForUser,
 	grantProjectMember,
 	listProjectMembers,
 	listProjects,
+	permanentlyDeleteProject,
 	removeProjectMember,
 	replaceProjectTagsForUser,
 	restoreProject,
@@ -129,6 +134,24 @@ router.patch("/:id/members/:userId", async (req, res) => {
 router.delete("/:id/members/:userId", async (req, res) => {
 	const { id, userId } = projectMemberParamsSchema.parse(req.params);
 	await removeProjectMember(id, requireUserId(req.user?.id), userId);
+	res.status(204).end();
+});
+
+router.post("/:id/fork", async (req, res) => {
+	const projectId = databaseIdSchema.parse(req.params.id);
+	const { workspaceId } = forkProjectSchema.parse(req.body);
+	const project = await forkProject(
+		projectId,
+		workspaceId,
+		requireUserId(req.user?.id),
+	);
+	res.status(201).json({ project });
+});
+
+router.delete("/:id/permanent", async (req, res) => {
+	const projectId = databaseIdSchema.parse(req.params.id);
+	confirmProjectPurgeSchema.parse(req.body);
+	await permanentlyDeleteProject(projectId, requireUserId(req.user?.id));
 	res.status(204).end();
 });
 
