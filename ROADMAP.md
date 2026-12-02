@@ -6,7 +6,7 @@
 
 Expose the existing application API through the browser and align current flows with its validation, permissions, and responses. The PostgreSQL schema is strictly off limits. Keep all of `src/server/`, `db/`, and database definitions, migrations, and generated schema artifacts outside frontend implementation PRs 01–07. Use the existing API and test fixtures or mocked responses for frontend tests.
 
-The baseline is `main` at `b6145f4`. The frontend already calls the authentication, workspace, user, file, and compilation routes and supports project creation, editing, archiving, and restoration. The project tag routes have no browser integration at this baseline. Workspace tags are a separate browser-local feature. The repository's operational routes and features that lack an application endpoint are outside this roadmap.
+The baseline is `main` at `b6145f4`. The frontend already calls the authentication, workspace, user, file, and compilation routes and supports project creation, editing, archiving, and restoration. The project tag routes have no browser integration at this baseline. Workspace tags are a separate browser-local feature. The repository's operational routes and features that lack an application endpoint are outside the frontend phase.
 
 ### Frontend development workflow
 
@@ -40,7 +40,7 @@ Implement the capabilities already modeled in `db/schema.sql`. This phase covers
 
 | ID | Feature | Branch | Predecessor | Implementation | Merge |
 | -- | ------- | ------ | ----------- | -------------- | ----- |
-| 08 | Database-backed permissions | `feature-backend-rbac` | 07 | Implemented | Pending |
+| 08 | Database-backed permissions | `feature-backend-rbac` | 07 | Implemented ([PR #8](https://github.com/Caetanoag/LaTeX-Editor/pull/8)) | Pending |
 | 09 | Workspace members | `feature-workspace-members` | 08 | Planned | Pending |
 | 10 | Workspace invitations | `feature-workspace-invitations` | 09 | Planned | Pending |
 | 11 | Project members | `feature-project-members` | 10 | Planned | Pending |
