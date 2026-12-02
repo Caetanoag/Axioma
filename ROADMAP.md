@@ -46,6 +46,6 @@ Implement the capabilities already modeled in `db/schema.sql`. This phase covers
 | 11 | Project members | `feature-project-members` | 10 | Implemented ([PR #11](https://github.com/Caetanoag/LaTeX-Editor/pull/11)) | Merged (`ff06d21`) |
 | 12 | Editable user profiles | `feature-user-profiles` | 11 | Implemented ([PR #12](https://github.com/Caetanoag/LaTeX-Editor/pull/12)) | Merged (`5190f1e`) |
 | 13 | Workspace tags | `feature-workspace-tags` | 12 | Implemented ([PR #13](https://github.com/Caetanoag/LaTeX-Editor/pull/13)) | Merged (`3c66d99`) |
-| 14 | Project comments | `feature-project-comments` | 13 | Implemented | Pending |
-| 15 | File history | `feature-file-versions` | 14 | Planned | Pending |
+| 14 | Project comments | `feature-project-comments` | 13 | Implemented ([PR #14](https://github.com/Caetanoag/LaTeX-Editor/pull/14)) | Merged (`edd83bc`) |
+| 15 | File history | `feature-file-versions` | 14 | Implemented | Pending |
 | 16 | Project forks and permanent deletion | `feature-project-fork-and-purge` | 15 | Planned | Pending |
