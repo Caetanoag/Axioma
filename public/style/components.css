@@ -231,6 +231,18 @@
 	padding: 1rem;
 	box-sizing: border-box;
 }
+.project-tag-chips:not(:empty) {
+	margin-top: 0.25rem;
+}
+.project-row-actions > button {
+	margin-inline-start: 0.65rem;
+}
+#project-tag-entry input {
+	width: min(100%, 15rem);
+}
+#project-tags-list button {
+	cursor: pointer;
+}
 .project-open-link {
 	color: var(--indigo-velvet);
 	font-weight: 600;
