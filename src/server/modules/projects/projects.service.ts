@@ -3,17 +3,15 @@ import {
 	NotFoundError,
 	ValidationError,
 } from "../../lib/errors";
-import { findMemberRole as findWorkspaceMemberRole } from "../workspaces/workspaces.repository";
 import {
 	deleteProject as archiveProjectRepo,
 	createProject as createProjectRepo,
-	findArchivedProjectById,
-	findProjectById,
-	findProjectMemberRole,
+	findProjectAccess,
 	getProjectTags,
 	getTagsByProjectIds,
 	listProjectsForUser,
 	type Project,
+	type ProjectPermission,
 	type ProjectWithTags,
 	replaceProjectTags,
 	restoreProject as restoreProjectRepo,
@@ -29,42 +27,26 @@ import type {
 export const ensureProjectAccess = async (
 	projectId: number,
 	userId: number,
+	permission: ProjectPermission = "project.view",
+	archived = false,
 ): Promise<{ project: Project; effectiveRole: string }> => {
-	const project = await findProjectById(projectId);
-	if (!project) throw new NotFoundError("Project not found");
-
-	if (project.owner_id === userId) {
-		return { project, effectiveRole: "owner" };
-	}
-
-	const memberRole = await findProjectMemberRole(projectId, userId);
-	if (memberRole) {
-		return { project, effectiveRole: memberRole };
-	}
-	if (project.visibility === "public") {
-		return { project, effectiveRole: "public" };
-	}
-	if (project.visibility === "workspace") {
-		const workspaceMemberRole = await findWorkspaceMemberRole(
-			project.workspace_id,
-			userId,
-		);
-		if (workspaceMemberRole) return { project, effectiveRole: "workspace" };
-	}
-	throw new ForbiddenError("You do not have access to this repository");
-};
-
-const ensureWrite = async (
-	projectId: number,
-	userId: number,
-): Promise<Project> => {
-	const { project, effectiveRole } = await ensureProjectAccess(
+	const access = await findProjectAccess(
 		projectId,
 		userId,
+		permission,
+		archived,
 	);
-	if (!["owner", "editor"].includes(effectiveRole))
-		throw new ForbiddenError("You do not have permission to edit this project");
-	return project;
+	if (!access) {
+		throw new NotFoundError(
+			archived ? "Archived project not found" : "Project not found",
+		);
+	}
+	if (!access.allowed || !access.effectiveRole) {
+		throw new ForbiddenError(
+			"You do not have permission for this project action",
+		);
+	}
+	return { project: access.project, effectiveRole: access.effectiveRole };
 };
 
 const attachTags = async (project: Project): Promise<ProjectWithTags> => {
@@ -76,13 +58,6 @@ export const createProject = async (
 	input: CreateProjectInput,
 	userId: number,
 ): Promise<ProjectWithTags> => {
-	const workspaceRole = await findWorkspaceMemberRole(
-		input.workspaceId,
-		userId,
-	);
-	if (!workspaceRole) {
-		throw new ForbiddenError("You are not a member of this workspace");
-	}
 	const project = await createProjectRepo({
 		workspaceId: input.workspaceId,
 		ownerId: userId,
@@ -123,7 +98,7 @@ export const updateProject = async (
 	projectId: number,
 	input: UpdateProjectInput,
 ): Promise<ProjectWithTags> => {
-	await ensureWrite(projectId, userId);
+	await ensureProjectAccess(projectId, userId, "project.update");
 
 	const updated = await updatedProjectRepo(projectId, {
 		title: input.title,
@@ -138,10 +113,7 @@ export const deleteProject = async (
 	projectId: number,
 	userId: number,
 ): Promise<void> => {
-	const { project } = await ensureProjectAccess(projectId, userId);
-	if (project.owner_id !== userId) {
-		throw new ForbiddenError("Only the owner can delete this project");
-	}
+	await ensureProjectAccess(projectId, userId, "project.archive");
 	await archiveProjectRepo(projectId);
 };
 
@@ -149,11 +121,7 @@ export const restoreProject = async (
 	projectId: number,
 	userId: number,
 ): Promise<ProjectWithTags> => {
-	const project = await findArchivedProjectById(projectId);
-	if (!project) throw new NotFoundError("Archived project not found");
-	if (project.owner_id !== userId) {
-		throw new ForbiddenError("Only the owner can restore this project");
-	}
+	await ensureProjectAccess(projectId, userId, "project.archive", true);
 
 	const restored = await restoreProjectRepo(projectId);
 	if (!restored) throw new NotFoundError("Archived project not found");
@@ -189,7 +157,6 @@ export const replaceProjectTagsForUser = async (
 		seen.add(key);
 	}
 
-	await ensureWrite(projectId, userId);
 	const tags = await replaceProjectTags(projectId, userId, titles);
 	if (tags === null) throw new NotFoundError("Project not found");
 	return tags;
