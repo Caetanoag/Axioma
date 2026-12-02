@@ -41,6 +41,7 @@
 			<div class="sidebar-section">
 				<div class="sidebar-label">Files</div>
 				<div id="editor-file-tree" class="file-tree"></div>
+				<p id="main-file-status" class="form-help hidden" role="status">No main file selected.</p>
 				<button type="button" id="new-file-button" class="create-button" disabled>
 					+ New File
 				</button>
@@ -92,10 +93,11 @@
 					type="text"
 					id="new-file-path"
 					name="filePath"
-					maxlength="255"
 					placeholder="/sections/intro.tex"
+					aria-describedby="new-file-help"
 					required
 				>
+				<p id="new-file-help" class="form-help">Start the path with / and use a .tex, .bib, .sty, .cls or .txt extension.</p>
 				<p
 					id="new-file-error"
 					class="form-error hidden"
