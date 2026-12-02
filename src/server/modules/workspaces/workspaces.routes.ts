@@ -1,6 +1,8 @@
 import { type Request, type Response, Router } from "express";
 import { UnauthorizedError } from "../../lib/errors";
+import { databaseIdSchema } from "../../lib/id-schema";
 import { requireAuth } from "../../middleware/require-auth";
+import { putTagsSchema } from "../tags/tags.schemas";
 import {
 	createWorkspaceSchema,
 	updateWorkspaceMemberSchema,
@@ -12,9 +14,11 @@ import {
 	createWorkspace,
 	deleteWorkspace,
 	getWorkspace,
+	getWorkspaceTags,
 	listWorkspaceMembers,
 	listWorkspaces,
 	removeWorkspaceMember,
+	replaceWorkspaceTags,
 	updateWorkspace,
 	updateWorkspaceMember,
 } from "./workspaces.service";
@@ -83,6 +87,23 @@ router.delete("/:id/members/:userId", async (req, res) => {
 	const { id, userId } = workspaceMemberParamsSchema.parse(req.params);
 	await removeWorkspaceMember(id, requireUserId(req), userId);
 	res.status(204).end();
+});
+
+router.get("/:id/tags", async (req, res) => {
+	const workspaceId = databaseIdSchema.parse(req.params.id);
+	const tags = await getWorkspaceTags(workspaceId, requireUserId(req));
+	res.json({ tags });
+});
+
+router.put("/:id/tags", async (req, res) => {
+	const workspaceId = databaseIdSchema.parse(req.params.id);
+	const input = putTagsSchema.parse(req.body);
+	const tags = await replaceWorkspaceTags(
+		workspaceId,
+		requireUserId(req),
+		input,
+	);
+	res.json({ tags });
 });
 
 export default router;
