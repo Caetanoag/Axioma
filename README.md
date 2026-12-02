@@ -22,7 +22,7 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 
 ### O que ainda não está implementado
 
-Edição colaborativa em tempo real, compartilhamento de projetos e comentários **não** existem hoje. Workspace member management and invitations are available through the API. See the backend roadmap for project members, comments, and file history.
+Edição colaborativa em tempo real e comentários **não** existem hoje. The API supports workspace members, invitations, and direct project sharing. See the backend roadmap for comments and file history.
 
 ## Stack
 
@@ -154,6 +154,7 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 | Invitation lookup and acceptance | `GET /invite/:token`, `POST /invite/:token/accept`, `GET /users/me/invitations`, `POST /users/me/invitations/:invitationId/accept` |
 | Projetos     | `GET /projects`, `POST /projects`, `GET /projects/:id`, `PATCH /projects/:id`, `DELETE /projects/:id`, `POST /projects/:id/restore`                                                |
 | Project tags | `GET /projects/:id/tags`, `PUT /projects/:id/tags` |
+| Project members | `GET/POST /projects/:id/members`, `PATCH/DELETE /projects/:id/members/:userId` |
 | Arquivos     | `GET/POST /projects/:projectId/files`, `GET/PUT/DELETE /files/:id`, `PATCH /files/:id/main`                                                                                        |
 | Compilação   | `POST /files/:id/compile`                                                                                                                                                          |
 
@@ -170,6 +171,10 @@ The current owner transfers ownership by setting an active member's role to `own
 Workspace invitation management requires `workspace.member.invite`. Send `{ "email": "guest@example.com", "role": "admin" }` to create an invitation. The `201` response contains `{ invitation, inviteUrl }`. The relative `inviteUrl` is returned once, and the invitation expires after seven days. Creating another invitation for the same workspace and email replaces any pending one. The management list includes accepted and expired invitations, and only pending invitations can be revoked.
 
 Anyone with a valid link can read the workspace name, offered role, and expiration. Signing in with the invited email lets the recipient accept through `POST /invite/:token/accept` or use their account's pending invitation list to accept by ID. Existing members keep their current role. The sender can share the returned link directly with the recipient.
+
+Project owners with `project.member.manage` can share a project directly with an existing account. Send `{ "userId": "42", "role": "editor", "expiresAt": "2030-01-01T12:00:00Z" }` to grant access. Roles are `editor`, `commenter`, and `reader`. The optional `expiresAt` accepts a future ISO 8601 timestamp. A direct grant works for a private project without requiring membership in the project's workspace.
+
+The list returns `{ members }`, including expired grants. A grant or update returns `{ member }`. Removal returns `204`. Send a new `role`, a new `expiresAt`, or both to update a grant. Omit `expiresAt` in an update to retain the current expiration, or send `null` to grant indefinite access. The project owner membership is protected.
 
 ## Desenvolvimento
 
