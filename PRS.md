@@ -169,10 +169,14 @@ The four initial integration tests demonstrated that the previous API lacked the
 - **Title** `feat: invite users to workspaces`
 - **Predecessor** 09
 
-- [ ] Manage invitations through `/workspaces/:id/invitations`. Renewal replaces a pending invitation for the same workspace and email. Revocation removes only pending invitations.
-- [ ] Store a hash of a random token and expose the link `/invite/:token` only on creation. Looking up the link is read-only.
-- [ ] Let authenticated users list pending invitations for their own email and accept one by ID or through `POST /invite/:token/accept`.
-- [ ] Validate email, role scope, and expiration. Record membership and acceptance in one transaction and test concurrent acceptance and an email mismatch.
+- [x] Manage invitations through `/workspaces/:id/invitations`. Renewal replaces a pending invitation for the same workspace and email. Revocation removes only pending invitations.
+- [x] Store a hash of a random token and expose the link `/invite/:token` only on creation. Looking up the link is read-only.
+- [x] Let authenticated users list pending invitations for their own email and accept one by ID or through `POST /invite/:token/accept`.
+- [x] Validate email, role scope, and expiration. Record membership and acceptance in one transaction and test concurrent acceptance and an email mismatch.
+
+### Verification results
+
+The five invitation integration tests failed against the previous API and passed after implementation. The complete backend suite passed all 86 tests against the API and a disposable PostgreSQL database initialized only with `db/schema.sql`, with real compilation through `latexmk`. The Biome check and browser build passed.
 
 ## PR 11 — Project members
 

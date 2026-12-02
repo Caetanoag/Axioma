@@ -35,7 +35,7 @@ export const updateWorkspaceSchema = z.object({
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>;
 export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceSchema>;
 
-const workspaceMemberIdSchema = z
+export const workspaceRecordIdSchema = z
 	.string()
 	.regex(/^[1-9][0-9]{0,18}$/)
 	.refine(
@@ -44,11 +44,11 @@ const workspaceMemberIdSchema = z
 	);
 
 export const workspaceMembersParamsSchema = z.object({
-	id: workspaceMemberIdSchema,
+	id: workspaceRecordIdSchema,
 });
 
 export const workspaceMemberParamsSchema = workspaceMembersParamsSchema.extend({
-	userId: workspaceMemberIdSchema,
+	userId: workspaceRecordIdSchema,
 });
 
 export const updateWorkspaceMemberSchema = z.object({

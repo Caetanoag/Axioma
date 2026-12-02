@@ -22,7 +22,7 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 
 ### O que ainda não está implementado
 
-Edição colaborativa em tempo real, convites, compartilhamento e comentários **não** existem hoje. Workspace member management is available through the API. See the backend roadmap for planned additions, including invitations, project members, comments, and file history.
+Edição colaborativa em tempo real, compartilhamento de projetos e comentários **não** existem hoje. Workspace member management and invitations are available through the API. See the backend roadmap for project members, comments, and file history.
 
 ## Stack
 
@@ -150,6 +150,8 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 | Usuários     | `GET /users/:id` (dados públicos do perfil)                                                                                                                                        |
 | Workspaces   | `GET /workspaces`, `POST /workspaces`, `GET /workspaces/:id`, `PATCH /workspaces/:id`, `DELETE /workspaces/:id`                                                                    |
 | Workspace members | `GET /workspaces/:id/members`, `PATCH /workspaces/:id/members/:userId`, `DELETE /workspaces/:id/members/:userId` |
+| Workspace invitations | `GET/POST /workspaces/:id/invitations`, `DELETE /workspaces/:id/invitations/:invitationId` |
+| Invitation lookup and acceptance | `GET /invite/:token`, `POST /invite/:token/accept`, `GET /users/me/invitations`, `POST /users/me/invitations/:invitationId/accept` |
 | Projetos     | `GET /projects`, `POST /projects`, `GET /projects/:id`, `PATCH /projects/:id`, `DELETE /projects/:id`, `POST /projects/:id/restore`                                                |
 | Project tags | `GET /projects/:id/tags`, `PUT /projects/:id/tags` |
 | Arquivos     | `GET/POST /projects/:projectId/files`, `GET/PUT/DELETE /files/:id`, `PATCH /files/:id/main`                                                                                        |
@@ -164,6 +166,10 @@ Public projects allow authenticated users to read and compile. Workspace-visible
 Workspace members can list active accounts in their workspace. The response contains `{ members }`, with `user_id`, `username`, `role`, and `joined_at` for each member. To change another member's role, send `{ "role": "<workspace role>" }` in a PATCH request. A successful update returns `{ member }`, and a successful removal returns `204`. The API checks `workspace.member.update_role` and `workspace.member.remove` for the corresponding operation.
 
 The current owner transfers ownership by setting an active member's role to `owner`. The same transaction changes the previous owner's role to `admin`. The workspace's `owner_id` continues to identify its creator. Attempts to demote or remove the current owner directly return `409`.
+
+Workspace invitation management requires `workspace.member.invite`. Send `{ "email": "guest@example.com", "role": "admin" }` to create an invitation. The `201` response contains `{ invitation, inviteUrl }`. The relative `inviteUrl` is returned once, and the invitation expires after seven days. Creating another invitation for the same workspace and email replaces any pending one. The management list includes accepted and expired invitations, and only pending invitations can be revoked.
+
+Anyone with a valid link can read the workspace name, offered role, and expiration. Signing in with the invited email lets the recipient accept through `POST /invite/:token/accept` or use their account's pending invitation list to accept by ID. Existing members keep their current role. The sender can share the returned link directly with the recipient.
 
 ## Desenvolvimento
 

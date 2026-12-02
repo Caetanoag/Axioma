@@ -4,6 +4,7 @@ import { errorHandler } from "./middleware/error-handler";
 import { authRouter } from "./modules/auth/auth.index";
 import { compileRouter } from "./modules/compile/compile.index";
 import { filesRouter } from "./modules/files/files.index";
+import { invitationsRouter } from "./modules/invitations/invitations.index";
 import { projectsRouter } from "./modules/projects/projects.index";
 import { usersRouter } from "./modules/users/users.index";
 import { workspacesRouter } from "./modules/workspaces/workspaces.index";
@@ -24,6 +25,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 app.use(express.static("public"));
 app.use("/auth", authRouter);
+app.use("/", invitationsRouter);
 app.use("/users", usersRouter);
 app.use("/workspaces", workspacesRouter);
 app.use("/projects", projectsRouter);
