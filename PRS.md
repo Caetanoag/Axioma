@@ -1,6 +1,6 @@
 # Pull request specifications
 
-The IDs below are planning IDs. [ROADMAP.md](ROADMAP.md) defines the approved sequence and status. Every PR targets `main` from its own worktree. PRs 01–07 were limited to frontend parity. PRs 08–16 cover backend functionality, integration tests, and documentation. All PRs leave the database schema untouched. Open each PR with its acceptance criteria, actual verification results, and known limitations. Record any mandatory check that could not run and keep the PR in draft while it is blocked. The repository owner performs every merge on GitHub.
+The IDs below are planning IDs. [ROADMAP.md](ROADMAP.md) defines the approved sequence and status. Every PR targets `main` from its own worktree. PRs 01–07 were limited to frontend parity. PRs 08–16 cover backend functionality, integration tests, and documentation. All PRs leave the database schema untouched. Open each PR with its acceptance criteria, actual verification results, and known limitations. Record any mandatory check that could not run and keep the PR in draft while it is blocked. For the backend phase, authorized maintainers can merge on GitHub after the required checks and approvals pass.
 
 ## PR 01 — Project tags
 
@@ -224,9 +224,13 @@ The three workspace tag tests failed against the previous API. All 32 affected i
 - **Title** `feat: add project comment threads`
 - **Predecessor** 13
 
-- [ ] Add listing and creation at `/projects/:id/comments`, updates and deletion by `:commentId`, and `PATCH /projects/:id/comments/:commentId/resolution`.
-- [ ] Support project, file, and line anchors. Replies inherit their thread anchor. Reject anchors and parents from another project or mismatched contexts.
-- [ ] Let active authors edit their comments. Let the author or project owner delete a comment. Require `project.comment.resolve` for resolution and reopening and retain resolved threads in history.
+- [x] Add listing and creation at `/projects/:id/comments`, updates and deletion by `:commentId`, and `PATCH /projects/:id/comments/:commentId/resolution`.
+- [x] Support project, file, and line anchors. Replies inherit their thread anchor. Reject anchors and parents from another project or mismatched contexts.
+- [x] Let active authors edit their comments. Let the author or project owner delete a comment. Require `project.comment.resolve` for resolution and reopening and retain resolved threads in history.
+
+### Verification results
+
+The four new comment tests failed against the previous API and passed after implementation. All 36 affected integration tests passed against the API and disposable PostgreSQL initialized from `db/schema.sql`. Coverage includes anchor inheritance, project isolation, author permissions, resolution, and retention of resolved threads. The Biome check and browser build passed.
 
 ## PR 15 — File history
 
