@@ -10,7 +10,7 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 
 - **Contas e sessões:** cadastro, login, logout, consulta ao usuário atual (`/auth/me`), lista e revogação de sessões, logout de todos os dispositivos e exclusão da conta protegida por senha. O token é enviado no cabeçalho `Authorization: Bearer <token>` e armazenado no `localStorage` do navegador.
 - **Workspaces e projetos:** criação, edição e exclusão lógica (soft delete) de workspaces e projetos. Projetos têm título, descrição e visibilidade (`private`, `workspace` ou `public`). Projetos arquivados podem ser restaurados.
-- **Project tags:** active and archived projects display their saved tags. Open **Tags** on an active project to view them. Owners can add or remove tags and select **Save** to apply changes. Project tags are shared through the API. Workspace tags are stored in the current browser.
+- **Project tags:** active and archived projects display their saved tags. Open **Tags** on an active project to view them. Owners can add or remove tags and select **Save** to apply changes. Project tags are shared through the API. The dashboard still stores its workspace tags in the current browser. The workspace tag API stores shared tags in PostgreSQL.
 - **Project actions:** the default API role matrix grants project metadata updates, archiving, and restoration to project owners. When a selection includes projects owned by different users, the archive confirmation shows how many projects will be skipped. The dashboard refreshes the list and reports failed requests after the batch.
 - **All projects:** browse projects you can access across workspaces, including public projects and projects shared with your account. Use **Archived** to switch the current list. Select a workspace to filter the list or create a project.
 - **Owner profiles:** select an owner name in the project list to see their username, account creation date, and last login when available.
@@ -154,6 +154,7 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 | Invitation lookup and acceptance | `GET /invite/:token`, `POST /invite/:token/accept`, `GET /users/me/invitations`, `POST /users/me/invitations/:invitationId/accept` |
 | Projetos     | `GET /projects`, `POST /projects`, `GET /projects/:id`, `PATCH /projects/:id`, `DELETE /projects/:id`, `POST /projects/:id/restore`                                                |
 | Project tags | `GET /projects/:id/tags`, `PUT /projects/:id/tags` |
+| Workspace tags | `GET /workspaces/:id/tags`, `PUT /workspaces/:id/tags` |
 | Project members | `GET/POST /projects/:id/members`, `PATCH/DELETE /projects/:id/members/:userId` |
 | Arquivos     | `GET/POST /projects/:projectId/files`, `GET/PUT/DELETE /files/:id`, `PATCH /files/:id/main`                                                                                        |
 | Compilação   | `POST /files/:id/compile`                                                                                                                                                          |
@@ -179,6 +180,8 @@ Anyone with a valid link can read the workspace name, offered role, and expirati
 Project owners with `project.member.manage` can share a project directly with an existing account. Send `{ "userId": "42", "role": "editor", "expiresAt": "2030-01-01T12:00:00Z" }` to grant access. Roles are `editor`, `commenter`, and `reader`. The optional `expiresAt` accepts a future ISO 8601 timestamp. A direct grant works for a private project without requiring membership in the project's workspace.
 
 The list returns `{ members }`, including expired grants. A grant or update returns `{ member }`. Removal returns `204`. Send a new `role`, a new `expiresAt`, or both to update a grant. Omit `expiresAt` in an update to retain the current expiration, or send `null` to grant indefinite access. The project owner membership is protected.
+
+Workspace members can read tags through `GET /workspaces/:id/tags`. Replacing tags through `PUT /workspaces/:id/tags` requires `workspace.update` and accepts the project tag format `{ "tags": [{ "title": "Documentation" }] }`. Send `{ "tags": [] }` to clear the workspace's tags. The response contains `{ tags }` with each tag's `id`, `title`, and `description`. Tags shared with other workspaces or projects remain available there.
 
 ## Desenvolvimento
 
