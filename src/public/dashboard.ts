@@ -30,7 +30,10 @@ type Project = {
 	visibility: "private" | "workspace" | "public";
 	owner_id: string;
 	updated_at: string;
+	tags: ProjectTag[];
 };
+
+type ProjectTag = { title: string };
 
 type Owner = {
 	id: string;
@@ -115,8 +118,6 @@ const archivedButton =
 	document.querySelector<HTMLButtonElement>("#archived-button");
 const selectionHeader =
 	document.querySelector<HTMLTableCellElement>("#selection-header");
-const actionsHeader =
-	document.querySelector<HTMLTableCellElement>("#actions-header");
 const selectionCard = document.querySelector<HTMLElement>("#selection-card");
 const selectionCount = document.querySelector<HTMLElement>("#selection-count");
 const editProjectButton = document.querySelector<HTMLButtonElement>(
@@ -260,8 +261,6 @@ const clearSelection = (): void => {
 
 const renderView = (): void => {
 	if (selectionHeader) selectionHeader.hidden = showArchived;
-	if (actionsHeader)
-		actionsHeader.textContent = showArchived ? "Actions" : "Editor";
 	if (archivedButton) {
 		archivedButton.textContent = showArchived ? "Back to projects" : "Archived";
 		archivedButton.setAttribute("aria-pressed", String(showArchived));
@@ -296,7 +295,12 @@ const apiFetch = async <T>(
 		);
 		throw new Error("Unauthorized");
 	}
-	if (!response.ok) throw new Error(`Request failed with ${response.status}`);
+	if (!response.ok) {
+		const error = (await response.json().catch(() => undefined)) as
+			| { message?: string }
+			| undefined;
+		throw new Error(error?.message ?? `Request failed with ${response.status}`);
+	}
 	if (response.status === 204) return undefined as T;
 	return (await response.json()) as T;
 };
@@ -323,6 +327,165 @@ const textCell = (text: string): HTMLTableCellElement => {
 	const cell = document.createElement("td");
 	cell.textContent = text;
 	return cell;
+};
+
+const openProjectTagsDialog = async (
+	project: Project,
+	rowChips: HTMLElement,
+): Promise<void> => {
+	const dialog = document.querySelector<HTMLDialogElement>(
+		"#project-tags-dialog",
+	);
+	if (!dialog || dialog.open) return;
+
+	const form = dialog.querySelector<HTMLFormElement>("#project-tags-form");
+	const title = dialog.querySelector<HTMLElement>("#project-tags-title");
+	const status = dialog.querySelector<HTMLElement>("#project-tags-status");
+	const list = dialog.querySelector<HTMLElement>("#project-tags-list");
+	const entry = dialog.querySelector<HTMLElement>("#project-tag-entry");
+	const input = dialog.querySelector<HTMLInputElement>("#project-tag-input");
+	const add = dialog.querySelector<HTMLButtonElement>("#add-project-tag");
+	const close = dialog.querySelector<HTMLButtonElement>("#close-project-tags");
+	const save = dialog.querySelector<HTMLButtonElement>("#save-project-tags");
+	const error = dialog.querySelector<HTMLElement>("#project-tags-error");
+	if (
+		!form ||
+		!title ||
+		!status ||
+		!list ||
+		!entry ||
+		!input ||
+		!add ||
+		!close ||
+		!save
+	)
+		return;
+	const request = new AbortController();
+	const { signal } = request;
+	const projectPath = `/projects/${encodeURIComponent(project.id)}`;
+	let titles: string[] = [];
+	let canWrite = false;
+	let saving = false;
+
+	const renderTags = (): void => {
+		status.textContent = titles.length === 0 ? "No project tags." : "";
+		if (!canWrite) {
+			renderTagChips(list, titles, titles.length);
+			return;
+		}
+
+		list.replaceChildren();
+		for (const [index, tag] of titles.entries()) {
+			const remove = document.createElement("button");
+			remove.type = "button";
+			remove.className = "tag-chip";
+			remove.textContent = `${tag} ×`;
+			remove.setAttribute("aria-label", `Remove tag ${tag}`);
+			remove.addEventListener("click", () => {
+				titles.splice(index, 1);
+				setDialogError(error, "");
+				renderTags();
+				input.focus();
+			});
+			list.appendChild(remove);
+		}
+	};
+
+	const addTag = (): boolean => {
+		const tag = input.value.trim();
+		if (tag.length === 0 || tag.length > 50) {
+			setDialogError(error, "Enter a tag with 1–50 characters.");
+		} else if (
+			titles.some((title) => title.toLowerCase() === tag.toLowerCase())
+		) {
+			setDialogError(error, "This tag is already in the list.");
+		} else if (titles.length >= 20) {
+			setDialogError(error, "A project can have up to 20 tags.");
+		} else {
+			titles.push(tag);
+			input.value = "";
+			setDialogError(error, "");
+			renderTags();
+			return true;
+		}
+		input.focus();
+		return false;
+	};
+
+	title.textContent = `Tags for ${project.title}`;
+	status.textContent = "Loading project tags…";
+	list.replaceChildren();
+	form.reset();
+	entry.classList.add("hidden");
+	save.classList.add("hidden");
+	setDialogError(error, "");
+	close.onclick = () => dialog.close();
+	dialog.onclose = () => request.abort();
+	dialog.oncancel = (event) => {
+		if (saving) event.preventDefault();
+	};
+	add.onclick = () => {
+		addTag();
+		input.focus();
+	};
+	form.onsubmit = async (event) => {
+		event.preventDefault();
+		if (!canWrite || saving) return;
+		if (input.value.trim() && !addTag()) return;
+
+		saving = true;
+		entry.inert = list.inert = true;
+		save.disabled = close.disabled = true;
+		setDialogError(error, "");
+		try {
+			const { tags } = await apiFetch<{ tags: ProjectTag[] }>(
+				`${projectPath}/tags`,
+				{
+					method: "PUT",
+					body: JSON.stringify({ tags: titles.map((title) => ({ title })) }),
+					signal,
+				},
+			);
+			const savedTitles = tags.map(({ title }) => title);
+			renderTagChips(rowChips, savedTitles, savedTitles.length);
+			dialog.close();
+			showMessage("Project tags saved.");
+		} catch (failure) {
+			setDialogError(
+				error,
+				failure instanceof Error
+					? failure.message
+					: "Unable to save project tags.",
+			);
+		} finally {
+			saving = false;
+			entry.inert = list.inert = false;
+			save.disabled = close.disabled = false;
+		}
+	};
+	dialog.showModal();
+
+	try {
+		const [{ tags }, { project: detail }] = await Promise.all([
+			apiFetch<{ tags: ProjectTag[] }>(`${projectPath}/tags`, { signal }),
+			apiFetch<{ project: { effectiveRole: string } }>(projectPath, { signal }),
+		]);
+		if (signal.aborted || !dialog.open) return;
+		titles = tags.map(({ title }) => title);
+		canWrite = ["owner", "editor"].includes(detail.effectiveRole);
+		entry.classList.toggle("hidden", !canWrite);
+		save.classList.toggle("hidden", !canWrite);
+		renderTags();
+	} catch (failure) {
+		if (signal.aborted || !dialog.open) return;
+		status.textContent = "";
+		setDialogError(
+			error,
+			failure instanceof Error
+				? failure.message
+				: "Unable to load project tags.",
+		);
+	}
 };
 
 const loadProjects = async (workspace: Workspace): Promise<void> => {
@@ -378,7 +541,13 @@ const loadProjects = async (workspace: Workspace): Promise<void> => {
 				row.appendChild(checkboxCell);
 			}
 
-			row.appendChild(textCell(project.title));
+			const titleCell = textCell(project.title);
+			const chips = document.createElement("div");
+			chips.className = "tag-chips project-tag-chips";
+			const titles = project.tags.map(({ title }) => title);
+			renderTagChips(chips, titles, titles.length);
+			titleCell.appendChild(chips);
+			row.appendChild(titleCell);
 			row.appendChild(textCell(owners.get(project.owner_id) ?? "Unknown"));
 			row.appendChild(textCell(relativeTime(project.updated_at)));
 
@@ -393,6 +562,7 @@ const loadProjects = async (workspace: Workspace): Promise<void> => {
 				});
 				actionsCell.appendChild(restoreButton);
 			} else {
+				actionsCell.classList.add("project-row-actions");
 				const editorLink = document.createElement("a");
 				editorLink.className = "project-open-link";
 				editorLink.href = `./editor.html?projectId=${encodeURIComponent(project.id)}`;
@@ -402,6 +572,14 @@ const loadProjects = async (workspace: Workspace): Promise<void> => {
 					`Open ${project.title} in the editor`,
 				);
 				actionsCell.appendChild(editorLink);
+				const tagsButton = document.createElement("button");
+				tagsButton.type = "button";
+				tagsButton.textContent = "Tags";
+				tagsButton.setAttribute("aria-label", `Tags for ${project.title}`);
+				tagsButton.addEventListener("click", () => {
+					void openProjectTagsDialog(project, chips);
+				});
+				actionsCell.appendChild(tagsButton);
 			}
 			row.appendChild(actionsCell);
 
