@@ -1,4 +1,5 @@
-import { ConflictError, ForbiddenError, NotFoundError } from "../../lib/errors";
+import { ConflictError, NotFoundError } from "../../lib/errors";
+import type { ProjectPermission } from "../projects/projects.repository";
 import { ensureProjectAccess } from "../projects/projects.service";
 import {
 	createFile as createFileRepo,
@@ -14,47 +15,15 @@ import {
 } from "./files.repository";
 import type { CreateFileInput, UpdateFileInput } from "./files.schemas";
 
-const ROLE_READ = [
-	"owner",
-	"editor",
-	"commenter",
-	"reader",
-	"public",
-	"workspace",
-];
-const ROLE_WRITE = ["owner", "editor"];
-
 const ensureFileAccess = async (
 	fileId: number,
 	userId: number,
-): Promise<{ file: ProjectFile; role: string }> => {
+	permission: ProjectPermission,
+): Promise<ProjectFile> => {
 	const file = await findFileById(fileId);
 	if (!file) throw new NotFoundError("File not found");
-	const role = await ensureProjectAccess(file.project_id, userId);
-	if (!ROLE_READ.includes(role.effectiveRole)) {
-		throw new ForbiddenError("You do not have acess to this file");
-	}
-	return { file: file, role: role.effectiveRole };
-};
-
-const ensureFileWrite = async (
-	fileId: number,
-	userId: number,
-): Promise<ProjectFile> => {
-	const { file, role } = await ensureFileAccess(fileId, userId);
-	if (!ROLE_WRITE.includes(role)) {
-		throw new ForbiddenError("You do not have permission to edit this file");
-	}
+	await ensureProjectAccess(file.project_id, userId, permission);
 	return file;
-};
-const ensureProjectWrite = async (
-	projectId: number,
-	userId: number,
-): Promise<void> => {
-	const { effectiveRole } = await ensureProjectAccess(projectId, userId);
-	if (!ROLE_WRITE.includes(effectiveRole)) {
-		throw new ForbiddenError("You do not have access to write to this project");
-	}
 };
 
 export const createFile = async (
@@ -62,7 +31,7 @@ export const createFile = async (
 	userId: number,
 	input: CreateFileInput,
 ): Promise<ProjectFile> => {
-	await ensureProjectWrite(projectId, userId);
+	await ensureProjectAccess(projectId, userId, "project.file.write");
 
 	const existing = await findFileByPath(projectId, input.filePath);
 	if (existing) throw new ConflictError("A file with this path already exists");
@@ -78,15 +47,14 @@ export const listFiles = async (
 	projectId: number,
 	userId: number,
 ): Promise<ProjectFileMeta[]> => {
-	await ensureProjectAccess(projectId, userId);
+	await ensureProjectAccess(projectId, userId, "project.file.read");
 	return await listProjectFiles(projectId);
 };
 export const getFile = async (
 	fileId: number,
 	userId: number,
 ): Promise<ProjectFile> => {
-	const { file } = await ensureFileAccess(fileId, userId);
-	return file;
+	return ensureFileAccess(fileId, userId, "project.file.read");
 };
 
 export const updateFile = async (
@@ -94,7 +62,7 @@ export const updateFile = async (
 	userId: number,
 	input: UpdateFileInput,
 ): Promise<ProjectFile> => {
-	await ensureFileWrite(fileId, userId);
+	await ensureFileAccess(fileId, userId, "project.file.write");
 	const updated = await updateFileContent(fileId, input.fileContent);
 	if (!updated) throw new NotFoundError("File not found");
 	return updated;
@@ -104,9 +72,9 @@ export const deleteFile = async (
 	fileId: number,
 	userId: number,
 ): Promise<void> => {
-	const file = await ensureFileWrite(fileId, userId);
+	const file = await ensureFileAccess(fileId, userId, "project.file.delete");
 	if (file.is_main) {
-		const files = await listFiles(file.project_id, userId);
+		const files = await listProjectFiles(file.project_id);
 		if (files.length <= 1) {
 			throw new ConflictError("Cannot delete the only file of the project");
 		}
@@ -118,7 +86,7 @@ export const markAsMain = async (
 	fileId: number,
 	userId: number,
 ): Promise<ProjectFile> => {
-	const file = await ensureFileWrite(fileId, userId);
+	const file = await ensureFileAccess(fileId, userId, "project.file.write");
 	if (file.is_main) return file;
 
 	const updated = await setMainFile(file.project_id, fileId);
@@ -130,6 +98,6 @@ export const listProjectFilesWithContent = async (
 	projectId: number,
 	userId: number,
 ): Promise<ProjectFile[]> => {
-	await ensureProjectAccess(projectId, userId);
+	await ensureProjectAccess(projectId, userId, "project.file.read");
 	return listProjectFilesWithContentRepo(projectId);
 };

@@ -130,7 +130,11 @@ export const compileFile = async (
 	const file = await findFileById(fileId);
 	if (!file) throw new NotFoundError("File not found");
 
-	const { project } = await ensureProjectAccess(file.project_id, userId);
+	const { project } = await ensureProjectAccess(
+		file.project_id,
+		userId,
+		"project.file.read",
+	);
 
 	const files = await listFilesRepo(file.project_id);
 	const main = files.find((f) => f.is_main);
