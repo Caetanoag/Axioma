@@ -1,4 +1,4 @@
-import { AuthService } from "./shared/auth";
+import { AuthRequestError, AuthService } from "./shared/auth";
 import {
 	applyCompletion,
 	type CompletionContext,
@@ -36,19 +36,8 @@ type TreeNode = {
 	file?: FileMeta;
 };
 
-class EditorApiError extends Error {
-	constructor(
-		message: string,
-		public readonly status: number,
-		public readonly code: string,
-		public readonly log?: string,
-	) {
-		super(message);
-	}
-}
-
 const projectId = new URLSearchParams(window.location.search).get("projectId");
-const authService = new AuthService(`${window.location.origin}/auth`);
+const authService = new AuthService();
 
 const projectTitle = document.querySelector<HTMLElement>(
 	"#editor-project-title",
@@ -123,7 +112,7 @@ const showMessage = (message: string): void => {
 };
 
 const showError = (error: unknown, fallback: string): void => {
-	showMessage(error instanceof EditorApiError ? error.message : fallback);
+	showMessage(error instanceof AuthRequestError ? error.message : fallback);
 };
 
 const warnBeforeLeaving = (event: BeforeUnloadEvent): void => {
@@ -148,52 +137,11 @@ const toMeta = (file: EditorFile): FileMeta => ({
 	updated_at: file.updated_at,
 });
 
-const errorFromResponse = async (
-	response: Response,
-): Promise<EditorApiError> => {
-	const data = (await response.json().catch(() => undefined)) as
-		| { error?: string; message?: string; log?: string }
-		| undefined;
-	return new EditorApiError(
-		data?.message ?? `Request failed with ${response.status}`,
-		response.status,
-		data?.error ?? "unknown_error",
-		data?.log,
-	);
-};
-
-const authFetch = async (
-	path: string,
-	init: RequestInit = {},
-): Promise<Response> => {
-	const token = authService.getSession()?.token;
-	if (!token) throw new EditorApiError("No session", 401, "invalid_session");
-
-	const headers = new Headers(init.headers);
-	headers.set("Authorization", `Bearer ${token}`);
-	if (init.body) headers.set("Content-Type", "application/json");
-
-	const response = await fetch(`${window.location.origin}${path}`, {
-		...init,
-		headers,
-	});
-
-	if (response.status === 401) {
-		authService.clearSession();
-		window.location.replace(
-			new URL("../index.html", window.location.href).toString(),
-		);
-		throw new EditorApiError("Unauthorized", 401, "invalid_session");
-	}
-	if (!response.ok) throw await errorFromResponse(response);
-	return response;
-};
-
 const apiFetch = async <T>(
 	path: string,
 	init: RequestInit = {},
 ): Promise<T> => {
-	const response = await authFetch(path, init);
+	const response = await authService.fetchAuthenticated(path, init);
 	if (response.status === 204) return undefined as T;
 	return (await response.json()) as T;
 };
@@ -655,7 +603,7 @@ const saveFile = async (announce = true): Promise<void> => {
 	const selection = fileSelection;
 	const fileContent = codeEditor.value;
 	if (fileContent.length > 500_000)
-		throw new EditorApiError(
+		throw new AuthRequestError(
 			"File content must be 500,000 characters or fewer.",
 			400,
 			"validation_error",
@@ -722,9 +670,12 @@ const compile = async (): Promise<void> => {
 				return;
 			}
 		}
-		const response = await authFetch(`/files/${main.id}/compile`, {
-			method: "POST",
-		});
+		const response = await authService.fetchAuthenticated(
+			`/files/${main.id}/compile`,
+			{
+				method: "POST",
+			},
+		);
 		const contentType = response.headers.get("content-type") ?? "";
 		if (!contentType.includes("application/pdf")) {
 			showMessage("The server did not return a PDF.");
@@ -754,13 +705,13 @@ const compile = async (): Promise<void> => {
 				: "PDF compiled.",
 		);
 	} catch (error) {
-		if (error instanceof EditorApiError && error.code === "compile_timeout") {
+		if (error instanceof AuthRequestError && error.code === "compile_timeout") {
 			showMessage(`Compilation timed out. ${error.message}`);
 			return;
 		}
 		showError(error, "Unable to compile the project.");
 		if (
-			error instanceof EditorApiError &&
+			error instanceof AuthRequestError &&
 			error.code === "compile_error" &&
 			error.log &&
 			compileLog
@@ -903,7 +854,7 @@ newFileForm?.addEventListener("submit", async (event) => {
 		await loadFiles();
 	} catch (error) {
 		setDialogError(
-			error instanceof EditorApiError
+			error instanceof AuthRequestError
 				? error.message
 				: "Unable to create file.",
 		);

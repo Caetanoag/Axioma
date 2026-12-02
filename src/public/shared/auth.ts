@@ -26,65 +26,76 @@ export class AuthRequestError extends Error {
 		message: string,
 		public readonly status: number,
 		public readonly code: string,
+		public readonly log?: string,
 	) {
 		super(message);
 	}
 }
+
+export const requestMessage = (context: string, error: unknown): string =>
+	error instanceof AuthRequestError ? `${context} ${error.message}` : context;
+
+const requestError = async (response: Response): Promise<AuthRequestError> => {
+	const data = (await response.json().catch(() => undefined)) as
+		| { error?: string; message?: string; log?: string }
+		| undefined;
+	return new AuthRequestError(
+		data?.message ?? `Request failed with status ${response.status}`,
+		response.status,
+		data?.error ?? "unknown_error",
+		data?.log,
+	);
+};
+
 export class AuthService {
-	constructor(private baseurl: string) {
-		this.baseurl = baseurl;
-	}
 	private async postAuth(
 		path: "/login" | "/register",
 		body: LoginInput | RegisterInput,
 	): Promise<AuthResult> {
-		const response = await fetch(`${this.baseurl}${path}`, {
+		const response = await fetch(`/auth${path}`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify(body),
 		});
 
-		const data: unknown = await response.json().catch(() => undefined);
+		if (!response.ok) throw await requestError(response);
 
-		if (!response.ok) {
-			const err = data as { error?: string; message?: string } | undefined;
-			throw new AuthRequestError(
-				err?.message ?? `Request failed with status ${response.status}`,
-				response.status,
-				err?.error ?? "unknown_error",
-			);
-		}
-
-		const result = data as AuthResult;
+		const result = (await response.json()) as AuthResult;
 		localStorage.setItem("session", JSON.stringify(result.session));
 		return result;
 	}
-	private async authFetch(
+	public async fetchAuthenticated(
 		path: string,
 		init: RequestInit = {},
 	): Promise<Response> {
 		const session = this.getSession();
 		if (!session) {
-			throw new AuthRequestError("No session", 401, "invalid_session");
+			this.endSession(true);
+			throw new AuthRequestError(
+				"Invalid or expired session",
+				401,
+				"invalid_session",
+			);
 		}
 
+		const url = new URL(path, window.location.origin);
+		if (url.origin !== window.location.origin)
+			throw new Error("Invalid API URL");
 		const headers = new Headers(init.headers);
 		headers.set("Authorization", `Bearer ${session.token}`);
 		if (init.body) headers.set("Content-Type", "application/json");
 
-		const response = await fetch(`${this.baseurl}${path}`, {
+		const response = await fetch(url.toString(), {
 			...init,
 			headers,
 		});
 		if (!response.ok) {
-			const data = (await response.json().catch(() => undefined)) as
-				| { error?: string; message?: string }
-				| undefined;
-			throw new AuthRequestError(
-				data?.message ?? `Request failed with status ${response.status}`,
-				response.status,
-				data?.error ?? "unknown_error",
-			);
+			const error = await requestError(response);
+			if (error.status === 401 && error.code === "invalid_session") {
+				const current = this.getSession();
+				if (!current || current.token === session.token) this.endSession(true);
+			}
+			throw error;
 		}
 		return response;
 	}
@@ -100,49 +111,31 @@ export class AuthService {
 				typeof parsed.token === "string" &&
 				parsed.token.length > 0 &&
 				"expiresAt" in parsed &&
-				typeof parsed.expiresAt === "string"
+				typeof parsed.expiresAt === "string" &&
+				Date.parse(parsed.expiresAt) > Date.now()
 			) {
 				return parsed as Session;
 			}
 		} catch {}
 		return undefined;
 	}
-	public async getCurrentUser(): Promise<User | undefined> {
-		const session = this.getSession();
-		if (!session) return undefined;
-
-		const response = await fetch(`${this.baseurl}/me`, {
-			headers: {
-				Authorization: `Bearer ${session.token}`,
-			},
-		});
-		if (!response.ok) {
-			return undefined;
-		}
+	public async getCurrentUser(): Promise<User> {
+		const response = await this.fetchAuthenticated("/auth/me");
 		const data = (await response.json()) as { user: User };
 		return data.user;
 	}
-	public clearSession(): void {
+	public endSession(returnToPage: boolean): void {
 		localStorage.removeItem("session");
+		localStorage.removeItem("currentWorkspaceId");
+		const { href, pathname, search, hash } = window.location;
+		const loginUrl = new URL("../index.html", href);
+		if (returnToPage)
+			loginUrl.searchParams.set("next", `${pathname}${search}${hash}`);
+		window.location.replace(loginUrl.toString());
 	}
 
 	public async logOut(): Promise<void> {
-		const session = this.getSession();
-		if (!session) return;
-
-		try {
-			const response = await fetch(`${this.baseurl}/logout`, {
-				method: "POST",
-				headers: { Authorization: `Bearer ${session.token}` },
-			});
-			if (!response.ok) {
-				console.warn(
-					`Logout returned HTTP ${response.status}: ${response.statusText}`,
-				);
-			}
-		} finally {
-			this.clearSession();
-		}
+		await this.fetchAuthenticated("/auth/logout", { method: "POST" });
 	}
 	public login(input: LoginInput): Promise<AuthResult> {
 		return this.postAuth("/login", input);
@@ -152,18 +145,18 @@ export class AuthService {
 		return this.postAuth("/register", input);
 	}
 	public async getSessions(): Promise<SessionInfo[]> {
-		const response = await this.authFetch("/sessions");
+		const response = await this.fetchAuthenticated("/auth/sessions");
 		const data = (await response.json()) as { sessions: SessionInfo[] };
 		return data.sessions;
 	}
 	public async revokeSession(id: string): Promise<void> {
-		await this.authFetch(`/sessions/${id}`, { method: "DELETE" });
+		await this.fetchAuthenticated(`/auth/sessions/${id}`, { method: "DELETE" });
 	}
 	public async logoutAll(): Promise<void> {
-		await this.authFetch("/logout-all", { method: "POST" });
+		await this.fetchAuthenticated("/auth/logout-all", { method: "POST" });
 	}
 	public async deleteAccount(password: string): Promise<void> {
-		await this.authFetch("/account", {
+		await this.fetchAuthenticated("/auth/account", {
 			method: "DELETE",
 			body: JSON.stringify({ password }),
 		});

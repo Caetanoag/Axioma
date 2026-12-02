@@ -62,7 +62,7 @@ if (registerForm && errorBox) {
 		]);
 		if (!isValid) return;
 
-		const authProvider = new AuthService(`${window.location.origin}/auth`);
+		const authProvider = new AuthService();
 		try {
 			const response = await authProvider.register({
 				username,

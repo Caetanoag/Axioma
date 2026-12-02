@@ -133,7 +133,9 @@ Sempre que alterar algo em `src/public/`, rode `bun run build` novamente. O resu
 4. No editor, crie um arquivo `/main.tex`, marque-o como principal e escreva o documento.
 5. Clique em compilar para gerar o PDF e acompanhar o log em caso de erro.
 
-A navegação é protegida no cliente: páginas sem uma sessão local válida redirecionam para o login com o parâmetro `next`. Isso é apenas uma comodidade de UI; a segurança real está na API, que exige o token Bearer em todas as rotas protegidas.
+When the app detects an expired or revoked session, it opens the login page. After signing in, the browser returns to the protected page recorded in `next` if the destination is a valid local page. The API requires a Bearer token for protected routes.
+
+On the [account page](public/html/account.html), use **Retry loading account** if the profile or session list fails to load. Entering the wrong password during account deletion leaves your current session active.
 
 <img src="assets/editor.png" alt="Visão do editor de LaTeX">
 

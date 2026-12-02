@@ -1,10 +1,17 @@
-import type { SessionInfo } from "./shared/auth";
-import { AuthService } from "./shared/auth";
+import {
+	AuthRequestError,
+	AuthService,
+	requestMessage,
+	type SessionInfo,
+} from "./shared/auth";
 import { hasValidSession } from "./shared/page-guard";
 
-const authService = new AuthService(`${window.location.origin}/auth`);
+const authService = new AuthService();
 
 const accountMessage = document.querySelector<HTMLElement>("#account-message");
+const retryAccountButton = document.querySelector<HTMLButtonElement>(
+	"#retry-account-button",
+);
 const usernameElement =
 	document.querySelector<HTMLElement>("#account-username");
 const emailElement = document.querySelector<HTMLElement>("#account-email");
@@ -43,7 +50,7 @@ const confirmDeleteAccount = document.querySelector<HTMLButtonElement>(
 const showMessage = (message: string): void => {
 	if (!accountMessage) return;
 	accountMessage.textContent = message;
-	accountMessage.classList.remove("hidden");
+	accountMessage.classList.toggle("hidden", message === "");
 };
 
 const setDialogError = (message: string): void => {
@@ -62,15 +69,6 @@ const formatDate = (value: string | null): string => {
 	}).format(date);
 };
 
-const finishSession = (): void => {
-	authService.clearSession();
-	localStorage.removeItem("currentWorkspaceId");
-	const loginPath = window.location.pathname.startsWith("/html/")
-		? "../index.html"
-		: "index.html";
-	window.location.replace(new URL(loginPath, window.location.href).toString());
-};
-
 const textCell = (text: string): HTMLTableCellElement => {
 	const cell = document.createElement("td");
 	cell.textContent = text;
@@ -78,102 +76,137 @@ const textCell = (text: string): HTMLTableCellElement => {
 };
 
 const loadProfile = async (): Promise<void> => {
-	try {
-		const user = await authService.getCurrentUser();
-		if (!user) {
-			finishSession();
-			return;
-		}
-		if (usernameElement) usernameElement.textContent = user.username;
-		if (emailElement) emailElement.textContent = user.email;
-		if (createdElement)
-			createdElement.textContent = formatDate(user.created_at);
-		if (lastLoginElement)
-			lastLoginElement.textContent = formatDate(user.last_login_at);
-	} catch {
-		showMessage("Unable to load account information.");
-	}
+	const user = await authService.getCurrentUser();
+	if (usernameElement) usernameElement.textContent = user.username;
+	if (emailElement) emailElement.textContent = user.email;
+	if (createdElement) createdElement.textContent = formatDate(user.created_at);
+	if (lastLoginElement)
+		lastLoginElement.textContent = formatDate(user.last_login_at);
 };
 
+let sessionsRequest = 0;
 const loadSessions = async (): Promise<void> => {
 	if (!sessionsBody) return;
-
+	const request = ++sessionsRequest;
+	const sessions = await authService.getSessions();
+	if (request !== sessionsRequest) return;
 	sessionsBody.replaceChildren();
-	try {
-		const sessions = await authService.getSessions();
-		if (sessions.length === 0) {
-			const row = document.createElement("tr");
-			const cell = textCell("No active sessions.");
-			cell.colSpan = 5;
-			row.appendChild(cell);
-			sessionsBody.appendChild(row);
-			return;
+	if (sessions.length === 0) {
+		const row = document.createElement("tr");
+		const cell = textCell("No active sessions.");
+		cell.colSpan = 5;
+		row.appendChild(cell);
+		sessionsBody.appendChild(row);
+		return;
+	}
+
+	for (const session of sessions) {
+		const row = document.createElement("tr");
+
+		const tokenCell = textCell(session.maskedToken);
+		if (session.isCurrent) {
+			const badge = document.createElement("span");
+			badge.className = "session-badge";
+			badge.textContent = "Current";
+			tokenCell.append(" ", badge);
 		}
+		row.appendChild(tokenCell);
+		row.appendChild(textCell(formatDate(session.created_at)));
+		row.appendChild(textCell(formatDate(session.expires_at)));
+		row.appendChild(textCell(formatDate(session.last_used_at)));
 
-		for (const session of sessions) {
-			const row = document.createElement("tr");
+		const actionCell = document.createElement("td");
+		const revokeButton = document.createElement("button");
+		revokeButton.type = "button";
+		revokeButton.className = "account-button";
+		revokeButton.textContent = "Revoke";
+		revokeButton.addEventListener("click", () => {
+			void revokeSession(session, revokeButton);
+		});
+		actionCell.appendChild(revokeButton);
+		row.appendChild(actionCell);
 
-			const tokenCell = textCell(session.maskedToken);
-			if (session.isCurrent) {
-				const badge = document.createElement("span");
-				badge.className = "session-badge";
-				badge.textContent = "Current";
-				tokenCell.append(" ", badge);
-			}
-			row.appendChild(tokenCell);
-			row.appendChild(textCell(formatDate(session.created_at)));
-			row.appendChild(textCell(formatDate(session.expires_at)));
-			row.appendChild(textCell(formatDate(session.last_used_at)));
-
-			const actionCell = document.createElement("td");
-			const revokeButton = document.createElement("button");
-			revokeButton.type = "button";
-			revokeButton.className = "account-button";
-			revokeButton.textContent = "Revoke";
-			revokeButton.addEventListener("click", () => {
-				void revokeSession(session);
-			});
-			actionCell.appendChild(revokeButton);
-			row.appendChild(actionCell);
-
-			sessionsBody.appendChild(row);
-		}
-	} catch {
-		showMessage("Unable to load sessions.");
+		sessionsBody.appendChild(row);
 	}
 };
 
-const revokeSession = async (session: SessionInfo): Promise<void> => {
+const loadAccount = async (): Promise<void> => {
+	if (retryAccountButton) retryAccountButton.disabled = true;
+	showMessage("Loading account…");
+	const [profile, sessions] = await Promise.allSettled([
+		loadProfile(),
+		loadSessions(),
+	]);
+	const messages: string[] = [];
+	if (profile.status === "rejected")
+		messages.push(
+			requestMessage("Unable to load account information.", profile.reason),
+		);
+	if (sessions.status === "rejected")
+		messages.push(requestMessage("Unable to load sessions.", sessions.reason));
+	showMessage(messages.join(" "));
+	if (retryAccountButton) {
+		retryAccountButton.disabled = false;
+		retryAccountButton.classList.toggle("hidden", messages.length === 0);
+	}
+};
+
+retryAccountButton?.addEventListener("click", () => void loadAccount());
+
+const revokeSession = async (
+	session: SessionInfo,
+	button: HTMLButtonElement,
+): Promise<void> => {
 	const label = session.isCurrent
 		? "Revoke the current session? You will be signed out."
 		: "Revoke this session?";
 	if (!window.confirm(label)) return;
-
+	button.disabled = true;
 	try {
 		await authService.revokeSession(session.id);
 		if (session.isCurrent) {
-			finishSession();
+			authService.endSession(false);
 			return;
 		}
-		await loadSessions();
+		button.closest("tr")?.remove();
 		showMessage("Session revoked.");
-	} catch {
-		showMessage("Unable to revoke session.");
+		try {
+			await loadSessions();
+		} catch (error) {
+			showMessage(
+				requestMessage("Session revoked. Unable to refresh sessions.", error),
+			);
+			retryAccountButton?.classList.remove("hidden");
+		}
+	} catch (error) {
+		showMessage(requestMessage("Unable to revoke session.", error));
+	} finally {
+		button.disabled = false;
 	}
 };
 
 logoutButton?.addEventListener("click", async () => {
-	await authService.logOut();
-	finishSession();
+	logoutButton.disabled = true;
+	try {
+		await authService.logOut();
+		authService.endSession(false);
+	} catch (error) {
+		showMessage(requestMessage("Unable to log out.", error));
+	} finally {
+		logoutButton.disabled = false;
+	}
 });
 
 logoutAllButton?.addEventListener("click", async () => {
 	if (!window.confirm("Log out from all devices?")) return;
+	logoutAllButton.disabled = true;
 	try {
 		await authService.logoutAll();
-		finishSession();
-	} catch {
-		showMessage("Unable to log out from all devices.");
+		authService.endSession(false);
+	} catch (error) {
+		showMessage(requestMessage("Unable to log out from all devices.", error));
+	} finally {
+		logoutAllButton.disabled = false;
 	}
 });
 
@@ -199,10 +232,12 @@ deleteAccountForm?.addEventListener("submit", async (event) => {
 	if (confirmDeleteAccount) confirmDeleteAccount.disabled = true;
 	try {
 		await authService.deleteAccount(password);
-		finishSession();
-	} catch {
+		authService.endSession(false);
+	} catch (error) {
 		setDialogError(
-			"Unable to delete account. Check your password and try again.",
+			error instanceof AuthRequestError && error.code === "invalid_credentials"
+				? "Incorrect password. Try again."
+				: requestMessage("Unable to delete account.", error),
 		);
 	} finally {
 		if (confirmDeleteAccount) confirmDeleteAccount.disabled = false;
@@ -210,5 +245,5 @@ deleteAccountForm?.addEventListener("submit", async (event) => {
 });
 
 if (document.body.dataset.page === "account" && hasValidSession()) {
-	void Promise.all([loadProfile(), loadSessions()]);
+	void loadAccount();
 }

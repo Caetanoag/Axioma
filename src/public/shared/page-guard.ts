@@ -1,14 +1,9 @@
 import { AuthService } from "./auth";
 
-const authService = new AuthService(`${window.location.origin}/auth`);
+const authService = new AuthService();
 
-export const hasValidSession = (): boolean => {
-	const session = authService.getSession();
-	if (!session) return false;
-
-	const expiresAt = Date.parse(session.expiresAt);
-	return Number.isFinite(expiresAt) && expiresAt > Date.now();
-};
+export const hasValidSession = (): boolean =>
+	authService.getSession() !== undefined;
 
 const isPublicPage = (): boolean => {
 	const { pathname } = window.location;
@@ -20,15 +15,5 @@ const isPublicPage = (): boolean => {
 };
 
 if (!isPublicPage() && !hasValidSession()) {
-	const loginUrl = new URL(
-		window.location.pathname.startsWith("/html/")
-			? "../index.html"
-			: "index.html",
-		window.location.href,
-	);
-	loginUrl.searchParams.set(
-		"next",
-		`${window.location.pathname}${window.location.search}`,
-	);
-	window.location.replace(loginUrl.toString());
+	authService.endSession(true);
 }
