@@ -5,6 +5,7 @@ import {
 	NotFoundError,
 	ValidationError,
 } from "../../lib/errors";
+import { getTagTitles } from "../tags/tags.schemas";
 import { getRoleId } from "../workspaces/workspaces.repository";
 import {
 	addProjectMember,
@@ -155,23 +156,7 @@ export const replaceProjectTagsForUser = async (
 	userId: number,
 	input: PutProjectTagsInput,
 ): Promise<Tag[]> => {
-	const titles = input.tags.map((t) => t.title.trim());
-	const seen = new Set<string>();
-	for (const title of titles) {
-		const key = title.toLowerCase();
-		if (seen.has(key)) {
-			throw new ValidationError([
-				{
-					code: "custom",
-					message: "Duplicate tag titles are not allowed",
-					path: ["tags"],
-				},
-			]);
-		}
-		seen.add(key);
-	}
-
-	const tags = await replaceProjectTags(projectId, userId, titles);
+	const tags = await replaceProjectTags(projectId, userId, getTagTitles(input));
 	if (tags === null) throw new NotFoundError("Project not found");
 	return tags;
 };
