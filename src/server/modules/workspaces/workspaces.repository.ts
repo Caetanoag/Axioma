@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import pool from "../../db/pool";
 
 export type Workspace = {
@@ -89,7 +90,7 @@ export const findMemberRole = async (
 		`
     select r.name as role
     from workspace_members wm
-    join roles r on r.id = wm.role_id
+    join roles r on r.id = wm.role_id and r.scope = 'workspace'
     where wm.workspace_id = $1
       and wm.user_id = $2
     `,
@@ -97,6 +98,30 @@ export const findMemberRole = async (
 	);
 	return result.rows[0]?.role;
 };
+export type WorkspacePermission = `workspace.${string}`;
+
+export const hasWorkspacePermission = async (
+	workspaceId: number,
+	userId: number,
+	permission: WorkspacePermission,
+	client?: PoolClient,
+): Promise<boolean> => {
+	const result = await (client ?? pool).query(
+		`
+		select 1 from workspaces w
+		join workspace_members wm on wm.workspace_id = w.id
+		join roles r on r.id = wm.role_id and r.scope = 'workspace'
+		join role_permissions rp on rp.role_id = r.id
+		join permissions permission on permission.id = rp.permission_id
+		where w.id = $1 and w.deleted_at is null
+			and wm.user_id = $2 and permission.code = $3
+		${client ? "for share of w" : ""}
+		`,
+		[workspaceId, userId, permission],
+	);
+	return result.rows.length > 0;
+};
+
 export type WorkspaceWithRole = Workspace & { role: string };
 
 export const listWorkspacesForUser = async (
@@ -109,7 +134,7 @@ export const listWorkspacesForUser = async (
 							.join(", ")}, r.name as role
             from workspaces w
             join workspace_members wm on w.id = wm.workspace_id
-            join roles r on wm.role_id = r.id
+            join roles r on wm.role_id = r.id and r.scope = 'workspace'
             where wm.user_id = $1 and w.deleted_at is null
         `,
 		[userId],
