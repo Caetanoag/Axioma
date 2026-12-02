@@ -96,3 +96,14 @@ export type GrantProjectMemberInput = z.infer<typeof grantProjectMemberSchema>;
 export type UpdateProjectMemberInput = z.infer<
 	typeof updateProjectMemberSchema
 >;
+
+export const forkProjectSchema = z.strictObject({
+	workspaceId: z.union([
+		databaseIdSchema,
+		z.number().int().positive().transform(String),
+	]),
+});
+
+export const confirmProjectPurgeSchema = z.strictObject({
+	confirm: z.literal(true),
+});
