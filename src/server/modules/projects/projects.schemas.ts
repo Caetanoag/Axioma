@@ -3,12 +3,6 @@ import { databaseIdSchema } from "../../lib/id-schema";
 
 const VISIBILITIES = ["private", "workspace", "public"] as const;
 
-const tagItemSchema = z
-	.object({
-		title: z.string().trim().min(1).max(50),
-	})
-	.strict();
-
 export const createProjectSchema = z.object({
 	workspaceId: z.coerce.number().int().positive(),
 
@@ -56,15 +50,13 @@ export const listProjectsQuerySchema = z.object({
 		.transform((value) => value === "true"),
 });
 
-export const putProjectTagsSchema = z
-	.object({
-		tags: z.array(tagItemSchema).max(20),
-	})
-	.strict();
+export {
+	type PutTagsInput as PutProjectTagsInput,
+	putTagsSchema as putProjectTagsSchema,
+} from "../tags/tags.schemas";
 
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
-export type PutProjectTagsInput = z.infer<typeof putProjectTagsSchema>;
 
 const memberRoleSchema = z.enum(["editor", "commenter", "reader"]);
 const expirationSchema = z.iso

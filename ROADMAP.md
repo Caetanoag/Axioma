@@ -44,8 +44,8 @@ Implement the capabilities already modeled in `db/schema.sql`. This phase covers
 | 09 | Workspace members | `feature-workspace-members` | 08 | Implemented ([PR #9](https://github.com/Caetanoag/LaTeX-Editor/pull/9)) | Merged (`ed7ece2`) |
 | 10 | Workspace invitations | `feature-workspace-invitations` | 09 | Implemented ([PR #10](https://github.com/Caetanoag/LaTeX-Editor/pull/10)) | Merged (`e09e2f1`) |
 | 11 | Project members | `feature-project-members` | 10 | Implemented ([PR #11](https://github.com/Caetanoag/LaTeX-Editor/pull/11)) | Merged (`ff06d21`) |
-| 12 | Editable user profiles | `feature-user-profiles` | 11 | Implemented | Pending |
-| 13 | Workspace tags | `feature-workspace-tags` | 12 | Planned | Pending |
+| 12 | Editable user profiles | `feature-user-profiles` | 11 | Implemented ([PR #12](https://github.com/Caetanoag/LaTeX-Editor/pull/12)) | Merged (`5190f1e`) |
+| 13 | Workspace tags | `feature-workspace-tags` | 12 | Implemented | Pending |
 | 14 | Project comments | `feature-project-comments` | 13 | Planned | Pending |
 | 15 | File history | `feature-file-versions` | 14 | Planned | Pending |
 | 16 | Project forks and permanent deletion | `feature-project-fork-and-purge` | 15 | Planned | Pending |

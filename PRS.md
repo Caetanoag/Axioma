@@ -211,8 +211,12 @@ The three new profile integration tests failed against the previous API. All 32 
 - **Title** `feat: manage workspace tags in the API`
 - **Predecessor** 12
 
-- [ ] Add `GET` and `PUT /workspaces/:id/tags` using the project tag format.
-- [ ] Replace workspace tag links transactionally, including clearing them with an empty list. Preserve tag records and links used by other workspaces and projects.
+- [x] Add `GET` and `PUT /workspaces/:id/tags` using the project tag format.
+- [x] Replace workspace tag links transactionally, including clearing them with an empty list. Preserve tag records and links used by other workspaces and projects.
+
+### Verification results
+
+The three workspace tag tests failed against the previous API. All 32 affected integration tests passed against the API and disposable PostgreSQL initialized only with `db/schema.sql`. Coverage includes permission checks, shared tag preservation, overlapping replacements, and PUT preflight. The Biome check and browser build passed.
 
 ## PR 14 — Project comments
 
