@@ -238,9 +238,13 @@ The four new comment tests failed against the previous API and passed after impl
 - **Title** `feat: track and restore file versions`
 - **Predecessor** 14
 
-- [ ] Add `GET` and `POST /files/:id/versions`, a lookup by `:versionId`, and `POST /files/:id/versions/:versionId/restore`.
-- [ ] Save the file content and eligible snapshot in one transaction. Deduplicate consecutive identical content and enforce a ten-minute minimum interval between client-requested snapshots.
-- [ ] Derive `version_hash` from the previous revision and content. Serialize writes and restoration per file. Restoring different content creates a revision immediately.
+- [x] Add `GET` and `POST /files/:id/versions`, a lookup by `:versionId`, and `POST /files/:id/versions/:versionId/restore`.
+- [x] Save the file content and eligible snapshot in one transaction. Deduplicate consecutive identical content and enforce a ten-minute minimum interval between client-requested snapshots.
+- [x] Derive `version_hash` from the previous revision and content. Serialize writes and restoration per file. Restoring different content creates a revision immediately.
+
+### Verification results
+
+The four new version tests failed against the previous API. All 104 backend tests passed with schema-only PostgreSQL and real `latexmk` compilation. The build and Biome check passed. Tests cover cooldown, deduplication, the hash chain, concurrent saves, restoration, permission checks, and rollback.
 
 ## PR 16 — Project forks and permanent deletion
 

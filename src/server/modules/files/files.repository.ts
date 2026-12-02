@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import pool from "../../db/pool";
 export type ProjectFile = {
 	id: number;
@@ -52,12 +53,13 @@ export const listProjectFiles = async (
 };
 
 export const findFileById = async (
-	id: number,
+	id: number | string,
+	client?: PoolClient,
 ): Promise<ProjectFile | undefined> => {
-	const result = await pool.query<ProjectFile>(
+	const result = await (client ?? pool).query<ProjectFile>(
 		`
 			select ${FILE_COLUMNS} from project_files
-			where id = $1
+			where id = $1 ${client ? "for update" : ""}
 		`,
 		[id],
 	);
@@ -94,13 +96,14 @@ export const listProjectFilesWithContent = async (
 };
 
 export const updateFileContent = async (
-	id: number,
+	id: number | string,
 	fileContent: string,
+	client?: PoolClient,
 ): Promise<ProjectFile | undefined> => {
-	const result = await pool.query<ProjectFile>(
+	const result = await (client ?? pool).query<ProjectFile>(
 		`
 		update project_files
-		set file_content = $1, updated_at = now()
+		set file_content = $1, updated_at = statement_timestamp()
 		where id = $2
 		returning ${FILE_COLUMNS}	
 	`,
@@ -109,14 +112,28 @@ export const updateFileContent = async (
 	return result.rows[0];
 };
 
-export const setMainFile = async (
-	projectId: number,
-	fileId: number,
-): Promise<ProjectFile | undefined> => {
+export const withFileTransaction = async <T>(
+	operation: (client: PoolClient) => Promise<T>,
+): Promise<T> => {
 	const client = await pool.connect();
 	try {
 		await client.query("begin");
+		const result = await operation(client);
+		await client.query("commit");
+		return result;
+	} catch (error) {
+		await client.query("rollback");
+		throw error;
+	} finally {
+		client.release();
+	}
+};
 
+export const setMainFile = async (
+	projectId: number,
+	fileId: number,
+): Promise<ProjectFile | undefined> =>
+	withFileTransaction(async (client) => {
 		await client.query(
 			`
 			update project_files
@@ -137,16 +154,79 @@ export const setMainFile = async (
 		`,
 			[fileId, projectId],
 		);
-		await client.query("commit");
 		return result.rows[0];
-	} catch (error) {
-		await client.query("rollback");
-		throw error;
-	} finally {
-		await client.release();
-	}
-};
+	});
 
 export const deleteFile = async (id: number): Promise<void> => {
 	await pool.query("delete from project_files where id = $1", [id]);
+};
+
+export type FileVersionSummary = {
+	id: string;
+	file_id: string;
+	version_hash: string;
+	message: string | null;
+	author_id: string;
+	created_at: Date;
+};
+
+export type FileVersion = FileVersionSummary & { content: string };
+
+const VERSION_SUMMARY_COLUMNS =
+	"id, file_id, version_hash, message, author_id, created_at";
+
+export const listFileVersions = async (
+	fileId: string,
+): Promise<FileVersionSummary[]> => {
+	const result = await pool.query<FileVersionSummary>(
+		`select ${VERSION_SUMMARY_COLUMNS} from file_versions where file_id = $1 order by id desc`,
+		[fileId],
+	);
+	return result.rows;
+};
+
+export const findFileVersion = async (
+	fileId: string,
+	versionId: string,
+	client?: PoolClient,
+): Promise<FileVersion | undefined> => {
+	const result = await (client ?? pool).query<FileVersion>(
+		`select ${VERSION_SUMMARY_COLUMNS}, content from file_versions where file_id = $1 and id = $2`,
+		[fileId, versionId],
+	);
+	return result.rows[0];
+};
+
+export const findLatestFileVersion = async (
+	fileId: string,
+	client: PoolClient,
+): Promise<(FileVersion & { cooldown_elapsed: boolean }) | undefined> => {
+	const result = await client.query<
+		FileVersion & { cooldown_elapsed: boolean }
+	>(
+		`select ${VERSION_SUMMARY_COLUMNS}, content,
+		        created_at <= statement_timestamp() - interval '10 minutes' as cooldown_elapsed
+		 from file_versions where file_id = $1 order by id desc limit 1`,
+		[fileId],
+	);
+	return result.rows[0];
+};
+
+export const createFileVersion = async (
+	input: {
+		fileId: string;
+		hash: string;
+		content: string;
+		authorId: number;
+		message: string | null;
+	},
+	client: PoolClient,
+): Promise<FileVersion> => {
+	const result = await client.query<FileVersion>(
+		`insert into file_versions (file_id, version_hash, message, content, author_id, created_at)
+		 values ($1, $2, $3, $4, $5, statement_timestamp())
+		 returning ${VERSION_SUMMARY_COLUMNS}, content`,
+		[input.fileId, input.hash, input.message, input.content, input.authorId],
+	);
+	return result.rows[0];
 };

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { databaseIdSchema } from "../../lib/id-schema";
 
 const FILE_PATH_REGEX = /^\/[a-zA-Z0-9._\-/]+$/;
 const ALLOWED_EXTENSIONS = /\.(tex|bib|sty|cls|txt)$/;
@@ -33,3 +34,24 @@ export const updateFileSchema = z.object({
 
 export type CreateFileInput = z.infer<typeof createFileSchema>;
 export type UpdateFileInput = z.infer<typeof updateFileSchema>;
+
+const postgresText = (value: string) => !value.includes("\0");
+
+export const fileVersionsParamsSchema = z.object({ id: databaseIdSchema });
+export const fileVersionParamsSchema = fileVersionsParamsSchema.extend({
+	versionId: databaseIdSchema,
+});
+
+export const snapshotFileSchema = z.strictObject({
+	fileContent: updateFileSchema.shape.fileContent.refine(
+		postgresText,
+		"File content must not contain null characters",
+	),
+	message: z
+		.string()
+		.refine(postgresText, "Version message must not contain null characters")
+		.nullable()
+		.optional(),
+});
+
+export type SnapshotFileInput = z.infer<typeof snapshotFileSchema>;
