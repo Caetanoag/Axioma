@@ -15,7 +15,7 @@
 	</head>
 	<body data-page="dashboard">
 		<header class="dashboard-header" id="dashboard-header">
-			<h1 class="dashboard-title" id="dashboard-title">Header</h1>
+			<h1 class="dashboard-title" id="dashboard-title">All projects</h1>
 			<div
 				class="selection-card hidden"
 				id="selection-card"
@@ -53,10 +53,13 @@
 		<aside class="sidebar" id="dashboard-sidebar">
 			<div class="sidebar-section" id="projects-section">
 				<div class="sidebar-label">Projects</div>
+				<button type="button" id="all-projects-button" aria-pressed="true">
+					All projects
+				</button>
 				<button
 					type="button"
 					id="create-project-button"
-					class="create-button"
+					class="create-button hidden"
 				>
 					+ Create Project
 				</button>
@@ -64,6 +67,7 @@
 			<div class="sidebar-section" id="workspaces-section">
 				<div class="sidebar-label">Workspaces</div>
 				<div id="workspace-list"></div>
+				<p id="workspaces-message" class="form-help hidden" role="status"></p>
 				<button
 					type="button"
 					id="create-workspace-button"
@@ -96,6 +100,7 @@
 					<tr>
 						<th id="selection-header"></th>
 						<th>Title</th>
+						<th id="project-workspace-header">Workspace</th>
 						<th>Owner</th>
 						<th>Last Modified</th>
 					<th>Actions</th>
@@ -103,6 +108,7 @@
 				</thead>
 				<tbody id="projects-body"></tbody>
 			</table>
+			<p id="projects-status" class="hidden" role="status"></p>
 			<p id="dashboard-message" class="hidden" role="status"></p>
 		</section>
 
