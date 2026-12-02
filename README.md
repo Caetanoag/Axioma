@@ -22,7 +22,7 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 
 ### O que ainda não está implementado
 
-Edição colaborativa em tempo real e comentários **não** existem hoje. The API supports workspace members, invitations, and direct project sharing. See the backend roadmap for comments and file history.
+The API supports workspace members, invitations, direct project sharing, and comment threads. See the backend roadmap for file history. Real-time collaborative editing is outside the current roadmap.
 
 ## Stack
 
@@ -156,6 +156,7 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 | Project tags | `GET /projects/:id/tags`, `PUT /projects/:id/tags` |
 | Workspace tags | `GET /workspaces/:id/tags`, `PUT /workspaces/:id/tags` |
 | Project members | `GET/POST /projects/:id/members`, `PATCH/DELETE /projects/:id/members/:userId` |
+| Project comments | `GET/POST /projects/:id/comments`, `PATCH/DELETE /projects/:id/comments/:commentId`, `PATCH /projects/:id/comments/:commentId/resolution` |
 | Arquivos     | `GET/POST /projects/:projectId/files`, `GET/PUT/DELETE /files/:id`, `PATCH /files/:id/main`                                                                                        |
 | Compilação   | `POST /files/:id/compile`                                                                                                                                                          |
 
@@ -180,6 +181,10 @@ Anyone with a valid link can read the workspace name, offered role, and expirati
 Project owners with `project.member.manage` can share a project directly with an existing account. Send `{ "userId": "42", "role": "editor", "expiresAt": "2030-01-01T12:00:00Z" }` to grant access. Roles are `editor`, `commenter`, and `reader`. The optional `expiresAt` accepts a future ISO 8601 timestamp. A direct grant works for a private project without requiring membership in the project's workspace.
 
 The list returns `{ members }`, including expired grants. A grant or update returns `{ member }`. Removal returns `204`. Send a new `role`, a new `expiresAt`, or both to update a grant. Omit `expiresAt` in an update to retain the current expiration, or send `null` to grant indefinite access. The project owner membership is protected.
+
+Authenticated users with project read access can list comments, including resolved threads. Creating a comment requires `project.comment`. Send `{ "content": "Review this section", "fileId": "42", "lineNumber": 3 }` to anchor a new thread to a file and line. Omit the line for a file-level thread and omit both anchor fields for a project-level thread. Replies use `parentId` and inherit the parent's anchor.
+
+Authors with active project access can edit their own comment's `content`. The author or project owner can delete a comment and its replies. Resolve or reopen a thread through its root comment ID with `{ "resolved": true }` or `{ "resolved": false }`. This requires `project.comment.resolve`.
 
 Workspace members can read tags through `GET /workspaces/:id/tags`. Replacing tags through `PUT /workspaces/:id/tags` requires `workspace.update` and accepts the project tag format `{ "tags": [{ "title": "Documentation" }] }`. Send `{ "tags": [] }` to clear the workspace's tags. The response contains `{ tags }` with each tag's `id`, `title`, and `description`. Tags shared with other workspaces or projects remain available there.
 
