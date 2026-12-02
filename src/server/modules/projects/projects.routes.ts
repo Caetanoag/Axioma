@@ -4,8 +4,12 @@ import { UnauthorizedError } from "../../lib/errors";
 import { requireAuth } from "../../middleware/require-auth";
 import {
 	createProjectSchema,
+	grantProjectMemberSchema,
 	listProjectsQuerySchema,
+	projectMemberParamsSchema,
+	projectMembersParamsSchema,
 	putProjectTagsSchema,
+	updateProjectMemberSchema,
 	updateProjectSchema,
 } from "./projects.schemas";
 import {
@@ -13,10 +17,14 @@ import {
 	deleteProject,
 	getProjectInformation,
 	getProjectTagsForUser,
+	grantProjectMember,
+	listProjectMembers,
 	listProjects,
+	removeProjectMember,
 	replaceProjectTagsForUser,
 	restoreProject,
 	updateProject,
+	updateProjectMember,
 } from "./projects.service";
 
 const router = Router();
@@ -86,4 +94,40 @@ router.post("/:id/restore", async (req, res) => {
 	const project = await restoreProject(projectId, userId);
 	res.json({ project });
 });
+
+router.get("/:id/members", async (req, res) => {
+	const { id } = projectMembersParamsSchema.parse(req.params);
+	const members = await listProjectMembers(id, requireUserId(req.user?.id));
+	res.json({ members });
+});
+
+router.post("/:id/members", async (req, res) => {
+	const { id } = projectMembersParamsSchema.parse(req.params);
+	const input = grantProjectMemberSchema.parse(req.body);
+	const member = await grantProjectMember(
+		id,
+		requireUserId(req.user?.id),
+		input,
+	);
+	res.status(201).json({ member });
+});
+
+router.patch("/:id/members/:userId", async (req, res) => {
+	const { id, userId } = projectMemberParamsSchema.parse(req.params);
+	const input = updateProjectMemberSchema.parse(req.body);
+	const member = await updateProjectMember(
+		id,
+		requireUserId(req.user?.id),
+		userId,
+		input,
+	);
+	res.json({ member });
+});
+
+router.delete("/:id/members/:userId", async (req, res) => {
+	const { id, userId } = projectMemberParamsSchema.parse(req.params);
+	await removeProjectMember(id, requireUserId(req.user?.id), userId);
+	res.status(204).end();
+});
+
 export default router;

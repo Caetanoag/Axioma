@@ -184,9 +184,13 @@ The five invitation integration tests failed against the previous API and passed
 - **Title** `feat: manage project members`
 - **Predecessor** 10
 
-- [ ] Add listing and grants at `/projects/:id/members` and updates and removal at `/projects/:id/members/:userId`.
-- [ ] Let the project owner grant existing accounts `editor`, `commenter`, or `reader` with optional expiration. Protect the owner membership.
-- [ ] Grant access to private projects while membership is active, regardless of membership in the parent workspace. Verify isolation and expiration.
+- [x] Add listing and grants at `/projects/:id/members` and updates and removal at `/projects/:id/members/:userId`.
+- [x] Let the project owner grant existing accounts `editor`, `commenter`, or `reader` with optional expiration. Protect the owner membership.
+- [x] Grant access to private projects while membership is active, regardless of membership in the parent workspace. Verify isolation and expiration.
+
+### Verification results
+
+The four project member integration tests failed against the previous API and passed after implementation. The complete backend suite passed all 90 tests against the API and a disposable PostgreSQL database initialized only with `db/schema.sql`, with real compilation through `latexmk`. The Biome check and browser build passed.
 
 ## PR 12 — Editable user profiles
 
