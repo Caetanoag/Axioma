@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { UnauthorizedError } from "../../lib/errors";
 import { requireAuth } from "../../middleware/require-auth";
+import { commentsRouter } from "../comments/comments.index";
 import {
 	createProjectSchema,
 	grantProjectMemberSchema,
@@ -36,6 +37,7 @@ const requireUserId = (userId: number | undefined): number => {
 };
 
 router.use(requireAuth);
+router.use("/:id/comments", commentsRouter);
 
 router.post("/", async (req, res) => {
 	const input = createProjectSchema.parse(req.body);
