@@ -5,6 +5,7 @@ import {
 	type SessionInfo,
 } from "./shared/auth";
 import { hasValidSession } from "./shared/page-guard";
+import { type ProfileDraft, profileChanges } from "./shared/profile-changes";
 
 type AccountInvitation = {
 	id: string;
@@ -12,6 +13,12 @@ type AccountInvitation = {
 	workspace_name: string;
 	role: string;
 	expires_at: string;
+};
+
+type PublicProfile = {
+	username: string;
+	display_name: string;
+	bio: string | null;
 };
 
 const authService = new AuthService();
@@ -27,6 +34,20 @@ const emailElement = document.querySelector<HTMLElement>("#account-email");
 const createdElement = document.querySelector<HTMLElement>("#account-created");
 const lastLoginElement = document.querySelector<HTMLElement>(
 	"#account-last-login",
+);
+const profileForm = document.querySelector<HTMLFormElement>(
+	"#account-profile-form",
+);
+const displayNameInput = profileForm?.querySelector<HTMLInputElement>(
+	"#account-display-name",
+);
+const bioInput =
+	profileForm?.querySelector<HTMLTextAreaElement>("#account-bio");
+const saveProfileButton = profileForm?.querySelector<HTMLButtonElement>(
+	"#save-profile-button",
+);
+const profileStatus = profileForm?.querySelector<HTMLElement>(
+	"#account-profile-status",
 );
 const sessionsBody =
 	document.querySelector<HTMLTableSectionElement>("#sessions-body");
@@ -97,15 +118,107 @@ const textCell = (text: string): HTMLTableCellElement => {
 	return cell;
 };
 
+let savedProfile: ProfileDraft | undefined;
+let profileSessionToken: string | undefined;
+
+const readProfile = (profile: PublicProfile): ProfileDraft => ({
+	displayName: (profile.display_name ?? profile.username).replace(
+		/[\r\n]/g,
+		"",
+	),
+	bio: (profile.bio ?? "").replace(/\r\n?/g, "\n"),
+});
+
 const loadProfile = async (): Promise<void> => {
+	const sessionToken = authService.getSession()?.token;
 	const user = await authService.getCurrentUser();
+	if (sessionToken !== authService.getSession()?.token) return;
 	if (accountId) accountId.textContent = String(user.id);
 	if (usernameElement) usernameElement.textContent = user.username;
 	if (emailElement) emailElement.textContent = user.email;
 	if (createdElement) createdElement.textContent = formatDate(user.created_at);
 	if (lastLoginElement)
 		lastLoginElement.textContent = formatDate(user.last_login_at);
+
+	if (!displayNameInput || !bioInput || !saveProfileButton || savedProfile)
+		return;
+
+	const response = await authService.fetchAuthenticated(`/users/${user.id}`);
+	const data = (await response.json()) as { user: PublicProfile };
+	if (sessionToken !== authService.getSession()?.token || savedProfile) return;
+	savedProfile = readProfile(data.user);
+	profileSessionToken = sessionToken;
+	displayNameInput.value = savedProfile.displayName;
+	bioInput.value = savedProfile.bio;
+	displayNameInput.disabled = false;
+	bioInput.disabled = false;
+	saveProfileButton.disabled = false;
 };
+
+profileForm?.addEventListener("submit", async (event) => {
+	event.preventDefault();
+	if (
+		!savedProfile ||
+		!displayNameInput ||
+		!bioInput ||
+		!saveProfileButton ||
+		saveProfileButton.disabled ||
+		!profileStatus
+	)
+		return;
+
+	if (profileSessionToken !== authService.getSession()?.token) {
+		profileStatus.textContent =
+			"Your session changed. Reload to edit your profile.";
+		return;
+	}
+
+	const draft = { displayName: displayNameInput.value, bio: bioInput.value };
+	let changes: ReturnType<typeof profileChanges>;
+	try {
+		changes = profileChanges(savedProfile, draft);
+	} catch (error) {
+		profileStatus.textContent =
+			error instanceof Error ? error.message : "Enter a valid profile.";
+		return;
+	}
+	if (changes.displayName === undefined && changes.bio === undefined) {
+		profileStatus.textContent = "No changes to save.";
+		return;
+	}
+
+	saveProfileButton.disabled = true;
+	profileStatus.textContent = "Saving profile…";
+	try {
+		const response = await authService.fetchAuthenticated("/users/me/profile", {
+			method: "PATCH",
+			body: JSON.stringify(changes),
+		});
+		const { user } = (await response.json()) as { user: PublicProfile };
+		if (profileSessionToken !== authService.getSession()?.token) {
+			profileStatus.textContent =
+				"Your session changed. Reload to edit your profile.";
+			return;
+		}
+
+		savedProfile = readProfile(user);
+		const nameEdited = displayNameInput.value !== draft.displayName;
+		const bioEdited = bioInput.value !== draft.bio;
+		if (!nameEdited) displayNameInput.value = savedProfile.displayName;
+		if (!bioEdited) bioInput.value = savedProfile.bio;
+		profileStatus.textContent =
+			nameEdited || bioEdited
+				? "Profile saved. You have unsaved changes."
+				: "Profile saved.";
+	} catch (error) {
+		profileStatus.textContent = requestMessage(
+			"Unable to save profile.",
+			error,
+		);
+	} finally {
+		saveProfileButton.disabled = false;
+	}
+});
 
 let sessionsRequest = 0;
 const loadSessions = async (): Promise<void> => {
