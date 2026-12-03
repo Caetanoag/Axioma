@@ -1,4 +1,4 @@
-# LaTeX Editor
+# Axioma
 
 Editor LaTeX de código aberto para hospedar no seu próprio servidor. A aplicação roda em um único servidor, expõe a interface e a API HTTP e guarda tudo no PostgreSQL. Basta acessar o endereço do servidor no navegador — não é preciso instalar nada nas máquinas dos usuários. A compilação dos documentos é feita no servidor com `latexmk`, e o PDF resultante aparece direto no editor.
 
@@ -135,11 +135,11 @@ O fluxo **Docker image** no GitHub Actions compila a imagem para `linux/amd64` e
 Para reproduzir o teste com Docker Engine, Bash e OpenSSL:
 
 ```bash
-docker build --platform linux/amd64 -t latex-editor:ci .
-bash dev/smoke-image.sh latex-editor:ci
+docker build --platform linux/amd64 -t axioma:ci .
+bash dev/smoke-image.sh axioma:ci
 ```
 
-O fluxo publica candidatas no pacote `ghcr.io/caetanoag/latex-editor` com a etiqueta `sha-<commit>`. Uma etiqueta Git como `v1.0.0` promove a imagem validada do mesmo commit para a etiqueta exata `1.0.0`. A promoção para o canal `1.0` faz parte da validação final da distribuição.
+O fluxo publica candidatas no pacote `ghcr.io/caetanoag/axioma` com a etiqueta `sha-<commit>`. Uma etiqueta Git como `v1.0.0` promove a imagem validada do mesmo commit para a etiqueta exata `1.0.0`. A promoção para o canal `1.0` faz parte da validação final da distribuição.
 
 Na primeira publicação, o GitHub cria o pacote como privado. O proprietário pode torná-lo público nas configurações do pacote e executar novamente a publicação para verificar o download anônimo. [Configurações de visibilidade de pacotes do GitHub](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#configuring-visibility-of-packages-for-your-personal-account)
 
