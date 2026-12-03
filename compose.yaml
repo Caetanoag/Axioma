@@ -1,0 +1,76 @@
+x-axioma-image: &axioma-image "${AXIOMA_IMAGE:-ghcr.io/caetanoag/axioma@sha256:6ddd60d60e3ef1b54f70c898bd559f63a01d46bb3efa982b419383ed04e62477}"
+x-axioma-database: &axioma-database
+  POSTGRES_HOST: postgres
+  POSTGRES_USER: postgres
+  POSTGRES_DB: axioma
+
+services:
+  credentials:
+    image: *axioma-image
+    user: "0:0"
+    command: ["bun", "run", "/app/docker/credentials.ts"]
+    network_mode: none
+    volumes:
+      - credentials:/run/axioma
+      - postgres_data:/var/lib/postgresql/data:ro
+
+  postgres:
+    image: postgres:16.16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: axioma
+      POSTGRES_PASSWORD_FILE: /run/axioma/postgres-password
+    volumes:
+      - credentials:/run/axioma:ro
+      - postgres_data:/var/lib/postgresql/data
+    networks: [database]
+    depends_on:
+      credentials:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "axioma"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  provision:
+    image: *axioma-image
+    command: ["bun", "run", "/app/docker/postgres.ts", "provision"]
+    environment: *axioma-database
+    volumes:
+      - credentials:/run/axioma:ro
+    networks: [database]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    image: *axioma-image
+    restart: unless-stopped
+    entrypoint: ["sh", "/app/docker/start.sh"]
+    environment:
+      <<: *axioma-database
+      SESSION_TTL_DAYS: "${SESSION_TTL_DAYS:-30}"
+      COMPILE_TIMEOUT_MS: "${COMPILE_TIMEOUT_MS:-15000}"
+    ports:
+      - "${AXIOMA_BIND_ADDR:-127.0.0.1}:${AXIOMA_PORT:-3000}:3000"
+    volumes:
+      - credentials:/run/axioma:ro
+    networks: [default, database]
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bun", "run", "/app/docker/postgres.ts", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  credentials:
+  postgres_data:

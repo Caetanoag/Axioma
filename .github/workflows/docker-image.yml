@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feature-v1-docker-image]
+    branches: [main, feature-v1-standalone-compose]
     tags: ['v1.0.[0-9]+']
   workflow_dispatch:
 
@@ -36,14 +36,15 @@ jobs:
         run: |
           docker build --pull --platform linux/amd64 -t axioma:ci .
           bash dev/smoke-image.sh axioma:ci
+          bash dev/smoke-compose.sh axioma:ci
 
   candidate:
     name: Publish and verify Linux amd64 candidate
-    # The feature branch bootstraps the package before the publication workflow lands on main.
+    # This branch publishes the candidate used by the standalone Compose example.
     if: >-
       github.repository == 'Caetanoag/LaTeX-Editor' &&
       github.event_name != 'pull_request' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature-v1-docker-image')
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature-v1-standalone-compose')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -67,10 +68,7 @@ jobs:
           candidate="$IMAGE:sha-$revision"
           if inspection=$(docker buildx imagetools inspect "$candidate" 2>&1); then
             echo "Candidate already exists. Reusing the published image."
-          # Before the first push, GHCR can deny read scope for the new package.
-          elif grep -Eq '(: manifest unknown|: not found| not found)$' <<< "$inspection" ||
-            { [[ "$GITHUB_REF" == refs/heads/feature-v1-docker-image ]] &&
-              grep -Eq '(401 Unauthorized|403 Forbidden|denied: denied)$' <<< "$inspection"; }; then
+          elif grep -Eq '(: manifest unknown|: not found| not found)$' <<< "$inspection"; then
             docker build --pull --platform linux/amd64 \
               --label "org.opencontainers.image.revision=$revision" \
               -t "$candidate" .
