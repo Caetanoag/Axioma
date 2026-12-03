@@ -23,7 +23,7 @@ services:
 
   app:
     build: .
-    image: latex-editor:latest
+    image: axioma:latest
     restart: unless-stopped
     environment:
       POSTGRES_HOST: postgres
