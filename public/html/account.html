@@ -77,6 +77,33 @@
 				</table>
 			</section>
 
+			<section class="account-card" aria-labelledby="invitation-inbox-title">
+				<div class="account-card-header">
+					<h2 id="invitation-inbox-title">Workspace invitations</h2>
+					<button type="button" id="refresh-invitations-button" class="account-button">
+						Refresh
+					</button>
+				</div>
+				<p id="invitation-inbox-status" role="status"></p>
+				<a
+					id="open-joined-workspace"
+					class="account-back-link"
+					href="./dashboard.html"
+					hidden
+				></a>
+				<table id="account-invitations-table" class="account-sessions-table" hidden>
+					<thead>
+						<tr>
+							<th scope="col">Workspace</th>
+							<th scope="col">Role</th>
+							<th scope="col">Expires</th>
+							<th scope="col">Action</th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
+			</section>
+
 			<section class="account-card account-danger-zone">
 				<h2>Danger zone</h2>
 				<p>
