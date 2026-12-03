@@ -828,3 +828,55 @@ body[data-page="editor"] {
 .project-comment-actions:empty {
 	display: none;
 }
+
+
+#file-history-dialog {
+	width: min(54rem, calc(100% - 2rem));
+}
+#file-history-title {
+	overflow-wrap: anywhere;
+}
+#save-file-version-form[hidden] {
+	display: none;
+}
+.file-history-layout {
+	display: grid;
+	grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+	gap: 1rem;
+	margin-top: 1rem;
+}
+#file-history-list {
+	display: grid;
+	align-content: start;
+	gap: 0.4rem;
+	max-height: 45vh;
+	overflow: auto;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+#file-history-list button {
+	width: 100%;
+	padding: 0.35rem 0.5rem;
+	text-align: start;
+	overflow-wrap: anywhere;
+}
+#file-history-list button[aria-pressed="true"] {
+	font-weight: 600;
+}
+#file-version-preview-title {
+	margin: 0 0 0.5rem;
+	font-size: 1rem;
+}
+#file-version-preview {
+	max-height: 45vh;
+	overflow: auto;
+	padding: 0.6rem;
+	border: 1px solid;
+	border-radius: 4px;
+}
+@media (max-width: 40rem) {
+	.file-history-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
