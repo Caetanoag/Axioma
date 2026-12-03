@@ -342,7 +342,7 @@ Show profile fields on the account page and in the dashboard's existing owner pr
 
 ### Verification results
 
-Pending implementation. API coverage includes `users.test.ts` and `account.test.ts`.
+All 55 frontend tests and 14 applicable API integration tests passed. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium with separate test accounts verified the username fallback, first save, partial updates, clearing the biography, safe rendering and public field privacy, and draft preservation after a failed or delayed save.
 
 ## PR 21 — Shared workspace tags
 
