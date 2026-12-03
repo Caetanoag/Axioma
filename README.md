@@ -24,16 +24,16 @@ Install Axioma once on a server and access it from a browser. LaTeX compilation 
 
 ## Features
 
-| Feature | Description |
-| --- | --- |
-| LaTeX editor | Syntax highlighting, command completion, snippets and multi-file projects. |
-| PDF preview | Compile documents, inspect error logs and retain the last successful PDF while correcting errors. |
-| Project management | Organize documents into workspaces, assign tags, archive, restore and fork projects. |
-| Sharing | Grant reader, commenter or editor access, optionally with an expiration date. |
-| Discussions | Comment on projects, files or individual lines and resolve discussions. |
-| Version history | Save file versions with optional notes and restore earlier content. |
-| Account management | Manage profiles, active sessions and workspace invitations. |
-| Self-hosting | Deploy with Docker Compose and keep project data in your own PostgreSQL instance. |
+| Feature            | Description                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| LaTeX editor       | Syntax highlighting, command completion, snippets and multi-file projects.                        |
+| PDF preview        | Compile documents, inspect error logs and retain the last successful PDF while correcting errors. |
+| Project management | Organize documents into workspaces, assign tags, archive, restore and fork projects.              |
+| Sharing            | Grant reader, commenter or editor access, optionally with an expiration date.                     |
+| Discussions        | Comment on projects, files or individual lines and resolve discussions.                           |
+| Version history    | Save file versions with optional notes and restore earlier content.                               |
+| Account management | Manage profiles, active sessions and workspace invitations.                                       |
+| Self-hosting       | Deploy with Docker Compose and keep project data in your own PostgreSQL instance.                 |
 
 Real-time simultaneous editing is not included in v1.0.0.
 
@@ -41,22 +41,24 @@ Real-time simultaneous editing is not included in v1.0.0.
 
 ### Organize your work
 
-<p align="center"><img src="assets/dashboard.png" alt="Project dashboard" width="100%"></p>
+<p align="center">
+	<img src="assets/dashboard.png" alt="Project dashboard" width="100%">
+</p>
 
 Manage projects, workspaces, tags and shared documents from a single dashboard.
 
 ### Light and dark themes
 
 <p align="center">
-<img src="assets/editor-dark.png" alt="Dark editor" width="49%">
-<img src="assets/dashboard-dark.png" alt="Dark dashboard" width="49%">
+	<img src="assets/editor-dark.png" alt="Dark editor" width="49%">
+	<img src="assets/dashboard-dark.png" alt="Dark dashboard" width="49%">
 </p>
 
 ### Accounts and workspaces
 
 <p align="center">
-<img src="assets/login-screen.png" alt="Login screen" width="49%">
-<img src="assets/profile.png" alt="Account profile and sessions" width="49%">
+	<img src="assets/login-screen.png" alt="Login screen" width="49%">
+	<img src="assets/profile.png" alt="Account profile and sessions" width="49%">
 </p>
 
 Screenshots use fictional data from a disposable installation.
@@ -95,13 +97,13 @@ flowchart TD
     D --> B
 ```
 
-| Layer | Technology |
-| --- | --- |
-| Frontend | HTML, CSS, TypeScript — no frontend framework |
-| Backend | Bun, TypeScript, Express 5, Zod |
-| Database | PostgreSQL |
-| LaTeX compilation | latexmk, TeX Live |
-| Deployment | Docker, Docker Compose |
+| Layer             | Technology                                    |
+| ----------------- | --------------------------------------------- |
+| Frontend          | HTML, CSS, TypeScript — no frontend framework |
+| Backend           | Bun, TypeScript, Express 5, Zod               |
+| Database          | PostgreSQL                                    |
+| LaTeX compilation | latexmk, TeX Live                             |
+| Deployment        | Docker, Docker Compose                        |
 
 ## Development
 
@@ -115,7 +117,7 @@ docker compose -f docker-compose.yaml up -d --build
 
 The development instance is available at `http://localhost:3000` by default.
 
-For detailed deployment, configuration, API and development instructions, see the [technical reference](REFERENCE.md).
+For detailed deployment, configuration, API and development instructions, see the [technical reference](docs/REFERENCE.md).
 
 ## License
 
