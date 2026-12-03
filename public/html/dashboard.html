@@ -25,6 +25,7 @@
 				<span class="selection-count" id="selection-count"></span>
 				<div class="selection-actions">
 					<button type="button" id="edit-project-button">Edit</button>
+					<button type="button" id="fork-project-button" disabled>Fork</button>
 					<button type="button" id="archive-projects-button">Archive</button>
 				</div>
 			</div>
@@ -215,6 +216,21 @@
 				<p id="workspace-members-error" class="form-error form-help" role="alert"></p>
 				<div class="dialog-actions">
 					<button type="submit" value="close" autofocus>Close</button>
+				</div>
+			</form>
+		</dialog>
+
+		<dialog id="fork-project-dialog" class="app-dialog" aria-labelledby="fork-project-title">
+			<form id="fork-project-form">
+				<h2 id="fork-project-title">Fork project</h2>
+				<p id="fork-project-help" class="form-help">The fork is private and belongs to you. It includes the current files, the main file, and the project tags.</p>
+				<label for="fork-workspace">Destination workspace</label>
+				<select id="fork-workspace" aria-describedby="fork-project-help fork-project-status" required disabled></select>
+				<p id="fork-project-status" class="form-help" role="status"></p>
+				<p id="fork-project-error" class="form-error" role="alert"></p>
+				<div class="dialog-actions">
+					<button type="button" id="fork-project-cancel" autofocus>Cancel</button>
+					<button type="submit" id="fork-project-submit" disabled>Fork project</button>
 				</div>
 			</form>
 		</dialog>
