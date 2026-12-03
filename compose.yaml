@@ -1,4 +1,4 @@
-x-axioma-image: &axioma-image "${AXIOMA_IMAGE:-ghcr.io/caetanoag/axioma@sha256:6ddd60d60e3ef1b54f70c898bd559f63a01d46bb3efa982b419383ed04e62477}"
+x-axioma-image: &axioma-image "${AXIOMA_IMAGE:-ghcr.io/caetanoag/axioma@sha256:c90b35368b5721ba58942286aae893083b6acd84a6758cf35dcf5be35a3caa8d}"
 x-axioma-database: &axioma-database
   POSTGRES_HOST: postgres
   POSTGRES_USER: postgres
