@@ -10,6 +10,7 @@ import {
 import { highlightLatex } from "./shared/latex-highlight";
 import { macros } from "./shared/latex-macros";
 import { hasValidSession } from "./shared/page-guard";
+import { getProjectFileAccess } from "./shared/project-access";
 
 type Project = {
 	id: string;
@@ -80,7 +81,7 @@ const confirmNewFile =
 let project: Project | undefined;
 let files: FileMeta[] = [];
 let activeFile: EditorFile | undefined;
-let canWrite = false;
+let fileAccess = getProjectFileAccess();
 let dirty = false;
 let openingFile: AbortController | undefined;
 let fileSelection = 0;
@@ -148,13 +149,15 @@ const apiFetch = async <T>(
 
 const refreshActions = (): void => {
 	const opened = activeFile !== undefined;
-	const canEdit = canWrite && !openingFile && !changingFiles;
+	const canEdit = fileAccess.canWrite && !openingFile && !changingFiles;
 	const canChangeFiles = canEdit && !pendingSave && !compiling;
 	if (saveButton) saveButton.disabled = !opened || !canChangeFiles;
 	if (setMainButton)
 		setMainButton.disabled =
 			!canChangeFiles || !opened || activeFile?.is_main === true;
-	if (deleteFileButton) deleteFileButton.disabled = !opened || !canChangeFiles;
+	if (deleteFileButton)
+		deleteFileButton.disabled =
+			!fileAccess.canDelete || !opened || !canChangeFiles;
 	if (newFileButton) newFileButton.disabled = !canChangeFiles;
 	if (compileButton) {
 		compileButton.disabled =
@@ -497,7 +500,7 @@ const renderTree = (): void => {
 		const main = files.find((file) => file.is_main);
 		let status = "This project has no main file.";
 		if (main) status = `Main file · ${main.file_path}`;
-		else if (canWrite)
+		else if (fileAccess.canWrite)
 			status =
 				files.length > 0
 					? "No main file. Open a file and choose Set as main."
@@ -593,7 +596,7 @@ const saveFile = async (announce = true): Promise<void> => {
 	if (
 		!activeFile ||
 		!codeEditor ||
-		!canWrite ||
+		!fileAccess.canWrite ||
 		pendingSave ||
 		openingFile ||
 		changingFiles
@@ -662,7 +665,7 @@ const compile = async (): Promise<void> => {
 	showMessage("Compiling PDF…");
 	refreshActions();
 	try {
-		if (canWrite && dirty) {
+		if (fileAccess.canWrite && dirty) {
 			try {
 				await saveFile(false);
 			} catch (error) {
@@ -801,7 +804,7 @@ newFileForm?.addEventListener("submit", async (event) => {
 	event.preventDefault();
 	if (
 		!projectId ||
-		!canWrite ||
+		!fileAccess.canWrite ||
 		openingFile ||
 		pendingSave ||
 		changingFiles ||
@@ -981,7 +984,7 @@ const initEditor = async (): Promise<void> => {
 			`/projects/${projectId}`,
 		);
 		project = loaded;
-		canWrite = ["owner", "editor"].includes(loaded.effectiveRole);
+		fileAccess = getProjectFileAccess(loaded.effectiveRole);
 		if (projectTitle) projectTitle.textContent = loaded.title;
 	} catch (error) {
 		showError(error, "Unable to load project.");
