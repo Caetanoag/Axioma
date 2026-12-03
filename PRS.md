@@ -284,7 +284,7 @@ Add member management to the active workspace. Align the existing dashboard and 
 
 ### Verification results
 
-Pending implementation. API coverage includes `rbac.test.ts` and `workspace-members.test.ts`.
+The frontend suite passed all 34 tests. The browser build and Biome check passed with existing backend warnings. All 22 applicable API integration tests passed against disposable PostgreSQL and a working `latexmk`, including real PDF compilation. Chromium verified keyboard focus and dismissal, rapid reopening, ownership transfer and cancellation, member removal, stale access, and editor actions for owner, editor, workspace, and public roles. The editor browser check used a simulated PDF response.
 
 ## PR 18 — Workspace invitations
 
