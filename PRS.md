@@ -462,7 +462,7 @@ Standalone Compose installation, scheduled updates, and publishing the final Git
 
 ### Verification results
 
-Pending implementation.
+The local Linux amd64 image built from the locked dependencies. The container smoke test passed for the browser assets and real PDF compilation using disposable PostgreSQL. It verified that the application runs as a non-root user and the packaged schema initializes the test database. The browser build, Biome check, and Compose configuration check passed. Biome reported existing warnings. Candidate publication and anonymous pull verification remain pending.
 
 ## PR 27 — Standalone Compose installation
 
