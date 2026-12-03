@@ -28,11 +28,9 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 - **Prévia de PDF:** o editor indica o arquivo principal e pode compilá-lo mesmo com outro arquivo aberto. Antes de compilar, salva as alterações do arquivo aberto. O último PDF gerado com sucesso fica disponível para consulta e download enquanto você corrige um erro de compilação.
 - **Controle de acesso na API:** o proprietário tem acesso total; papéis de membro e a visibilidade do projeto definem quem pode ler ou editar. O servidor verifica o acesso.
 
-### Distribuição planejada para a v1.0.0
+### Distribuição da v1.0.0
 
-O plano da v1.0.0 prevê uma imagem pública no GitHub Container Registry e um `compose.yaml` independente, com PostgreSQL persistente. A instalação planejada exige apenas o arquivo Compose e um host com Docker e Compose. No Linux, um temporizador opcional do systemd aplicará correções estáveis da série `1.0.x` somente na aplicação.
-
-O [roadmap da v1.0.0](ROADMAP.md#planned-phase--v100-docker-distribution) detalha a publicação da imagem, a instalação e os testes de atualização e recuperação. Para instalar a versão atual, siga o [guia com Docker a partir do código-fonte](#rodando-com-docker-a-partir-do-código-fonte).
+A imagem pública do Axioma e o Compose independente já permitem instalar a versão candidata. A publicação da v1.0.0 e o temporizador opcional do systemd para correções da série `1.0.x` estão no [roadmap da distribuição](ROADMAP.md#planned-phase--v100-docker-distribution).
 
 A edição colaborativa em tempo real está fora do roadmap atual.
 
@@ -68,7 +66,8 @@ db/seed.sql                 dados de exemplo opcionais
 docs/database/              decisões e consultas de referência
 dev/build.ts                compilação do código do navegador
 dev/serve.ts                servidor estático apenas para a UI
-docker-compose.yaml         app + Postgres
+compose.yaml                instalação com a imagem pública
+docker-compose.yaml         desenvolvimento a partir do código-fonte
 Dockerfile                  imagem com Bun e TeX Live
 ```
 
@@ -84,7 +83,7 @@ Dockerfile                  imagem com Bun e TeX Live
 - PostgreSQL em execução, com o banco já criado. O schema usa a extensão `citext`, então o usuário do banco precisa poder criá-la (ou ela já deve existir).
 - `latexmk` disponível no `PATH`, com uma instalação de TeX Live. Sem ele, a compilação de PDF falha.
 
-## Configuração
+## Configuração do ambiente de desenvolvimento
 
 Copie o arquivo de exemplo e ajuste o que for necessário:
 
@@ -110,12 +109,61 @@ O servidor também lê `PORT` (padrão `3000`) para a porta em que escuta. Rodan
 
 No Docker Compose, `POSTGRES_HOST`, `POSTGRES_PORT` e a porta interna do app são fixos (`postgres`, `5432` e `3000`). O valor de `COMPILE_TIMEOUT_MS` definido no `.env` é repassado ao contêiner; se ausente, o padrão é 15 s.
 
+## Instalação com Docker Compose
+
+A instalação foi testada em Linux `amd64` com Docker Engine 29.10.0 e Docker Compose 5.8.0. Copie o conteúdo do [compose.yaml](compose.yaml) para um arquivo chamado `compose.yaml` em uma pasta vazia com nome único no host, como `axioma-producao`. Abra o terminal nessa pasta e execute:
+
+```bash
+docker compose up -d
+```
+
+Acesse `http://127.0.0.1:3000` no host. O Compose baixa as imagens públicas, gera uma senha exclusiva e só inicia a aplicação depois de preparar o PostgreSQL 16.16. O banco fica na rede interna e os volumes `postgres_data` e `credentials` guardam os dados e a senha. Preserve ambos ao recriar os contêineres.
+
+As opções abaixo podem ser exportadas no ambiente ou definidas em um `.env` ao lado do Compose.
+
+| Variável | Padrão | Uso |
+| --- | --- | --- |
+| `AXIOMA_BIND_ADDR` | `127.0.0.1` | Endereço de escuta no host. Para acesso pela rede, informe o IP do servidor ou `0.0.0.0`. |
+| `AXIOMA_PORT` | `3000` | Porta de acesso no host. |
+| `AXIOMA_IMAGE` | Versão candidata fixada no Compose | Referência da imagem do Axioma. |
+| `SESSION_TTL_DAYS` | `30` | Duração das sessões, em dias. |
+| `COMPILE_TIMEOUT_MS` | `15000` | Tempo máximo da compilação LaTeX, em milissegundos. |
+
+```bash
+docker compose ps
+docker compose logs -f app
+docker compose down
+```
+
+`docker compose down` para os serviços e mantém os volumes.
+
+### Migrar dados da instalação a partir do código-fonte
+
+Use uma pasta nova, com nome diferente da pasta da instalação de origem. Durante a migração, pare o serviço da aplicação de origem para que o backup inclua todas as alterações feitas até a troca. Na raiz do repositório usado na instalação antiga, execute:
+
+```bash
+docker compose -f docker-compose.yaml stop app
+docker compose -f docker-compose.yaml exec -T postgres sh -c \
+  'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > axioma-backup.dump
+```
+
+Copie o backup e o [compose.yaml](compose.yaml) para a nova pasta. Inicie somente o banco. Restaure o arquivo no banco vazio antes de subir os demais serviços.
+
+```bash
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore --no-owner --no-privileges \
+  --single-transaction --exit-on-error -U postgres -d axioma < axioma-backup.dump
+docker compose up -d --wait
+```
+
+Entre com uma conta existente e abra um projeto. Mantenha o backup e os volumes de origem até concluir a verificação.
+
 ## Rodando com Docker a partir do código-fonte
 
 Na raiz do repositório clonado, inicie a aplicação e o PostgreSQL.
 
 ```bash
-docker compose up -d --build
+docker compose -f docker-compose.yaml up -d --build
 ```
 
 O Compose atual constrói a imagem localmente usando o [Dockerfile](Dockerfile). Use o [arquivo de exemplo](.env.example) se quiser ajustar as portas ou as credenciais antes de iniciar.
@@ -123,20 +171,20 @@ O Compose atual constrói a imagem localmente usando o [Dockerfile](Dockerfile).
 A aplicação fica em `http://localhost:3000` (ou na porta definida em `APP_PORT`). Na primeira inicialização, o Postgres aplica `db/schema.sql` automaticamente; o volume `postgres_data` preserva os dados entre reinícios.
 
 ```bash
-docker compose logs -f app   # acompanhar os logs
-docker compose down          # parar os serviços (mantém os dados)
-docker compose down --volumes # parar e apagar o volume do banco
+docker compose -f docker-compose.yaml logs -f app
+docker compose -f docker-compose.yaml down
 ```
 
 ### Preparação e validação da imagem
 
 O fluxo **Docker image** no GitHub Actions compila a imagem para `linux/amd64` e testa o acesso à interface e a geração de PDF com um PostgreSQL descartável. A imagem inclui os arquivos compilados da interface, o esquema de referência em `/app/db/schema.sql` e o TeX Live. A aplicação roda com o usuário `app`.
 
-Para reproduzir o teste com Docker Engine, Bash e OpenSSL:
+Para reproduzir os testes, use Docker Engine, Docker Compose, Bash, OpenSSL e Python 3.
 
 ```bash
 docker build --platform linux/amd64 -t axioma:ci .
 bash dev/smoke-image.sh axioma:ci
+bash dev/smoke-compose.sh axioma:ci
 ```
 
 O fluxo publica candidatas no pacote `ghcr.io/caetanoag/axioma` com a etiqueta `sha-<commit>`. Uma etiqueta Git como `v1.0.0` promove a imagem validada do mesmo commit para a etiqueta exata `1.0.0`. A promoção para o canal `1.0` faz parte da validação final da distribuição.
