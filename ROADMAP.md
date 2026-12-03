@@ -94,3 +94,21 @@ Ship a public application image and a standalone Compose file. A new installatio
 - Make installation independent of a source checkout, a local image build, an environment file, and a separate SQL file. Document access defaults, persistence, and the procedure for adopting an existing installation.
 - Use an opt-in systemd timer on supported Linux hosts. Track compatible stable patches through the `1.0` image tag, with exact version tags available for manual installs and recovery. Publish to the moving tag only after validating the candidate.
 - The owner publishes `v1.0.0` after these increments merge and the installation, PDF compilation, persistence, update, and recovery checks pass against the candidate image. Record the release URL and published image digest after verification.
+
+## Planned phase — v1.0.0 interface refinement
+
+Apply the approved Axioma design to the six existing screens using HTML, CSS, and TypeScript. Start each increment in its own branch and PR from updated `main` after its predecessor merges. Record implementation, verification, and merge separately. See [PRS.md](PRS.md) for acceptance criteria and PR prompts.
+
+| ID | Feature | Branch | Predecessor | Implementation | Merge |
+| --- | --- | --- | --- | --- | --- |
+| 29 | Identity and themes | `feature-ui-design-tokens` | [28](https://github.com/Caetanoag/Axioma/pull/32) | Implemented | Pending |
+| 30 | Shared components and interaction states | `feature-ui-component-states` | 29 | Planned | Pending |
+| 31 | Dashboard, projects, and archive | `feature-ui-dashboard-navigation` | 30 | Planned | Pending |
+| 32 | Management, invitations, and sharing | `feature-ui-sharing-dialogs` | 31 | Planned | Pending |
+| 33 | Authentication, account, and invitation acceptance | `feature-ui-account-and-auth` | 32 | Planned | Pending |
+| 34 | Editor layout and panes | `feature-ui-editor-layout` | 33 | Planned | Pending |
+| 35 | Writing, keyboard, and compilation | `feature-ui-editor-writing` | 34 | Planned | Pending |
+| 36 | History and comments | `feature-ui-editor-dialogs` | 35 | Planned | Pending |
+| 37 | Visual validation and documentation | `feature-ui-v1-release-validation` | 36 | Planned | Pending |
+
+The v1.0.0 release requires PR 37 to merge, essential workflows to pass without regressions, and the final candidate to pass validation. The maintainer decides when to publish.
