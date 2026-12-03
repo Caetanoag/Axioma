@@ -1,3 +1,4 @@
+import { type FileVersionSummary, showFileHistory } from "./file-history";
 import { showProjectComments } from "./project-comments";
 import { AuthRequestError, AuthService } from "./shared/auth";
 import { commentAnchor } from "./shared/comment-anchor";
@@ -45,6 +46,12 @@ const authService = new AuthService();
 
 const projectTitle = document.querySelector<HTMLElement>(
 	"#editor-project-title",
+);
+const fileHistoryButton = document.querySelector<HTMLButtonElement>(
+	"#file-history-button",
+);
+const fileHistoryDialog = document.querySelector<HTMLDialogElement>(
+	"#file-history-dialog",
 );
 const projectCommentsButton = document.querySelector<HTMLButtonElement>(
 	"#project-comments-button",
@@ -165,6 +172,12 @@ const refreshActions = (): void => {
 		deleteFileButton.disabled =
 			!fileAccess.canDelete || !opened || !canChangeFiles;
 	if (newFileButton) newFileButton.disabled = !canChangeFiles;
+	if (fileHistoryButton)
+		fileHistoryButton.disabled =
+			!opened ||
+			Boolean(openingFile || pendingSave) ||
+			changingFiles ||
+			compiling;
 	if (projectCommentsButton)
 		projectCommentsButton.disabled =
 			!project || Boolean(openingFile) || changingFiles;
@@ -790,6 +803,83 @@ deleteFileButton?.addEventListener("click", async () => {
 	}
 });
 
+fileHistoryButton?.addEventListener("click", () => {
+	if (fileHistoryButton.disabled || !activeFile || !codeEditor) return;
+	const { id: fileId, file_path: filePath } = activeFile;
+	let selection = fileSelection;
+	const isCurrentFile = (): boolean =>
+		activeFile?.id === fileId && fileSelection === selection;
+
+	const changeVersion = async (
+		endpoint: string,
+		snapshot?: { fileContent: string; message?: string },
+	): Promise<{ version: FileVersionSummary | null }> => {
+		if (
+			!isCurrentFile() ||
+			!fileAccess.canWrite ||
+			openingFile ||
+			pendingSave ||
+			changingFiles ||
+			compiling
+		)
+			throw new Error("The file is busy or access has changed.");
+		changingFiles = true;
+		refreshActions();
+
+		try {
+			const { file, version } = await apiFetch<{
+				file: EditorFile;
+				version: FileVersionSummary | null;
+			}>(endpoint, {
+				method: "POST",
+				body: snapshot ? JSON.stringify(snapshot) : undefined,
+			});
+			files = files.map((item) => (item.id === file.id ? toMeta(file) : item));
+			if (isCurrentFile()) {
+				if (snapshot) {
+					activeFile = file;
+					setDirty(codeEditor.value !== snapshot.fileContent);
+					renderTree();
+				} else {
+					selectFile(file);
+					selection = fileSelection;
+				}
+			}
+			return { version };
+		} finally {
+			changingFiles = false;
+			refreshActions();
+		}
+	};
+
+	const path = `/files/${fileId}/versions`;
+	showFileHistory({
+		fileId,
+		filePath,
+		canWrite: fileAccess.canWrite,
+		isCurrentFile,
+		hasUnsavedChanges: () => dirty,
+		saveVersion: (message) => {
+			const fileContent = codeEditor.value;
+			if (fileContent.length > 500_000)
+				throw new AuthRequestError(
+					"File content must be 500,000 characters or fewer.",
+					400,
+					"validation_error",
+				);
+			if (fileContent.includes("\0"))
+				throw new AuthRequestError(
+					"File content must not contain null characters.",
+					400,
+					"validation_error",
+				);
+			return changeVersion(path, { fileContent, message });
+		},
+		restoreVersion: (versionId) =>
+			changeVersion(`${path}/${versionId}/restore`),
+	});
+});
+
 projectCommentsButton?.addEventListener("click", () => {
 	if (!project || projectCommentsButton.disabled) return;
 	showProjectComments({
@@ -995,7 +1085,7 @@ document.addEventListener("keydown", (event) => {
 		return;
 	}
 	event.preventDefault();
-	if (saveButton?.disabled) return;
+	if (saveButton?.disabled || fileHistoryDialog?.open) return;
 	void saveWithFeedback();
 });
 
