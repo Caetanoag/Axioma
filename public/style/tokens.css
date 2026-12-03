@@ -1,0 +1,62 @@
+@font-face {
+	font-family: Inter;
+	src: url("../fonts/InterVariable.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "JetBrains Mono";
+	src: url("../fonts/JetBrainsMono-Regular.woff2") format("woff2");
+	font-weight: 400;
+	font-display: swap;
+}
+
+:root {
+	color-scheme: light dark;
+	--font-ui: Inter, system-ui, sans-serif;
+	--font-code: "JetBrains Mono", monospace;
+
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-5: 1.25rem;
+	--space-6: 1.5rem;
+	--space-8: 2rem;
+	--radius: 0.5rem;
+
+	--canvas: light-dark(#f6f7f9, #15171b);
+	--surface: light-dark(#ffffff, #1d2026);
+	--surface-subtle: light-dark(#eff1f5, #252931);
+	--surface-hover: light-dark(#e3e7ef, #303642);
+	--text: light-dark(#1e2430, #edf0f6);
+	--text-muted: light-dark(#525d71, #aeb7c9);
+	--border: light-dark(#d2d8e2, #3d4656);
+	--control-border: light-dark(#687487, #828da0);
+	--accent: light-dark(#1e4cba, #a7c0ff);
+	--accent-surface: light-dark(#e1eaff, #273858);
+	--accent-surface-hover: light-dark(#d3e1ff, #31476f);
+	--primary: #2457ca;
+	--primary-hover: #1c46a7;
+	--on-primary: #ffffff;
+	--focus: light-dark(#2457ca, #a7c0ff);
+	--danger: light-dark(#9a2231, #ffabb3);
+	--danger-surface: light-dark(#ffe8eb, #42252d);
+	--backdrop: rgb(10 15 24 / 62%);
+	--shadow: 0 4px 16px light-dark(rgb(23 34 53 / 10%), rgb(0 0 0 / 32%));
+
+	--syntax-command: light-dark(#2348a4, #acc3ff);
+	--syntax-environment: light-dark(#674398, #ceb4ff);
+	--syntax-delimiter: light-dark(#a22d43, #ffabb8);
+	--syntax-comment: light-dark(#526252, #a6c2a9);
+	--syntax-math: light-dark(#825217, #efc581);
+}
+
+:root[data-theme="light"] {
+	color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+}

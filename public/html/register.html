@@ -5,16 +5,29 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 		<title>Axioma | Register</title>
-		<link rel="preconnect" href="https://fonts.googleapis.com">
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link
-			href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&display=swap"
-			rel="stylesheet"
-		>
+		<script>
+			// Apply an explicit preference before CSS can paint the page.
+			try {
+				const theme = localStorage.getItem("axioma.theme");
+				if (theme === "light" || theme === "dark") {
+					document.documentElement.dataset.theme = theme;
+				}
+			} catch {
+				// CSS follows the system when storage is unavailable.
+			}
+		</script>
 		<link rel="stylesheet" href="../style/main.css">
 		<script type="module" src="../js/main.js" defer></script>
 	</head>
 	<body>
+		<header class="auth-header">
+			<span class="wordmark">Axioma</span>
+			<select class="theme-select" id="theme-select" aria-label="Theme">
+				<option value="system">System theme</option>
+				<option value="light">Light theme</option>
+				<option value="dark">Dark theme</option>
+			</select>
+		</header>
 		<section id="form-page" class="form-page">
 			<div class="form-box" id="form-box">
 				<h2>Create Account</h2>

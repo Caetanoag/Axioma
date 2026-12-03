@@ -4,18 +4,26 @@
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
 		<title>Axioma | Dashboard</title>
-		<link rel="preconnect" href="https://fonts.googleapis.com">
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link
-			href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&display=swap"
-			rel="stylesheet"
-		>
+		<script>
+			// Apply an explicit preference before CSS can paint the page.
+			try {
+				const theme = localStorage.getItem("axioma.theme");
+				if (theme === "light" || theme === "dark") {
+					document.documentElement.dataset.theme = theme;
+				}
+			} catch {
+				// CSS follows the system when storage is unavailable.
+			}
+		</script>
 		<link rel="stylesheet" href="../style/main.css">
 		<script type="module" src="../js/main.js" defer></script>
 	</head>
 	<body data-page="dashboard">
 		<header class="dashboard-header" id="dashboard-header">
-			<h1 class="dashboard-title" id="dashboard-title">All projects</h1>
+			<div class="page-heading">
+				<span class="wordmark">Axioma</span>
+				<h1 class="dashboard-title" id="dashboard-title">All projects</h1>
+			</div>
 			<div
 				class="selection-card hidden"
 				id="selection-card"
@@ -54,6 +62,11 @@
 					<button type="button" id="delete-workspace-button">Delete</button>
 				</div>
 			</div>
+			<select class="theme-select" id="theme-select" aria-label="Theme">
+				<option value="system">System theme</option>
+				<option value="light">Light theme</option>
+				<option value="dark">Dark theme</option>
+			</select>
 		</header>
 		<aside class="sidebar" id="dashboard-sidebar">
 			<div class="sidebar-section" id="projects-section">

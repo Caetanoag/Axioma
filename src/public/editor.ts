@@ -263,6 +263,7 @@ const positionAutocomplete = (): void => {
 	mirror.style.fontFamily = style.fontFamily;
 	mirror.style.fontSize = style.fontSize;
 	mirror.style.fontWeight = style.fontWeight;
+	mirror.style.fontVariantLigatures = style.fontVariantLigatures;
 	mirror.style.lineHeight = style.lineHeight;
 	mirror.style.letterSpacing = style.letterSpacing;
 	mirror.style.tabSize = style.tabSize;

@@ -514,3 +514,133 @@ Windows or macOS update automation, a containerized updater, and database upgrad
 The updater smoke test passed with real Docker on Linux amd64. It used two distinct images in a disposable registry. It verified concurrent run exclusion, a no-op that preserved the app container, a registry outage that left the app available, an upgrade that recreated only the app, and rollback by digest after an unhealthy candidate. After both the upgrade and rollback, login and compilation to PDF worked with the seeded project. PostgreSQL, the provisioning containers, and volume mounts remained identical. Bash syntax, Biome, and offline systemd unit and calendar validation passed. The pull request workflow also tests the timer with a running systemd manager.
 
 The latest public candidate from the standalone Compose merge is `ghcr.io/caetanoag/axioma@sha256:6f49b130c6574d59beb9aa9a48e238efe154e9788945f7562be0493c6eed44f2`. Its image and anonymous pull passed on [GitHub Actions](https://github.com/Caetanoag/LaTeX-Editor/actions/runs/47151697041). The tag workflow checks schema and PostgreSQL compatibility with the current stable release, verifies the upgrade, and produces a `compose.yaml` artifact pinned to the new digest for the release maintainer to attach. The official v1.0.0 publication and its release verification are pending the final frontend changes and owner publication.
+
+## v1.0.0 interface refinement
+
+The specifications below follow the order in [ROADMAP.md](ROADMAP.md). Use the existing API contracts and database schema. Write regression tests before implementation, run `bun run check` before committing, and rebuild and include generated browser assets after frontend source changes.
+
+## PR 29 — Identity and themes
+
+- **Branch** `feature-ui-design-tokens` → `main`
+- **Predecessor** [28](https://github.com/Caetanoag/Axioma/pull/32)
+
+- **Objective and scope** — Define semantic tokens for surfaces, text, borders, focus, states, and LaTeX syntax. Use a 4 px spacing scale, subtle borders, Inter for the interface, and JetBrains Mono for code. Bundle the WOFF2 files and their licenses.
+- **Acceptance and validation** — Apply light, dark, and system themes across all six pages. Default to the system theme, store explicit preferences locally, and put the selector in common headers and secondary editor actions. Check reloads, navigation, live system changes, and loading with external network requests blocked.
+- **Risk** — Late theme initialization can flash the wrong colors. Different text metrics can move the cursor or the syntax overlay.
+- **PR prompt** — “Define Axioma’s semantic CSS tokens, self-host Inter and JetBrains Mono, and apply a consistent theme preference across all existing pages. Preserve editor text and overlay alignment.”
+
+### Verification results
+
+The eight new theme regressions passed. All 73 frontend tests and 107 server tests passed with PostgreSQL initialized from the schema and real PDF compilation through `latexmk`. The build, strict TypeScript check, and Biome check passed. Biome reported existing server diagnostics. Chromium 158 verified all six pages with external requests blocked, including live system changes, explicit preferences across reloads and navigation, local font loading, and matching font metrics between the textarea and syntax spans. Fonts are from Inter v4.1 and JetBrains Mono v2.304.
+
+## PR 30 — Shared components and interaction states
+
+- **Branch** `feature-ui-component-states` → `main`
+- **Predecessor** 29
+
+- **Objective and scope** — Consolidate shared styles for buttons, links, inputs, tables, menus, tooltips, badges, dialogs, and feedback. Standardize focus, hover, disabled, loading, success, and error states. Reuse native controls and separate page and layout styles as they move out of components.css.
+- **Acceptance and validation** — Open menus by keyboard, dismiss with Escape, and return focus to the trigger. Give dialogs accessible names and predictable initial focus. Name functional icons, hide decorative icons from accessibility APIs, and announce feedback with status or alert according to urgency. Test with the keyboard in both themes.
+- **Risk** — New display rules can override hidden states. Global changes can affect controls that have not yet adopted the shared styles.
+- **PR prompt** — “Consolidate shared interface styles and native interaction patterns. Verify accessible names, focus behavior, announcements, and hidden states without changing feature handlers.”
+
+### Verification results
+
+Pending implementation.
+
+## PR 31 — Dashboard, projects, and archive
+
+- **Branch** `feature-ui-dashboard-navigation` → `main`
+- **Predecessor** 30
+
+- **Objective and scope** — Group All projects, workspaces, and Archived in compact navigation. Put Create project in the header when an eligible workspace is active. Use linked titles, row menus, and a selection toolbar. Preserve workspace scope and role-based visibility.
+- **Acceptance and validation** — Distinguish loading, failure, a workspace without projects, and an installation without workspaces. Restore workspace actions after reload. Collapse navigation on narrow screens while keeping the title, selection, menu, and metadata accessible within each row. Test long names, mixed selection, archive, restore, permanent deletion, and focus after updates.
+- **Risk** — A layout change can hide allowed actions, change the active workspace, or apply a bulk action to the wrong projects.
+- **PR prompt** — “Refine dashboard navigation and project rows. Use linked titles, permission-aware row menus, and a bulk-action bar. Preserve workspace selection, archived operations, and focus after list updates.”
+
+### Verification results
+
+Pending implementation.
+
+## PR 32 — Management, invitations, and sharing
+
+- **Branch** `feature-ui-sharing-dialogs` → `main`
+- **Predecessor** 31
+
+- **Objective and scope** — Apply shared patterns to workspace, project, member, tag, invitation, sharing, owner-profile, and fork dialogs. Use visual confirmations for destructive actions, with default focus on the safe action and Escape to cancel.
+- **Acceptance and validation** — Verify owners, admins, members, and users with direct grants. Preserve manual local-tag imports, expiration, link copying, ownership transfers, and the fork destination. Check errors, narrow forms, cancellation without mutation, and focus restoration to the opener or a logical fallback.
+- **Risk** — An early request can cross the confirmation boundary. Dialog changes can discard drafts or expose actions to the wrong role.
+- **PR prompt** — “Migrate management and sharing dialogs to the shared patterns. Preserve existing permissions, drafts, validation, and confirmation boundaries.”
+
+### Verification results
+
+Pending implementation.
+
+## PR 33 — Authentication, account, and invitation acceptance
+
+- **Branch** `feature-ui-account-and-auth` → `main`
+- **Predecessor** 32
+
+- **Objective and scope** — Refine sign-in, registration, profile, sessions, invitation inbox, invitation acceptance, and account deletion. Give forms consistent titles, appropriate autocomplete, associated feedback, and a pending state that prevents duplicate submissions.
+- **Acceptance and validation** — Verify sign-in, registration, return to an invitation, profile edits, session revocation, and account deletion at 320 px and wider. Keep the token in the fragment and preserve the referrer policy across sign-in and registration. Contain table scrolling in its component. Test invalid credentials, expired sessions and invitations, and focus recovery after errors.
+- **Risk** — Authentication changes can lose the return destination, expose the invitation token, or leave no clear way to recover.
+- **PR prompt** — “Refine authentication, account, session, and invitation screens. Preserve session handling and the invitation fragment across sign-in and registration, and verify recovery from errors on narrow screens.”
+
+### Verification results
+
+Pending implementation.
+
+## PR 34 — Editor layout and panes
+
+- **Branch** `feature-ui-editor-layout` → `main`
+- **Predecessor** 33
+
+- **Objective and scope** — At 1200 px and wider, show Files, Code, and PDF with collapsible side panes and pointer- and keyboard-adjustable dividers. From 768 to 1199 px, show Code and PDF with Files collapsible. Below 768 px, switch among Files, Code, and PDF, starting on Code when the project loads. Store pane widths locally and clamp them to available space.
+- **Acceptance and validation** — Preserve drafts, selected files, and the last successful PDF across resizing, collapsing, and switching. Give separators accessible names and values and support arrow keys. Make Compile PDF primary, keep Save visible as a secondary action, keep History and Comments on the toolbar, and move Set as main and Delete file to the file menu. Test transitions with long project names and paths.
+- **Risk** — Recreating the textarea or preview can lose state. Resizing can introduce nested scrolling or make a pane inaccessible.
+- **PR prompt** — “Refine the editor toolbar and implement responsive, collapsible, keyboard-resizable panes. Preserve the live editor and PDF preview when switching views or resizing.”
+
+### Verification results
+
+Pending implementation.
+
+## PR 35 — Writing, keyboard, and compilation
+
+- **Branch** `feature-ui-editor-writing` → `main`
+- **Predecessor** 34
+
+- **Objective and scope** — Align font metrics, line height, and wrapping across the textarea, syntax highlight, and suggestion positioning. Improve tree focus and announce suggestions, pending edits, saves, and compilation. Distinguish compiling, success, failure, and a previous preview.
+- **Acceptance and validation** — Keep Tab and Shift+Tab for indentation and snippets. Instruct users to press Escape then Tab to leave the editor. The first Escape closes open suggestions and the next Escape followed by Tab moves focus out. Test selection, paste, indentation, save shortcuts, read/write permissions, failed compilation with a previous PDF, and download.
+- **Risk** — Typography changes can misalign the overlay or break snippets. Save shortcuts can trigger while a dialog is open.
+- **PR prompt** — “Improve editor focus, syntax contrast, completions, and save/compile feedback. Provide a documented keyboard exit while preserving snippets and the last successful PDF.”
+
+### Verification results
+
+Pending implementation.
+
+## PR 36 — History and comments
+
+- **Branch** `feature-ui-editor-dialogs` → `main`
+- **Predecessor** 35
+
+- **Objective and scope** — Refine history and comments in native dialogs. Give the history list, preview, note, and restore action clear hierarchy. Separate the discussion and composer, and limit reply indentation on narrow screens.
+- **Acceptance and validation** — Test empty and populated history, version preview, restoration with a pending draft, permissions, and version creation limits. Check project, file, and line anchors, replies, resolution, reopening, and draft preservation. Verify keyboard, focus, and internal scrolling in both themes.
+- **Risk** — Restoration can overwrite a draft without confirmation. Comment changes can lose the anchor or expose editing to read-only users.
+- **PR prompt** — “Refine file history and project comments with the shared dialog patterns. Preserve permissions, anchors, draft safeguards, and version restoration behavior.”
+
+### Verification results
+
+Pending implementation.
+
+## PR 37 — Visual validation and documentation
+
+- **Branch** `feature-ui-v1-release-validation` → `main`
+- **Predecessor** 36
+
+- **Objective and scope** — Verify the integrated interface in a disposable Docker installation. Update the Portuguese README and replace old screenshots with fictitious data free of credentials and personal information. Cover login, registration, dashboard with and without projects, the editor with a PDF, and account, including both themes and narrow navigation.
+- **Acceptance and validation** — Run `bun run check`, `bun run build`, `bun test src/public/test`, and `bun run test` with the API, PostgreSQL, and latexmk. Test Chromium at 320, 375, 768, 1024, and 1440 px, at 200% zoom, with keyboard and both themes. Check WCAG 2.2 AA contrast, visible unobstructed focus, target sizes, accessible names, announcements, and navigation. Record the screen reader, environment, flows tested, and gaps. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+- **Risk** — Static screenshots can hide state, permission, and focus regressions. Repeat registration, project creation, editing, real compilation, sharing and acceptance, history, comments, and archiving against persisted data.
+- **PR prompt** — “Validate the complete pre-release UI in a disposable Docker installation. Record browser, keyboard, accessibility, and test results, then publish anonymized screenshots and update the Portuguese README.”
+
+### Verification results
+
+Pending implementation.
