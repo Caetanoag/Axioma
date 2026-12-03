@@ -94,6 +94,7 @@ Ship a public application image and a standalone Compose file. A new installatio
 - Make installation independent of a source checkout, a local image build, an environment file, and a separate SQL file. Document access defaults, persistence, and the procedure for adopting an existing installation.
 - Use an opt-in systemd timer on supported Linux hosts. Track compatible stable patches through the `1.0` image tag, with exact version tags available for manual installs and recovery. Publish to the moving tag only after validating the candidate.
 - The owner publishes `v1.0.0` after these increments merge and the installation, PDF compilation, persistence, update, and recovery checks pass against the candidate image. Record the release URL and published image digest after verification.
+- Published [v1.0.0](https://github.com/Caetanoag/Axioma/releases/tag/v1.0.0) with `linux/amd64` image `ghcr.io/caetanoag/axioma@sha256:c90b35368b5721ba58942286aae893083b6acd84a6758cf35dcf5be35a3caa8d`. The release attaches a `compose.yaml` pinned to that digest, and the `1.0` tag points to the same verified image.
 
 ## Planned phase — v1.0.0 interface refinement
 
@@ -111,4 +112,4 @@ Apply the approved Axioma design to the six existing screens using HTML, CSS, an
 | 36 | History and comments | `feature-ui-editor-dialogs` | 35 | Implemented | Merged ([PR #40](https://github.com/Caetanoag/Axioma/pull/40)) |
 | 37 | Visual validation and documentation | `feature-ui-v1-release-validation` | 36 | Implemented | Merged ([PR #41](https://github.com/Caetanoag/Axioma/pull/41)) |
 
-The v1.0.0 release requires PR 37 to merge, essential workflows to pass without regressions, and the final candidate to pass validation. The maintainer decides when to publish.
+The v1.0.0 release required PR 37 to merge, essential workflows to pass without regressions, and the final candidate to pass validation. [v1.0.0](https://github.com/Caetanoag/Axioma/releases/tag/v1.0.0) was published after those checks passed.
