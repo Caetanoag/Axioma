@@ -1,0 +1,1 @@
+function n(t,r,o){let e=t===r;if(o)return e?["restore","delete"]:[];return e?["edit","tags","share","fork","archive"]:["tags"]}function s(t,r,o){let e=t?"archived projects":"projects";if(r)return`No ${e} in this workspace.`;if(!t&&o===!1)return"No workspaces yet.";return`No accessible ${e}.`}export{s as emptyProjectListMessage,n as projectRowActions};
