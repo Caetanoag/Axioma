@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+	canForkProject,
 	canManageProject,
 	getProjectFileAccess,
 } from "../shared/project-access";
@@ -40,4 +41,16 @@ describe("default project management access", () => {
 		expect(canManageProject("public")).toBe(false);
 		expect(canManageProject(undefined)).toBe(false);
 	});
+});
+
+describe("default project fork access", () => {
+	it.each(["owner", "editor", "commenter", "reader"])(
+		"allows the direct project role %s to fork",
+		(role) => expect(canForkProject(role)).toBe(true),
+	);
+
+	it.each(["workspace", "public", "custom", undefined])(
+		"does not offer a fork for visibility or unknown role %s",
+		(role) => expect(canForkProject(role)).toBe(false),
+	);
 });
