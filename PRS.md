@@ -420,7 +420,7 @@ Let an eligible user fork an active project into a workspace where they can crea
 
 ### Verification results
 
-Pending implementation. API coverage includes the fork cases in `project-fork-purge.test.ts`.
+All 65 frontend tests and 11 applicable API integration tests passed. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium verified forks by direct readers, visibility-only access, empty destinations, rejection after a grant revocation or archive, retained destination, duplicate-submit prevention, the private fork and its copied files, main file and tags, and independent source access.
 
 ## PR 25 — Permanent project deletion
 
