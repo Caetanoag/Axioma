@@ -72,7 +72,7 @@ Expose the APIs delivered in 08–16 through the dashboard, account page, and ed
 | 21 | Shared workspace tags | `feature-workspace-tags-ui` | 20 | 13 | Implemented | Pending |
 | 22 | Project comment threads | `feature-project-comments-ui` | 21 | 14 | Implemented | Pending |
 | 23 | File history and restoration | `feature-file-versions-ui` | 22 | 15 | Implemented | Pending |
-| 24 | Project forks | `feature-project-fork-ui` | 23 | 16 | Planned | Pending |
+| 24 | Project forks | `feature-project-fork-ui` | 23 | 16 | Implemented | Pending |
 | 25 | Permanent project deletion | `feature-project-permanent-deletion-ui` | 24 | 16 | Planned | Pending |
 
 Mark implementation complete when the acceptance criteria, applicable checks, and documentation are complete. Record a merge after confirming it on GitHub.
