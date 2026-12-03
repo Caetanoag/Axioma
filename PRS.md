@@ -629,7 +629,7 @@ The three new writing regressions passed. All 91 frontend and 107 backend tests 
 
 ### Verification results
 
-Pending implementation.
+The six new dialog regressions passed; all 97 frontend and 107 backend tests passed with disposable PostgreSQL and real PDF compilation through `latexmk`. The browser build, strict TypeScript check, and Biome passed with existing server diagnostics. Chromium 158 verified the empty and populated history list, version hierarchy, preview summary, restore confirmation with an unsaved draft, project/line anchors, draft preservation, replies, capped reply indentation at 320 px, resolution and reopening, internal scrolling, the dark theme, and reader restrictions.
 
 ## PR 37 — Visual validation and documentation
 
