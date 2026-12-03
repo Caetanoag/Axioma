@@ -8,6 +8,7 @@ test("owners can manage roles and delete a workspace", () => {
 		deleteWorkspace: true,
 		updateMember: true,
 		removeMember: true,
+		inviteMember: true,
 	});
 });
 
@@ -18,6 +19,7 @@ test("admins can edit the workspace, create projects and remove eligible members
 		deleteWorkspace: false,
 		updateMember: false,
 		removeMember: true,
+		inviteMember: true,
 	});
 });
 
