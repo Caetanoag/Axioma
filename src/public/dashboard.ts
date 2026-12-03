@@ -1,7 +1,8 @@
+import { showProjectFork } from "./project-fork";
 import { showProjectMembers } from "./project-members";
 import { AuthService, requestMessage } from "./shared/auth";
 import { hasValidSession } from "./shared/page-guard";
-import { canManageProject } from "./shared/project-access";
+import { canForkProject, canManageProject } from "./shared/project-access";
 import { workspaceActions } from "./shared/workspace-access";
 import { showWorkspaceInvitations } from "./workspace-invitations";
 import { showWorkspaceMembers } from "./workspace-members";
@@ -127,6 +128,9 @@ const selectionCard = document.querySelector<HTMLElement>("#selection-card");
 const selectionCount = document.querySelector<HTMLElement>("#selection-count");
 const editProjectButton = document.querySelector<HTMLButtonElement>(
 	"#edit-project-button",
+);
+const forkProjectButton = document.querySelector<HTMLButtonElement>(
+	"#fork-project-button",
 );
 const archiveProjectsButton = document.querySelector<HTMLButtonElement>(
 	"#archive-projects-button",
@@ -264,6 +268,11 @@ const updateSelectionCard = (): void => {
 	if (editProjectButton)
 		editProjectButton.disabled =
 			!selectedProjectDetail || !canEditProject(selectedProjectDetail);
+	if (forkProjectButton)
+		forkProjectButton.disabled =
+			!hasProjects ||
+			showArchived ||
+			!canForkProject(selectedProjectDetail?.effectiveRole);
 	if (archiveProjectsButton)
 		archiveProjectsButton.disabled =
 			archivingProjects ||
@@ -1041,6 +1050,12 @@ createProjectButton?.addEventListener("click", () => {
 });
 
 cancelProjectButton?.addEventListener("click", () => projectDialog?.close());
+
+forkProjectButton?.addEventListener("click", () => {
+	const project = selectedProjectDetail;
+	if (!project || forkProjectButton.disabled) return;
+	showProjectFork(project);
+});
 
 editProjectButton?.addEventListener("click", () => {
 	const project = selectedProjectDetail;
