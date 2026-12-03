@@ -30,6 +30,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && groupadd --system app \
     && useradd --system --gid app --create-home --home-dir /home/app app
 
+LABEL org.opencontainers.image.title="Axioma"
 LABEL org.opencontainers.image.source="https://github.com/Caetanoag/LaTeX-Editor"
 
 WORKDIR /app
