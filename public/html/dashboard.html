@@ -39,14 +39,16 @@
 					id="workspace-selection-tags"
 					class="workspace-tags hidden"
 					role="group"
-					aria-label="Local tags for this workspace, saved only in this browser"
+					aria-label="Shared workspace tags"
 				>
-					<span id="workspace-tags-label" class="workspace-tags-label">Local tags (this browser only)</span>
+					<span class="workspace-tags-label">Shared tags</span>
 					<div id="workspace-selection-chips" class="tag-chips"></div>
+					<span id="workspace-selection-tags-status" class="form-help" role="status"></span>
 				</div>
 				<div class="selection-actions">
 					<button type="button" id="workspace-invitations-button" class="hidden">Invitations</button>
 					<button type="button" id="workspace-members-button">Members</button>
+					<button type="button" id="workspace-tags-button">Tags</button>
 					<button type="button" id="edit-workspace-button">Edit</button>
 					<button type="button" id="delete-workspace-button">Delete</button>
 				</div>
@@ -131,14 +133,6 @@
 					name="description"
 					maxlength="500"
 				></textarea>
-				<label for="workspace-tags">Tags (this browser only)</label>
-				<input
-					type="text"
-					id="workspace-tags"
-					name="tags"
-					aria-describedby="workspace-tags-help"
-				>
-				<p id="workspace-tags-help" class="form-help">Saved only in this browser. They are not shared with other users or devices; anyone using this browser can see them.</p>
 				<p
 					id="workspace-dialog-error"
 					class="form-error hidden"
@@ -147,6 +141,32 @@
 				<div class="dialog-actions">
 					<button type="button" id="cancel-workspace-button">Cancel</button>
 					<button type="submit" id="submit-workspace-button">Create</button>
+				</div>
+			</form>
+		</dialog>
+
+		<dialog id="workspace-tags-dialog" class="app-dialog" aria-labelledby="workspace-tags-title">
+			<form id="workspace-tags-form">
+				<h2 id="workspace-tags-title">Shared workspace tags</h2>
+				<p id="workspace-tags-status" class="form-help" role="status"></p>
+				<div id="workspace-tags-list" class="tag-chips" aria-label="Shared tag draft" role="group"></div>
+				<div id="workspace-tag-entry" hidden>
+					<label for="workspace-tag-input">New tag</label>
+					<input type="text" id="workspace-tag-input" aria-describedby="workspace-tag-help">
+					<button type="button" id="add-workspace-tag">Add</button>
+					<button type="button" id="clear-workspace-tags">Clear all</button>
+					<p id="workspace-tag-help" class="form-help">Up to 20 tags, 1–50 characters each.</p>
+				</div>
+				<fieldset id="workspace-local-tags" hidden>
+					<legend>Tags saved in this browser</legend>
+					<p class="form-help">Choose which tags to add to the draft. Save to share the reviewed set.</p>
+					<div id="workspace-local-tag-options"></div>
+					<button type="button" id="add-local-workspace-tags" disabled>Add selected to draft</button>
+				</fieldset>
+				<p id="workspace-tags-error" class="form-error hidden" role="alert"></p>
+				<div class="dialog-actions">
+					<button type="button" id="close-workspace-tags" autofocus>Close</button>
+					<button type="submit" id="save-workspace-tags" hidden disabled>Save shared tags</button>
 				</div>
 			</form>
 		</dialog>
