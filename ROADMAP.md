@@ -10,7 +10,7 @@ The baseline is `main` at `b6145f4`. The frontend already calls the authenticati
 
 ### Frontend development workflow
 
-- Follow [AGENTS.md](AGENTS.md) and the matching specification in [PRS.md](PRS.md). Use one branch, one dedicated worktree, and one PR per increment.
+- Follow `AGENTS.md` and the matching specification in [PRS.md](PRS.md). Use one branch, one dedicated worktree, and one PR per increment.
 - Start the first branch from updated `main`. Start each subsequent branch from updated `main` after the repository owner merges the preceding PR on GitHub. The owner performs every merge manually on GitHub.
 - Use short English Conventional Commits. Each commit changes one file. Split a large change to one file into multiple commits when each step is coherent. Include regenerated `public/js/` files in the same PR as their source changes, in their own commits.
 - Run the existing frontend tests with `bun test src/public/test`. This roadmap uses browser verification for new frontend behavior. Use `bun run build` after source changes and `bun run check` before each commit. Run applicable existing API integration tests against a running test API and PostgreSQL. Compilation verification also needs `latexmk`.
@@ -52,29 +52,45 @@ Implement the capabilities already modeled in `db/schema.sql`. This phase covers
 
 All nine backend increments have merged. The final backend suite passed 107 tests with the API, disposable PostgreSQL initialized from `db/schema.sql`, and real `latexmk` compilation. The build and Biome check passed. The phase diff preserves the database schema and frontend files.
 
-## Planned phase — Frontend for the schema-backed APIs
+## Completed phase — Frontend for the schema-backed APIs
 
 Expose the APIs delivered in 08–16 through the dashboard, account page, and editor. The baseline is `main` at `502643e`. Begin with access and sharing, then add profile and content workflows. Workspace tags saved in the browser are available for manual review and import by an authorized workspace editor.
 
 ### Development workflow
 
-- Follow [AGENTS.md](AGENTS.md) and [PRS.md](PRS.md). Implement the approved order with one branch, one dedicated worktree, and one PR per increment. Start from updated `main` after the preceding merge is confirmed. When the owner authorizes stacked PRs, base each new branch on its immediate predecessor and target that branch on GitHub. Link the PRs as a GitHub stack and verify each layer's base, diff, and merge status. The repository owner performs merges on GitHub.
+- Follow `AGENTS.md` and [PRS.md](PRS.md). Implement the approved order with one branch, one dedicated worktree, and one PR per increment. Start from updated `main` after the preceding merge is confirmed. When the owner authorizes stacked PRs, base each new branch on its immediate predecessor and target that branch on GitHub. Link the PRs as a GitHub stack and verify each layer's base, diff, and merge status. The repository owner performs merges on GitHub.
 - Keep implementation in the browser client and its tests and documentation. Use the existing API contracts. Leave `src/server/`, `db/`, and generated schema artifacts outside these PRs.
 - Write the relevant failing frontend tests first. Run `bun test src/public/test`, `bun run build` after source changes, and `bun run check` before each commit. Include the generated `public/js/` outputs in the PR. Follow the commit authorization, identity, and English Conventional Commit rules in AGENTS.md.
 - Run relevant existing API integration tests against a test API and disposable PostgreSQL. Use real `latexmk` when verifying compilation. Verify the browser flows with separate test accounts and disposable projects. Record automated checks and browser verification separately, along with any blockers and the merge status.
 
 | ID | Feature | Branch | Predecessor | Backend coverage | Implementation | Merge |
 | --- | --- | --- | --- | --- | --- | --- |
-| 17 | Workspace members and access controls | `feature-workspace-members-ui` | 16 | 08, 09 | Implemented | Pending |
-| 18 | Workspace invitations | `feature-workspace-invitations-ui` | 17 | 10 | Implemented | Pending |
-| 19 | Project members and direct sharing | `feature-project-members-ui` | 18 | 11 | Implemented | Pending |
-| 20 | Editable user profiles | `feature-user-profiles-ui` | 19 | 12 | Implemented | Pending |
-| 21 | Shared workspace tags | `feature-workspace-tags-ui` | 20 | 13 | Implemented | Pending |
-| 22 | Project comment threads | `feature-project-comments-ui` | 21 | 14 | Implemented | Pending |
-| 23 | File history and restoration | `feature-file-versions-ui` | 22 | 15 | Implemented | Pending |
-| 24 | Project forks | `feature-project-fork-ui` | 23 | 16 | Implemented | Pending |
-| 25 | Permanent project deletion | `feature-project-permanent-deletion-ui` | 24 | 16 | Implemented | Pending |
+| 17 | Workspace members and access controls | `feature-workspace-members-ui` | 16 | 08, 09 | Implemented | Merged ([PR #18](https://github.com/Caetanoag/LaTeX-Editor/pull/18)) |
+| 18 | Workspace invitations | `feature-workspace-invitations-ui` | 17 | 10 | Implemented | Merged ([PR #19](https://github.com/Caetanoag/LaTeX-Editor/pull/19)) |
+| 19 | Project members and direct sharing | `feature-project-members-ui` | 18 | 11 | Implemented | Merged ([PR #21](https://github.com/Caetanoag/LaTeX-Editor/pull/21)) |
+| 20 | Editable user profiles | `feature-user-profiles-ui` | 19 | 12 | Implemented | Merged ([PR #22](https://github.com/Caetanoag/LaTeX-Editor/pull/22)) |
+| 21 | Shared workspace tags | `feature-workspace-tags-ui` | 20 | 13 | Implemented | Merged ([PR #23](https://github.com/Caetanoag/LaTeX-Editor/pull/23)) |
+| 22 | Project comment threads | `feature-project-comments-ui` | 21 | 14 | Implemented | Merged ([PR #24](https://github.com/Caetanoag/LaTeX-Editor/pull/24)) |
+| 23 | File history and restoration | `feature-file-versions-ui` | 22 | 15 | Implemented | Merged ([PR #25](https://github.com/Caetanoag/LaTeX-Editor/pull/25)) |
+| 24 | Project forks | `feature-project-fork-ui` | 23 | 16 | Implemented | Merged ([PR #26](https://github.com/Caetanoag/LaTeX-Editor/pull/26)) |
+| 25 | Permanent project deletion | `feature-project-permanent-deletion-ui` | 24 | 16 | Implemented | Merged ([PR #27](https://github.com/Caetanoag/LaTeX-Editor/pull/27)) |
 
 Mark implementation complete when the acceptance criteria, applicable checks, and documentation are complete. Record a merge after confirming it on GitHub.
 
-All nine frontend increments are implemented. The final stack passed 65 frontend tests, the full 107-test server suite against disposable PostgreSQL with real PDF compilation, the browser build, and the strict TypeScript entrypoint check. Biome passed with existing server warnings. Browser verification for each increment is recorded in [PRS.md](PRS.md).
+All nine frontend increments were integrated into `main` in [commit `59bd98b`](https://github.com/Caetanoag/LaTeX-Editor/commit/59bd98b610410b4a5dfa83c8672ccd27c4caf9c4). The final stack passed 65 frontend tests, the full 107-test server suite against disposable PostgreSQL with real PDF compilation, the browser build, and the strict TypeScript entrypoint check. Biome passed with existing server warnings. Browser verification for each increment is recorded in [PRS.md](PRS.md).
+
+## Planned phase — v1.0.0 Docker distribution
+
+Ship a public application image and a standalone Compose file. A new installation on a supported host needs Docker Engine, Compose, access to the public registry, and an available application port. It starts from the copied `compose.yaml` with `docker compose up -d`. Provide optional unattended Linux updates for compatible application patches in the 1.0 series.
+
+| ID | Feature | Branch | Predecessor | Implementation | Merge |
+| --- | --- | --- | --- | --- | --- |
+| 26 | Versioned application image and publication pipeline | `feature-v1-docker-image` | 25 | Planned | Pending |
+| 27 | Standalone Compose installation | `feature-v1-standalone-compose` | 26 | Planned | Pending |
+| 28 | Optional automatic patch updates and release validation | `feature-v1-docker-auto-updates` | 27 | Planned | Pending |
+
+- Use one worktree and one PR per increment. Start each from updated `main` after the preceding merge is confirmed. Follow `AGENTS.md` and [PRS.md](PRS.md) for commits, checks, and merge authorization.
+- Publish the application image to GitHub Container Registry. Keep the PostgreSQL service on an explicitly pinned PostgreSQL 16 image. Treat `db/schema.sql` as the source of truth for provisioning and keep application API and schema changes outside this release phase.
+- Make installation independent of a source checkout, a local image build, an environment file, and a separate SQL file. Document access defaults, persistence, and the procedure for adopting an existing installation.
+- Use an opt-in systemd timer on supported Linux hosts. Track compatible stable patches through the `1.0` image tag, with exact version tags available for manual installs and recovery. Publish to the moving tag only after validating the candidate.
+- The owner publishes `v1.0.0` after these increments merge and the installation, PDF compilation, persistence, update, and recovery checks pass against the candidate image. Record the release URL and published image digest after verification.
