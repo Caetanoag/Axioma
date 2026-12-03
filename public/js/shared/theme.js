@@ -1,0 +1,1 @@
+function n(t,a,i){t.value=a.dataset.theme??"system",t.addEventListener("change",()=>{let e=t.value,m=e==="light"||e==="dark";if(m)a.dataset.theme=e;else delete a.dataset.theme;try{let s=i();if(m)s.setItem("axioma.theme",e);else s.removeItem("axioma.theme")}catch{}})}export{n as bindThemeControl};

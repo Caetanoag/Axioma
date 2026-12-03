@@ -1,17 +1,26 @@
-:root {
-	--carbon-black: #191716ff;
-	--sunflower-gold: #e6af2eff;
-	--sunflower-gold-highlight: #efd7a1;
-	--soft-linen: #e0e2dbff;
-	--indigo-velvet: #3d348bff;
-	--grapefruit-pink: #ff7477ff;
-}
 html {
-	font: "FiraCode NerdFont", serif;
+	font-family: var(--font-ui);
 }
+
 body {
-	background: var(--soft-linen);
+	background: var(--canvas);
+	color: var(--text);
 }
+
+:where(a) {
+	color: var(--accent);
+}
+
+:where(:focus-visible) {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
+:where(dialog) {
+	color: var(--text);
+	background-color: var(--surface);
+}
+
 body[data-page="dashboard"] {
 	margin: 0;
 	display: grid;
@@ -26,12 +35,12 @@ body[data-page="dashboard"] {
 table {
 	width: 100%;
 	border-collapse: collapse;
-	background-color: #f4f4f4;
+	background-color: var(--surface);
 }
 
 th,
 td {
-	padding: 0.75rem;
+	padding: var(--space-3);
 	text-align: left;
-	border-bottom: 1px solid #ddd;
+	border-bottom: 1px solid var(--border);
 }

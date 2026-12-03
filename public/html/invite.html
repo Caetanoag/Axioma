@@ -5,13 +5,32 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
 		<meta name="referrer" content="no-referrer">
 		<title>Axioma | Workspace invitation</title>
+		<script>
+			// Apply an explicit preference before CSS can paint the page.
+			try {
+				const theme = localStorage.getItem("axioma.theme");
+				if (theme === "light" || theme === "dark") {
+					document.documentElement.dataset.theme = theme;
+				}
+			} catch {
+				// CSS follows the system when storage is unavailable.
+			}
+		</script>
 		<link rel="stylesheet" href="../style/main.css">
 		<script type="module" src="../js/main.js" defer></script>
 	</head>
 	<body>
 		<header class="account-header">
-			<h1>Workspace invitation</h1>
+			<div class="page-heading">
+				<span class="wordmark">Axioma</span>
+				<h1>Workspace invitation</h1>
+			</div>
 			<a class="account-back-link" href="./dashboard.html">Back to dashboard</a>
+			<select class="theme-select" id="theme-select" aria-label="Theme">
+				<option value="system">System theme</option>
+				<option value="light">Light theme</option>
+				<option value="dark">Dark theme</option>
+			</select>
 		</header>
 		<main class="account-page">
 			<section class="account-card" aria-labelledby="invite-workspace">

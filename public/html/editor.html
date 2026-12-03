@@ -4,18 +4,24 @@
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
 		<title>Axioma | Editor</title>
-		<link rel="preconnect" href="https://fonts.googleapis.com">
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link
-			href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&display=swap"
-			rel="stylesheet"
-		>
+		<script>
+			// Apply an explicit preference before CSS can paint the page.
+			try {
+				const theme = localStorage.getItem("axioma.theme");
+				if (theme === "light" || theme === "dark") {
+					document.documentElement.dataset.theme = theme;
+				}
+			} catch {
+				// CSS follows the system when storage is unavailable.
+			}
+		</script>
 		<link rel="stylesheet" href="../style/main.css">
 		<script type="module" src="../js/main.js" defer></script>
 	</head>
 	<body data-page="editor">
 		<header class="dashboard-header editor-header" id="editor-header">
 			<div class="editor-header-title">
+				<span class="wordmark">Axioma</span>
 				<h1 class="dashboard-title" id="editor-project-title">Editor</h1>
 				<p id="editor-message" class="editor-message hidden" role="status"></p>
 			</div>
@@ -36,6 +42,11 @@
 				>
 					Compile PDF
 				</button>
+				<select class="theme-select" id="theme-select" aria-label="Theme">
+					<option value="system">System theme</option>
+					<option value="light">Light theme</option>
+					<option value="dark">Dark theme</option>
+				</select>
 			</div>
 		</header>
 
