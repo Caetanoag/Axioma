@@ -304,7 +304,7 @@ Use the workspace and account surfaces to complete the sender and recipient flow
 
 ### Verification results
 
-Pending implementation. API coverage includes `workspace-invitations.test.ts`.
+All 45 frontend tests and 19 applicable API integration tests passed. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium against the live API covered creation and renewal, revocation and cancellation, accepted state, public preview, wrong-account denial and sign-in recovery, successful link acceptance, acceptance by ID, stale invitations, and selection of the joined workspace.
 
 ## PR 19 — Project members and direct sharing
 
