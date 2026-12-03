@@ -545,7 +545,7 @@ The eight new theme regressions passed. All 73 frontend tests and 107 server tes
 
 ### Verification results
 
-Pending implementation.
+The three new component regression tests passed. The full frontend suite passed 76 tests. All 107 server tests passed with disposable PostgreSQL and real compilation through `latexmk`. The build, strict browser TypeScript check, and Biome check passed. Biome reported existing server diagnostics. Chromium 158 verified keyboard activation, Escape and focus restoration in the dashboard disclosure and four dialogs, hidden completions, decorative tree markers, and the authentication alert in light and dark modes.
 
 ## PR 31 — Dashboard, projects, and archive
 
