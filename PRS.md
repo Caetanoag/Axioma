@@ -439,4 +439,4 @@ Expose irreversible deletion as a distinct single-project action in the archived
 
 ### Verification results
 
-Pending implementation. API coverage includes the permanent deletion cases in `project-fork-purge.test.ts`.
+All 65 frontend tests and the full 107-test backend suite passed against disposable PostgreSQL with real PDF compilation. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium with disposable projects verified owner-only archive controls, cancellation, a denied deletion, conflicting archive state, the existing Restore action, duplicate-submit prevention, completed deletion, and survival of an existing fork.
