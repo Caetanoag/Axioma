@@ -30,9 +30,9 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 
 ### Distribuição da v1.0.0
 
-A [versão 1.0.0](https://github.com/Caetanoag/Axioma/releases/tag/v1.0.0) está publicada com a imagem `linux/amd64` em `ghcr.io/caetanoag/axioma@sha256:c90b35368b5721ba58942286aae893083b6acd84a6758cf35dcf5be35a3caa8d`. O `compose.yaml` anexado à publicação instala exatamente essa versão, e o canal `1.0` recebe correções compatíveis. O temporizador opcional do systemd acompanha esse canal. Veja o [roadmap da distribuição](ROADMAP.md#completed-phase--v100-docker-distribution).
+A [versão 1.0.0](https://github.com/Caetanoag/Axioma/releases/tag/v1.0.0) está publicada com a imagem `linux/amd64` em `ghcr.io/caetanoag/axioma@sha256:c90b35368b5721ba58942286aae893083b6acd84a6758cf35dcf5be35a3caa8d`. O `compose.yaml` anexado à publicação instala exatamente essa versão, e o canal `1.0` recebe correções compatíveis. O temporizador opcional do systemd acompanha esse canal.
 
-A edição colaborativa em tempo real está fora do roadmap atual.
+A edição colaborativa em tempo real não faz parte desta versão.
 
 ## Capturas de tela
 
