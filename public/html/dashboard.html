@@ -251,6 +251,61 @@
 				</div>
 			</form>
 		</dialog>
+		<dialog id="project-members-dialog" class="app-dialog" aria-labelledby="project-members-title">
+			<h2 id="project-members-title">Project sharing</h2>
+			<p id="project-members-status" class="form-help" role="status"></p>
+			<fieldset class="invitation-controls">
+				<form id="project-members-form" novalidate>
+					<label for="project-member-user-id">Account ID</label>
+					<input
+						id="project-member-user-id"
+						type="text"
+						inputmode="numeric"
+						maxlength="19"
+						aria-describedby="project-member-id-help"
+					>
+					<p id="project-member-id-help" class="form-help">The recipient can find their ID on their Account page.</p>
+					<label for="project-member-role">Role</label>
+					<select id="project-member-role">
+						<option value="" hidden disabled>Keep current role</option>
+						<option value="reader" selected>Reader</option>
+						<option value="commenter">Commenter</option>
+						<option value="editor">Editor</option>
+					</select>
+					<label for="project-member-expiration-mode">Expiration</label>
+					<select id="project-member-expiration-mode">
+						<option value="keep" hidden disabled>Keep current expiration</option>
+						<option value="none" selected>No expiration</option>
+						<option value="date">Set an expiration</option>
+					</select>
+					<div id="project-member-expiration-date" hidden>
+						<label for="project-member-expires-at">Expiration date and time (local)</label>
+						<input id="project-member-expires-at" type="datetime-local">
+					</div>
+					<div class="dialog-actions">
+						<button type="button" id="project-member-cancel-edit" hidden>Cancel edit</button>
+						<button type="submit" id="project-member-submit">Grant access</button>
+					</div>
+				</form>
+				<div class="workspace-members-table">
+					<table class="account-sessions-table">
+						<thead>
+							<tr>
+								<th scope="col">Username</th>
+								<th scope="col">Role</th>
+								<th scope="col">Expiration</th>
+								<th scope="col">Actions</th>
+							</tr>
+						</thead>
+						<tbody></tbody>
+					</table>
+				</div>
+			</fieldset>
+			<p id="project-members-error" class="form-error form-help" role="alert"></p>
+			<form method="dialog" class="dialog-actions">
+				<button type="submit" value="close" autofocus>Close</button>
+			</form>
+		</dialog>
 		<dialog id="owner-profile-dialog" class="app-dialog" aria-labelledby="owner-profile-title">
 			<form method="dialog">
 				<h2 id="owner-profile-title">Owner profile</h2>
