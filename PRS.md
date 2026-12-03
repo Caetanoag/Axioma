@@ -361,7 +361,7 @@ Make the API the source of truth for shared tags. Give authorized editors an exp
 
 ### Verification results
 
-Pending implementation. API coverage includes `workspace-tags.test.ts` and `project-tags.test.ts`.
+All 39 frontend tests and 14 applicable API integration tests passed. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium verified API-backed tags, workspace switching during a delayed response, selection and explicit publication of local tags, retry after a failed save, preservation of local data, reading from a second account, clearing tags, and read-only access. Workspace metadata and tag updates use separate dialogs.
 
 ## PR 22 — Project comment threads
 
