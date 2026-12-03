@@ -107,8 +107,8 @@ Apply the approved Axioma design to the six existing screens using HTML, CSS, an
 | 32 | Management, invitations, and sharing | `feature-ui-sharing-dialogs` | 31 | Implemented | Merged ([PR #36](https://github.com/Caetanoag/Axioma/pull/36)) |
 | 33 | Authentication, account, and invitation acceptance | `feature-ui-account-and-auth` | 32 | Implemented | Merged ([PR #37](https://github.com/Caetanoag/Axioma/pull/37)) |
 | 34 | Editor layout and panes | `feature-ui-editor-layout` | 33 | Implemented | Merged ([PR #38](https://github.com/Caetanoag/Axioma/pull/38)) |
-| 35 | Writing, keyboard, and compilation | `feature-ui-editor-writing` | 34 | Implemented | Pending |
-| 36 | History and comments | `feature-ui-editor-dialogs` | 35 | Planned | Pending |
+| 35 | Writing, keyboard, and compilation | `feature-ui-editor-writing` | 34 | Implemented | Merged ([PR #39](https://github.com/Caetanoag/Axioma/pull/39)) |
+| 36 | History and comments | `feature-ui-editor-dialogs` | 35 | Implemented | Pending |
 | 37 | Visual validation and documentation | `feature-ui-v1-release-validation` | 36 | Planned | Pending |
 
 The v1.0.0 release requires PR 37 to merge, essential workflows to pass without regressions, and the final candidate to pass validation. The maintainer decides when to publish.
