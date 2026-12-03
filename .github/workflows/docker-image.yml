@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feature-v1-standalone-compose]
+    branches: [main]
     tags: ['v1.0.[0-9]+']
   workflow_dispatch:
 
@@ -19,8 +19,9 @@ env:
   IMAGE: ghcr.io/caetanoag/axioma
 
 concurrency:
-  group: docker-image-${{ startsWith(github.ref, 'refs/tags/') && github.ref || github.sha }}
+  group: docker-image-${{ startsWith(github.ref, 'refs/tags/') && 'release-1.0' || github.sha }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   verify:
@@ -37,14 +38,16 @@ jobs:
           docker build --pull --platform linux/amd64 -t axioma:ci .
           bash dev/smoke-image.sh axioma:ci
           bash dev/smoke-compose.sh axioma:ci
+          bash dev/smoke-update.sh axioma:ci
+      - name: Verify the optional systemd timer
+        run: bash dev/smoke-update-timer.sh
 
   candidate:
     name: Publish and verify Linux amd64 candidate
-    # This branch publishes the candidate used by the standalone Compose example.
     if: >-
       github.repository == 'Caetanoag/LaTeX-Editor' &&
       github.event_name != 'pull_request' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature-v1-standalone-compose')
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -98,13 +101,13 @@ jobs:
           printf 'Verified candidate for Linux amd64: %s@%s (%s)\n' "$IMAGE" "$digest" "$candidate" >> "$GITHUB_STEP_SUMMARY"
 
   release:
-    name: Publish exact version tag
+    name: Publish and promote a verified 1.0 patch
     if: >-
       github.repository == 'Caetanoag/LaTeX-Editor' &&
       github.event_name == 'push' &&
       github.ref_type == 'tag'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -131,7 +134,33 @@ jobs:
           docker pull --platform linux/amd64 "$source"
           test "$(docker image inspect "$source" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$revision"
           bash dev/smoke-image.sh "$source"
+          bash dev/smoke-compose.sh "$source"
           printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+      - name: Prepare the standalone Compose file for the GitHub Release
+        env:
+          CANDIDATE_DIGEST: ${{ steps.candidate.outputs.digest }}
+        run: |
+          source="$IMAGE@$CANDIDATE_DIGEST"
+          release_compose="$RUNNER_TEMP/release-compose/compose.yaml"
+          mkdir -p "$(dirname "$release_compose")"
+          python3 - "$source" "$release_compose" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          source, destination = sys.argv[1:]
+          compose = Path("compose.yaml").read_text()
+          compose, replacements = re.subn(
+              r"(\$\{AXIOMA_IMAGE:-)[^}\n]+(?=\})",
+              lambda match: match[1] + source,
+              compose,
+          )
+          if replacements != 1:
+              raise SystemExit("The standalone Compose must contain one default Axioma image.")
+          Path(destination).write_text(compose)
+          PY
+          env -u AXIOMA_IMAGE docker compose --env-file /dev/null -f "$release_compose" config --format json |
+            jq -e --arg image "$source" '.services | [.app.image, .credentials.image, .provision.image] | all(. == $image)'
       - name: Authenticate to GitHub Container Registry
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -140,27 +169,112 @@ jobs:
           mkdir -m 700 "$DOCKER_CONFIG"
           printf 'DOCKER_CONFIG=%s\n' "$DOCKER_CONFIG" >> "$GITHUB_ENV"
           printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-      - name: Promote the candidate without replacing an existing version
+      - name: Verify the upgrade and promote the candidate
         env:
           CANDIDATE_DIGEST: ${{ steps.candidate.outputs.digest }}
         run: |
           release="$IMAGE:${GITHUB_REF_NAME#v}"
-          if inspection=$(docker buildx imagetools inspect "$release" --format '{{printf "%s" .Manifest.Digest}}' 2>&1); then
-            if [[ "$inspection" != "$CANDIDATE_DIGEST" ]]; then
-              echo "::error::This release tag already points to a different digest."
-              exit 1
-            fi
-            echo "Release tag already points to the validated candidate."
-          elif grep -Eq '(: manifest unknown|: not found| not found)$' <<< "$inspection"; then
-            docker buildx imagetools create --prefer-index=false --tag "$release" "$IMAGE@$CANDIDATE_DIGEST"
-          else
-            printf '%s\n' "$inspection" >&2
+          stable="$IMAGE:1.0"
+          source="$IMAGE@$CANDIDATE_DIGEST"
+          anonymous_config="$RUNNER_TEMP/axioma-anonymous"
+          manifest_digest='{{printf "%s" .Manifest.Digest}}'
+          revision_label='{{index .Config.Labels "org.opencontainers.image.revision"}}'
+          version_pattern='^v1\.0\.(0|[1-9][0-9]*)$'
+          unset DOCKER_AUTH_CONFIG
+
+          fail() {
+            echo "::error::$*" >&2
             exit 1
+          }
+
+          registry_digest() {
+            local result
+            if result=$(docker buildx imagetools inspect "$1" --format "$manifest_digest" 2>&1); then
+              if [[ "$result" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+                printf '%s\n' "$result"
+                return
+              fi
+              echo "Invalid registry digest for $1: $result" >&2
+              return 1
+            fi
+            if ! grep -Eq '(: manifest unknown|: not found| not found)$' <<< "$result"; then
+              printf '%s\n' "$result" >&2
+              return 1
+            fi
+          }
+
+          postgres_image() {
+            AXIOMA_IMAGE="$source" docker compose --env-file /dev/null -f - config --format json |
+              jq -er '.services.postgres.image'
+          }
+
+          revision=$(git rev-parse HEAD)
+          current_postgres=$(postgres_image < compose.yaml)
+          [[ "$current_postgres" =~ @sha256:[0-9a-f]{64}$ ]] || fail "PostgreSQL must have a pinned image digest."
+
+          previous_digest=$(registry_digest "$stable")
+          update_images=("$source")
+          if [[ -n "$previous_digest" ]]; then
+            previous="$IMAGE@$previous_digest"
+            DOCKER_CONFIG="$anonymous_config" docker pull --platform linux/amd64 "$previous"
+            previous_revision=$(docker image inspect "$previous" --format "$revision_label")
+            [[ "$previous_revision" =~ ^[0-9a-f]{40}$ ]] || fail "The stable image is missing a valid Git revision."
+            git merge-base --is-ancestor "$previous_revision" "$revision" ||
+              fail "The release must descend from the current stable revision."
+
+            # Prove the stable manifest belongs to an exact release of its labeled revision.
+            tags=$(git tag --sort=-version:refname --points-at "$previous_revision" --list 'v1.0.*')
+            previous_tag=""
+            while IFS= read -r tag; do
+              [[ "$tag" =~ $version_pattern ]] || continue
+              tagged_digest=$(registry_digest "$IMAGE:${tag#v}")
+              if [[ "$tagged_digest" == "$previous_digest" ]]; then
+                previous_tag="$tag"
+                break
+              fi
+            done <<< "$tags"
+            [[ -n "$previous_tag" ]] || fail "The stable image must match a published exact version."
+            lowest_tag=$(printf '%s\n' "$previous_tag" "$GITHUB_REF_NAME" | sort -V | head -n 1)
+            [[ "$lowest_tag" == "$previous_tag" ]] || fail "The stable channel cannot move to an earlier patch."
+
+            git diff --quiet "$previous_revision" "$revision" -- db/schema.sql ||
+              fail "Schema changes require a separate release procedure."
+            previous_postgres=$(git show "$previous_revision:compose.yaml" | postgres_image)
+            [[ "$previous_postgres" == "$current_postgres" ]] ||
+              fail "PostgreSQL image changes require a separate release procedure."
+            if [[ "$previous_digest" != "$CANDIDATE_DIGEST" ]]; then
+              update_images+=("$previous")
+            fi
+          elif [[ "$GITHUB_REF_NAME" != v1.0.0 ]]; then
+            fail "Start the stable channel with v1.0.0."
           fi
 
-          export DOCKER_CONFIG="$RUNNER_TEMP/axioma-anonymous"
-          unset DOCKER_AUTH_CONFIG
-          digest=$(docker buildx imagetools inspect "$release" --format '{{printf "%s" .Manifest.Digest}}')
-          test "$digest" = "$CANDIDATE_DIGEST"
-          docker pull --platform linux/amd64 "$release"
+          DOCKER_CONFIG="$anonymous_config" bash dev/smoke-update.sh "${update_images[@]}"
+          exact_digest=$(registry_digest "$release")
+          if [[ -z "$exact_digest" ]]; then
+            docker buildx imagetools create --prefer-index=false --tag "$release" "$source"
+          elif [[ "$exact_digest" != "$CANDIDATE_DIGEST" ]]; then
+            fail "This release tag already points to a different digest."
+          fi
+
+          digest=$(DOCKER_CONFIG="$anonymous_config" registry_digest "$release")
+          [[ "$digest" == "$CANDIDATE_DIGEST" ]] || fail "The public exact version does not match the candidate."
+          DOCKER_CONFIG="$anonymous_config" docker pull --platform linux/amd64 "$release"
           printf 'Verified exact release for Linux amd64: %s at %s\n' "$release" "$digest" >> "$GITHUB_STEP_SUMMARY"
+
+          stable_digest=$(registry_digest "$stable")
+          [[ "$stable_digest" == "$previous_digest" ]] || fail "The stable tag changed during verification. Rerun the release."
+          if [[ "$stable_digest" != "$CANDIDATE_DIGEST" ]]; then
+            docker buildx imagetools create --prefer-index=false --tag "$stable" "$source"
+          fi
+          stable_digest=$(DOCKER_CONFIG="$anonymous_config" registry_digest "$stable")
+          [[ "$stable_digest" == "$CANDIDATE_DIGEST" ]] || fail "The public stable tag does not match the exact version."
+          DOCKER_CONFIG="$anonymous_config" docker pull --platform linux/amd64 "$stable"
+          printf 'Verified stable channel for Linux amd64: %s at %s\n' "$stable" "$stable_digest" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload compose.yaml for the release maintainer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/release-compose/compose.yaml
+          archive: false
+          if-no-files-found: error
+          overwrite: true
