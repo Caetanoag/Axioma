@@ -1,0 +1,11 @@
+[Unit]
+Description=Update the Axioma application to the latest stable 1.0 patch
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/axioma
+ExecStart=/bin/bash /etc/axioma/axioma-update.sh
+TimeoutStartSec=5min
