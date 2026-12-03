@@ -559,7 +559,7 @@ The three new component regression tests passed. The full frontend suite passed 
 
 ### Verification results
 
-Pending implementation.
+The two new dashboard regressions passed. The full frontend suite passed 78 tests. All 107 backend tests passed with disposable PostgreSQL and real PDF compilation through `latexmk`. The build, strict browser TypeScript check, and Biome passed with existing server diagnostics. Chromium 158 with the live API verified empty and failed lists, workspace restoration, owner and admin controls, direct and public access, keyboard menus, long names at 320, 375, and 768 px, mixed selection, archive, restore, permanent deletion and cancellation, and focus after list updates.
 
 ## PR 32 — Management, invitations, and sharing
 
