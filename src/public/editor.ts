@@ -3,6 +3,7 @@ import { type FileVersionSummary, showFileHistory } from "./file-history";
 import { showProjectComments } from "./project-comments";
 import { AuthRequestError, AuthService } from "./shared/auth";
 import { commentAnchor } from "./shared/comment-anchor";
+import { indentLatexSelection, nextSnippetStop } from "./shared/editor-writing";
 import {
 	applyCompletion,
 	type CompletionContext,
@@ -52,13 +53,14 @@ const projectTitle = document.querySelector<HTMLElement>(
 const fileHistoryButton = document.querySelector<HTMLButtonElement>(
 	"#file-history-button",
 );
-const fileHistoryDialog = document.querySelector<HTMLDialogElement>(
-	"#file-history-dialog",
-);
 const projectCommentsButton = document.querySelector<HTMLButtonElement>(
 	"#project-comments-button",
 );
 const editorMessage = document.querySelector<HTMLElement>("#editor-message");
+const editorError = document.getElementById("editor-error");
+const draftStatus = document.getElementById("editor-draft-status");
+const completionStatus = document.getElementById("editor-completion-status");
+const previewStatus = document.getElementById("pdf-preview-status");
 const fileTree = document.querySelector<HTMLElement>("#editor-file-tree");
 const mainFileStatus = document.querySelector<HTMLElement>("#main-file-status");
 const filePathLabel = document.querySelector<HTMLElement>("#editor-file-path");
@@ -120,15 +122,42 @@ let snippetState: SnippetState | null = null;
 let lastEditorLength = 0;
 let lastEditorCaret = 0;
 let autocompleteMirror: HTMLDivElement | null = null;
+let tabExit = false;
 
-const showMessage = (message: string): void => {
+const showMessage = (
+	message: string,
+	state: "loading" | "success" | "" = "",
+): void => {
+	if (editorError) editorError.textContent = "";
 	if (!editorMessage) return;
+	editorMessage.dataset.state = state;
 	editorMessage.textContent = message;
-	editorMessage.classList.remove("hidden");
+};
+
+const showEditorError = (message: string): void => {
+	if (editorMessage) editorMessage.textContent = "";
+	if (editorError) editorError.textContent = message;
 };
 
 const showError = (error: unknown, fallback: string): void => {
-	showMessage(error instanceof AuthRequestError ? error.message : fallback);
+	showEditorError(error instanceof AuthRequestError ? error.message : fallback);
+};
+
+const setPreviewStatus = (
+	message: string,
+	state: "loading" | "success" | "error",
+): void => {
+	if (!previewStatus) return;
+	previewStatus.dataset.state = state;
+	previewStatus.textContent = message;
+};
+
+const showCompileError = (message: string): void => {
+	const preview = pdfObjectUrl
+		? "Showing the last successful PDF."
+		: "No PDF preview available.";
+	setPreviewStatus(preview, "error");
+	showEditorError(`${message} ${preview}`);
 };
 
 const warnBeforeLeaving = (event: BeforeUnloadEvent): void => {
@@ -140,6 +169,10 @@ const setDirty = (value: boolean): void => {
 	if (dirty === value) return;
 	dirty = value;
 	dirtyIndicator?.classList.toggle("hidden", !value);
+	if (draftStatus)
+		draftStatus.textContent = value
+			? "Unsaved changes."
+			: "No unsaved changes.";
 	if (value) window.addEventListener("beforeunload", warnBeforeLeaving);
 	else window.removeEventListener("beforeunload", warnBeforeLeaving);
 };
@@ -163,6 +196,7 @@ const apiFetch = async <T>(
 };
 
 const refreshActions = (): void => {
+	if (saveButton) saveButton.textContent = pendingSave ? "Saving…" : "Save";
 	const opened = activeFile !== undefined;
 	const canEdit = fileAccess.canWrite && !openingFile && !changingFiles;
 	const canChangeFiles = canEdit && !pendingSave && !compiling;
@@ -206,6 +240,8 @@ const closeAutocomplete = (): void => {
 	selectedSuggestion = 0;
 	autocompleteMenu?.replaceChildren();
 	autocompleteMenu?.classList.add("hidden");
+	codeEditor?.removeAttribute("aria-activedescendant");
+	if (completionStatus) completionStatus.textContent = "";
 };
 
 const resetEditorTracking = (): void => {
@@ -234,6 +270,8 @@ const renderHighlight = (): void => {
 		span.textContent = token.value;
 		highlightLayer.appendChild(span);
 	}
+	// A textarea counts the empty final line when its value ends with a newline.
+	if (codeEditor.value.endsWith("\n")) highlightLayer.append("\u200b");
 	syncHighlightScroll();
 };
 
@@ -245,9 +283,7 @@ const getAutocompleteMirror = (): HTMLDivElement => {
 	mirror.style.visibility = "hidden";
 	mirror.style.left = "-9999px";
 	mirror.style.top = "0";
-	mirror.style.whiteSpace = "pre-wrap";
-	mirror.style.wordWrap = "break-word";
-	mirror.style.overflowWrap = "break-word";
+	mirror.style.overflow = "hidden";
 	document.body.appendChild(mirror);
 	autocompleteMirror = mirror;
 	return mirror;
@@ -258,21 +294,30 @@ const positionAutocomplete = (): void => {
 
 	const mirror = getAutocompleteMirror();
 	const style = window.getComputedStyle(codeEditor);
-	mirror.style.boxSizing = style.boxSizing;
-	mirror.style.width = style.width;
-	mirror.style.padding = style.padding;
-	mirror.style.border = style.border;
-	mirror.style.fontFamily = style.fontFamily;
-	mirror.style.fontSize = style.fontSize;
-	mirror.style.fontWeight = style.fontWeight;
-	mirror.style.fontVariantLigatures = style.fontVariantLigatures;
-	mirror.style.lineHeight = style.lineHeight;
-	mirror.style.letterSpacing = style.letterSpacing;
-	mirror.style.tabSize = style.tabSize;
+	for (const property of [
+		"box-sizing",
+		"width",
+		"padding",
+		"border",
+		"font-family",
+		"font-size",
+		"font-weight",
+		"font-variant-ligatures",
+		"line-height",
+		"letter-spacing",
+		"tab-size",
+		"white-space",
+		"overflow-wrap",
+		"word-break",
+		"text-indent",
+		"scrollbar-gutter",
+	])
+		mirror.style.setProperty(property, style.getPropertyValue(property));
 	mirror.textContent = codeEditor.value.slice(0, codeEditor.selectionStart);
 
 	const marker = document.createElement("span");
-	marker.textContent = codeEditor.value.slice(codeEditor.selectionStart) || ".";
+	marker.textContent =
+		codeEditor.value.slice(codeEditor.selectionStart) || "\u200b";
 	mirror.appendChild(marker);
 
 	const lineHeight = Number.parseFloat(style.lineHeight);
@@ -344,6 +389,8 @@ const acceptSuggestion = (index: number): void => {
 	closeAutocomplete();
 };
 
+const EDITOR_OPTION = "editor-suggestion-";
+
 const renderAutocomplete = (): void => {
 	if (!autocompleteMenu) return;
 	autocompleteMenu.replaceChildren();
@@ -356,6 +403,8 @@ const renderAutocomplete = (): void => {
 		const button = document.createElement("button");
 		button.type = "button";
 		button.className = "autocomplete-item";
+		button.tabIndex = -1;
+		button.id = EDITOR_OPTION + index;
 		if (index === selectedSuggestion) button.classList.add("is-active");
 		button.textContent = item.text;
 		button.setAttribute("role", "option");
@@ -366,6 +415,21 @@ const renderAutocomplete = (): void => {
 	});
 
 	autocompleteMenu.classList.remove("hidden");
+	codeEditor?.setAttribute(
+		"aria-activedescendant",
+		EDITOR_OPTION + selectedSuggestion,
+	);
+	const selected = suggestions[selectedSuggestion];
+	const announcement = selected
+		? selected.text +
+			", suggestion " +
+			(selectedSuggestion + 1) +
+			" of " +
+			suggestions.length +
+			"."
+		: "";
+	if (completionStatus && completionStatus.textContent !== announcement)
+		completionStatus.textContent = announcement;
 	positionAutocomplete();
 };
 
@@ -473,6 +537,7 @@ const appendNode = (
 			button.className = "tree-file";
 			button.textContent = node.name;
 			button.title = file.file_path;
+			button.dataset.treePath = node.path;
 			if (file.id === activeFile?.id) {
 				button.setAttribute("aria-current", "true");
 			}
@@ -500,6 +565,7 @@ const appendNode = (
 			label.append(marker, `${node.name}/`);
 			label.setAttribute("aria-expanded", String(!collapsed));
 			label.title = node.path;
+			label.dataset.treePath = node.path;
 			label.addEventListener("click", () => {
 				if (collapsed) collapsedPaths.delete(node.path);
 				else collapsedPaths.add(node.path);
@@ -527,6 +593,11 @@ const appendNode = (
 
 const renderTree = (): void => {
 	if (!fileTree) return;
+	const focused = document.activeElement;
+	const focusedPath =
+		focused instanceof HTMLElement && fileTree.contains(focused)
+			? focused.dataset.treePath
+			: undefined;
 	if (mainFileStatus) {
 		const main = files.find((file) => file.is_main);
 		let status = "This project has no main file.";
@@ -553,6 +624,7 @@ const renderTree = (): void => {
 		empty.className = "tree-empty";
 		empty.textContent = "No files yet.";
 		fileTree.appendChild(empty);
+		if (focusedPath) fileTree.focus();
 		return;
 	}
 
@@ -560,6 +632,16 @@ const renderTree = (): void => {
 	children.forEach((child, index) => {
 		appendNode(fileTree, child, "", index === children.length - 1, false);
 	});
+	if (focusedPath) {
+		const replacement = [
+			...fileTree.querySelectorAll<HTMLElement>("[data-tree-path]"),
+		].find((button) => button.dataset.treePath === focusedPath);
+		(
+			replacement ??
+			fileTree.querySelector<HTMLElement>('[aria-current="true"]') ??
+			fileTree
+		).focus();
+	}
 };
 
 const selectFile = (file?: EditorFile): void => {
@@ -649,6 +731,7 @@ const saveFile = async (announce = true): Promise<void> => {
 		body: JSON.stringify({ fileContent }),
 	});
 	pendingSave = { fileId, request };
+	if (announce) showMessage("Saving file…", "loading");
 	refreshActions();
 	try {
 		const { file } = await request;
@@ -658,7 +741,11 @@ const saveFile = async (announce = true): Promise<void> => {
 			setDirty(codeEditor.value !== fileContent);
 		}
 		renderTree();
-		if (announce) showMessage(`Saved ${file.file_path}.`);
+		if (announce)
+			showMessage(
+				`Saved ${file.file_path}.${dirty ? " New edits are unsaved." : ""}`,
+				"success",
+			);
 	} finally {
 		pendingSave = undefined;
 		refreshActions();
@@ -695,14 +782,24 @@ const compile = async (): Promise<void> => {
 		compileLog.textContent = "";
 		compileLog.classList.add("hidden");
 	}
-	showMessage("Compiling PDF…");
+	showMessage("Compiling PDF…", "loading");
+	setPreviewStatus(
+		pdfObjectUrl
+			? "Compiling… The previous PDF remains available."
+			: "Compiling PDF…",
+		"loading",
+	);
 	refreshActions();
 	try {
 		if (fileAccess.canWrite && dirty) {
 			try {
 				await saveFile(false);
 			} catch (error) {
-				showError(error, "Unable to save file before compiling.");
+				showCompileError(
+					error instanceof AuthRequestError
+						? error.message
+						: "Unable to save file before compiling.",
+				);
 				return;
 			}
 		}
@@ -714,7 +811,7 @@ const compile = async (): Promise<void> => {
 		);
 		const contentType = response.headers.get("content-type") ?? "";
 		if (!contentType.includes("application/pdf")) {
-			showMessage("The server did not return a PDF.");
+			showCompileError("The server did not return a PDF.");
 			return;
 		}
 		const filename =
@@ -728,6 +825,7 @@ const compile = async (): Promise<void> => {
 		if (pdfPreview) {
 			pdfPreview.src = url;
 			pdfPreview.title = filename;
+			pdfPreview.hidden = false;
 		}
 		if (pdfDownload) {
 			pdfDownload.href = url;
@@ -735,17 +833,23 @@ const compile = async (): Promise<void> => {
 			pdfDownload.classList.remove("hidden");
 		}
 		if (previousUrl) URL.revokeObjectURL(previousUrl);
+		setPreviewStatus("PDF compiled successfully.", "success");
 		showMessage(
 			duration && /^\d+$/.test(duration)
 				? `PDF compiled in ${duration} ms.`
 				: "PDF compiled.",
+			"success",
 		);
 	} catch (error) {
 		if (error instanceof AuthRequestError && error.code === "compile_timeout") {
-			showMessage(`Compilation timed out. ${error.message}`);
+			showCompileError(`Compilation timed out. ${error.message}`);
 			return;
 		}
-		showError(error, "Unable to compile the project.");
+		showCompileError(
+			error instanceof AuthRequestError
+				? error.message
+				: "Unable to compile the project.",
+		);
 		if (
 			error instanceof AuthRequestError &&
 			error.code === "compile_error" &&
@@ -997,6 +1101,15 @@ newFileForm?.addEventListener("submit", async (event) => {
 	}
 });
 
+codeEditor?.addEventListener("beforeinput", () => {
+	if (!codeEditor || !snippetState) return;
+	if (
+		codeEditor.selectionStart !== codeEditor.selectionEnd ||
+		codeEditor.selectionStart !== lastEditorCaret
+	)
+		snippetState = null;
+});
+
 codeEditor?.addEventListener("input", () => {
 	if (!codeEditor) return;
 	const caret = codeEditor.selectionStart;
@@ -1041,16 +1154,49 @@ codeEditor?.addEventListener("keyup", (event) => {
 	updateAutocomplete();
 });
 
-codeEditor?.addEventListener("blur", closeAutocomplete);
-codeEditor?.addEventListener("scroll", syncHighlightScroll);
+codeEditor?.addEventListener("blur", () => {
+	tabExit = false;
+	closeAutocomplete();
+});
+codeEditor?.addEventListener("scroll", () => {
+	syncHighlightScroll();
+	if (completionContext) positionAutocomplete();
+});
+if (codeEditor) {
+	const editorResize = new ResizeObserver(() => {
+		syncHighlightScroll();
+		if (completionContext) positionAutocomplete();
+	});
+	editorResize.observe(codeEditor);
+}
 
 codeEditor?.addEventListener("keydown", (event) => {
-	if (!codeEditor || codeEditor.readOnly) return;
-	if (event.key === "Escape" && completionContext) {
+	if (
+		!codeEditor ||
+		codeEditor.readOnly ||
+		event.isComposing ||
+		event.defaultPrevented
+	)
+		return;
+	if (event.key === "Escape") {
 		event.preventDefault();
-		closeAutocomplete();
+		if (completionContext) {
+			closeAutocomplete();
+			if (completionStatus)
+				completionStatus.textContent = "Suggestions closed.";
+		} else {
+			tabExit = true;
+			if (completionStatus)
+				completionStatus.textContent = "Tab moves focus out of the editor.";
+		}
 		return;
 	}
+	if (event.key === "Shift" || event.ctrlKey || event.metaKey || event.altKey)
+		return;
+	const exit = tabExit && event.key === "Tab";
+	tabExit = false;
+	if (exit) return;
+
 	if (event.key === "ArrowDown" && suggestions.length > 0) {
 		event.preventDefault();
 		moveSuggestion(1);
@@ -1062,7 +1208,7 @@ codeEditor?.addEventListener("keydown", (event) => {
 		return;
 	}
 	if (
-		(event.key === "Enter" || event.key === "Tab") &&
+		(event.key === "Enter" || (event.key === "Tab" && !event.shiftKey)) &&
 		completionContext &&
 		suggestions.length > 0
 	) {
@@ -1070,33 +1216,66 @@ codeEditor?.addEventListener("keydown", (event) => {
 		acceptSuggestion(selectedSuggestion);
 		return;
 	}
-	if (event.key !== "Tab") return;
-	if (snippetState && snippetState.index < snippetState.stops.length) {
-		event.preventDefault();
-		const stop = snippetState.stops[snippetState.index];
-		snippetState = { ...snippetState, index: snippetState.index + 1 };
-		codeEditor.setSelectionRange(stop, stop);
-		lastEditorCaret = stop;
+	if (event.key !== "Tab" || event.ctrlKey || event.metaKey || event.altKey)
 		return;
-	}
 	event.preventDefault();
-	codeEditor.setRangeText(
-		"  ",
-		codeEditor.selectionStart,
-		codeEditor.selectionEnd,
-		"end",
+	if (event.shiftKey) closeAutocomplete();
+	if (
+		codeEditor.selectionStart !== codeEditor.selectionEnd ||
+		codeEditor.selectionStart !== lastEditorCaret
+	)
+		snippetState = null;
+	if (snippetState) {
+		const next = nextSnippetStop(
+			snippetState.index,
+			snippetState.stops.length,
+			event.shiftKey,
+		);
+		if (next !== undefined) {
+			snippetState.index = next;
+			const stop = snippetState.stops[next];
+			codeEditor.setSelectionRange(stop, stop);
+			lastEditorCaret = stop;
+			return;
+		}
+		snippetState = null;
+	}
+	closeAutocomplete();
+	const { value, selectionStart, selectionEnd, selectionDirection } =
+		codeEditor;
+	const edit = indentLatexSelection(
+		value,
+		selectionStart,
+		selectionEnd,
+		event.shiftKey,
 	);
-	setDirty(true);
-	refreshActions();
+	if (value.slice(edit.from, edit.to) === edit.text) return;
+	codeEditor.setRangeText(edit.text, edit.from, edit.to);
+	codeEditor.setSelectionRange(edit.start, edit.end, selectionDirection);
+	codeEditor.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
 document.addEventListener("keydown", (event) => {
-	if (document.body.dataset.page !== "editor") return;
-	if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") {
+	if (
+		document.body.dataset.page !== "editor" ||
+		event.defaultPrevented ||
+		event.isComposing
+	)
 		return;
-	}
+	if (
+		!(event.ctrlKey || event.metaKey) ||
+		event.altKey ||
+		event.key.toLowerCase() !== "s"
+	)
+		return;
 	event.preventDefault();
-	if (saveButton?.disabled || fileHistoryDialog?.open) return;
+	if (
+		event.repeat ||
+		!saveButton ||
+		saveButton.disabled ||
+		document.querySelector("dialog[open]")
+	)
+		return;
 	void saveWithFeedback();
 });
 

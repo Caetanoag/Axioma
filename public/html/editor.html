@@ -23,7 +23,8 @@
 			<div class="editor-header-title">
 				<span class="wordmark">Axioma</span>
 				<h1 class="dashboard-title" id="editor-project-title" tabindex="-1">Editor</h1>
-				<p id="editor-message" class="editor-message hidden" role="status"></p>
+				<p id="editor-message" class="editor-message feedback" role="status"></p>
+				<p id="editor-error" class="editor-message feedback" role="alert"></p>
 			</div>
 			<div class="editor-actions" role="group" aria-label="Editor actions">
 				<a class="button" href="./dashboard.html">Back to dashboard</a>
@@ -64,7 +65,7 @@
 			<aside class="sidebar editor-sidebar" id="editor-sidebar" aria-label="Files">
 				<div class="sidebar-section">
 					<div class="sidebar-label">Files</div>
-					<div id="editor-file-tree" class="file-tree"></div>
+					<div id="editor-file-tree" class="file-tree" tabindex="-1"></div>
 					<p id="main-file-status" class="form-help hidden" role="status"></p>
 					<button type="button" id="new-file-button" class="create-button" disabled>
 						+ New File
@@ -80,12 +81,18 @@
 						Unsaved changes
 					</span>
 				</div>
+				<p id="editor-keyboard-help" class="form-help">Press Escape, then Tab or Shift+Tab, to leave the editor. If suggestions are open, Escape closes them first.</p>
+				<p id="editor-draft-status" class="editor-announcement" role="status"></p>
+				<p id="editor-completion-status" class="editor-announcement" role="status"></p>
 				<div class="editor-input-wrap">
 					<pre id="highlight-layer" class="highlight-layer" aria-hidden="true"></pre>
 					<textarea
 						id="code-editor"
 						class="code-editor"
 						aria-label="LaTeX source"
+						aria-describedby="editor-keyboard-help"
+						aria-controls="autocomplete-menu"
+						aria-autocomplete="list"
 						spellcheck="false"
 						placeholder="Select a file to start editing."
 						disabled
@@ -105,13 +112,15 @@
 					<span>PDF preview</span>
 					<a id="pdf-download" class="hidden" download>Download PDF</a>
 				</div>
+				<p id="pdf-preview-status" class="feedback">No PDF yet.</p>
 				<iframe
+					hidden
 					id="pdf-preview"
 					class="pdf-preview"
 					title="PDF preview"
 					src="about:blank"
 				></iframe>
-				<pre id="compile-log" class="compile-log hidden" role="alert"></pre>
+				<pre id="compile-log" class="compile-log hidden" tabindex="0" aria-label="Compilation log"></pre>
 			</section>
 		</main>
 

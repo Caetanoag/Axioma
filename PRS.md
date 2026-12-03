@@ -615,7 +615,7 @@ The four new editor layout tests passed. All 88 frontend and 107 backend tests p
 
 ### Verification results
 
-Pending implementation.
+The three new writing regressions passed. All 91 frontend and 107 backend tests passed with disposable PostgreSQL and real PDF compilation through `latexmk`. The browser build, strict TypeScript check, and Biome passed with existing server diagnostics. Chromium 158 verified tree focus, Escape and Tab in both directions, snippet stops, indentation with a selection, real paste, equal editor and overlay scroll geometry, the modal save shortcut guard, reader access, and download of the previous PDF after a real LaTeX error.
 
 ## PR 36 — History and comments
 
