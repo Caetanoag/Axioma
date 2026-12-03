@@ -20,6 +20,7 @@ const accountMessage = document.querySelector<HTMLElement>("#account-message");
 const retryAccountButton = document.querySelector<HTMLButtonElement>(
 	"#retry-account-button",
 );
+const accountId = document.querySelector<HTMLElement>("#account-id");
 const usernameElement =
 	document.querySelector<HTMLElement>("#account-username");
 const emailElement = document.querySelector<HTMLElement>("#account-email");
@@ -98,6 +99,7 @@ const textCell = (text: string): HTMLTableCellElement => {
 
 const loadProfile = async (): Promise<void> => {
 	const user = await authService.getCurrentUser();
+	if (accountId) accountId.textContent = String(user.id);
 	if (usernameElement) usernameElement.textContent = user.username;
 	if (emailElement) emailElement.textContent = user.email;
 	if (createdElement) createdElement.textContent = formatDate(user.created_at);
