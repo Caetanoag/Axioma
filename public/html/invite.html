@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta name="referrer" content="no-referrer">
+		<title>LaTeX Editor | Workspace invitation</title>
+		<link rel="stylesheet" href="../style/main.css">
+		<script type="module" src="../js/main.js" defer></script>
+	</head>
+	<body>
+		<header class="account-header">
+			<h1>Workspace invitation</h1>
+			<a class="account-back-link" href="./dashboard.html">Back to dashboard</a>
+		</header>
+		<main class="account-page">
+			<section class="account-card" aria-labelledby="invite-workspace">
+				<h2 id="invite-workspace">Invitation details</h2>
+				<p id="invite-status" role="status"></p>
+				<dl id="invite-details" class="account-details hidden">
+					<div class="account-detail">
+						<dt>Role</dt>
+						<dd id="invite-role"></dd>
+					</div>
+					<div class="account-detail">
+						<dt>Expires</dt>
+						<dd id="invite-expiration"></dd>
+					</div>
+				</dl>
+				<p id="invite-error" class="form-error hidden" role="alert"></p>
+				<a id="invite-sign-in" class="link-text hidden" href="../index.html">Sign in to accept</a>
+				<button type="button" id="invite-accept" class="account-button hidden">Accept invitation</button>
+				<button type="button" id="invite-switch-account" class="account-button hidden">Sign in with another account</button>
+			</section>
+		</main>
+	</body>
+</html>
