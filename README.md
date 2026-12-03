@@ -1,4 +1,4 @@
-# LaTeX Editor
+# Axioma
 
 Editor LaTeX de código aberto para hospedar no seu próprio servidor. A aplicação roda em um único servidor, expõe a interface e a API HTTP e guarda tudo no PostgreSQL. Basta acessar o endereço do servidor no navegador — não é preciso instalar nada nas máquinas dos usuários. A compilação dos documentos é feita no servidor com `latexmk`, e o PDF resultante aparece direto no editor.
 
@@ -127,6 +127,21 @@ docker compose logs -f app   # acompanhar os logs
 docker compose down          # parar os serviços (mantém os dados)
 docker compose down --volumes # parar e apagar o volume do banco
 ```
+
+### Preparação e validação da imagem
+
+O fluxo **Docker image** no GitHub Actions compila a imagem para `linux/amd64` e testa o acesso à interface e a geração de PDF com um PostgreSQL descartável. A imagem inclui os arquivos compilados da interface, o esquema de referência em `/app/db/schema.sql` e o TeX Live. A aplicação roda com o usuário `app`.
+
+Para reproduzir o teste com Docker Engine, Bash e OpenSSL:
+
+```bash
+docker build --platform linux/amd64 -t axioma:ci .
+bash dev/smoke-image.sh axioma:ci
+```
+
+O fluxo publica candidatas no pacote `ghcr.io/caetanoag/axioma` com a etiqueta `sha-<commit>`. Uma etiqueta Git como `v1.0.0` promove a imagem validada do mesmo commit para a etiqueta exata `1.0.0`. A promoção para o canal `1.0` faz parte da validação final da distribuição.
+
+Na primeira publicação, o GitHub cria o pacote como privado. O proprietário pode torná-lo público nas configurações do pacote e executar novamente a publicação para verificar o download anônimo. [Configurações de visibilidade de pacotes do GitHub](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#configuring-visibility-of-packages-for-your-personal-account)
 
 ## Rodando nativamente com Bun
 

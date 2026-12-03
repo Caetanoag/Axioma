@@ -1,8 +1,8 @@
 node_modules
 .git
 .gitignore
-.env
-.env.*
+**/.env
+**/.env.*
 *.log
 *.bak
 db/generated
@@ -12,3 +12,5 @@ Dockerfile
 docker-compose.yaml
 .dockerignore
 *.md
+public/js/
+src/server/test/

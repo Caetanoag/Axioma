@@ -1,0 +1,168 @@
+name: Docker image
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature-v1-docker-image]
+    tags: ['v1.0.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  IMAGE: ghcr.io/caetanoag/axioma
+
+concurrency:
+  group: docker-image-${{ startsWith(github.ref, 'refs/tags/') && github.ref || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify Linux amd64 image
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Build and smoke-test the image
+        run: |
+          docker build --pull --platform linux/amd64 -t axioma:ci .
+          bash dev/smoke-image.sh axioma:ci
+
+  candidate:
+    name: Publish and verify Linux amd64 candidate
+    # The feature branch bootstraps the package before the publication workflow lands on main.
+    if: >-
+      github.repository == 'Caetanoag/LaTeX-Editor' &&
+      github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature-v1-docker-image')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Authenticate to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/axioma-registry"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          printf 'DOCKER_CONFIG=%s\n' "$DOCKER_CONFIG" >> "$GITHUB_ENV"
+          printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish the tested image if the candidate is missing
+        run: |
+          revision=$(git rev-parse HEAD)
+          candidate="$IMAGE:sha-$revision"
+          if inspection=$(docker buildx imagetools inspect "$candidate" 2>&1); then
+            echo "Candidate already exists. Reusing the published image."
+          # Before the first push, GHCR can deny read scope for the new package.
+          elif grep -Eq '(: manifest unknown|: not found| not found)$' <<< "$inspection" ||
+            { [[ "$GITHUB_REF" == refs/heads/feature-v1-docker-image ]] &&
+              grep -Eq '(401 Unauthorized|403 Forbidden|denied: denied)$' <<< "$inspection"; }; then
+            docker build --pull --platform linux/amd64 \
+              --label "org.opencontainers.image.revision=$revision" \
+              -t "$candidate" .
+            bash dev/smoke-image.sh "$candidate"
+            docker push "$candidate"
+          else
+            printf '%s\n' "$inspection" >&2
+            exit 1
+          fi
+      - name: Verify anonymous installation and record the digest
+        run: |
+          revision=$(git rev-parse HEAD)
+          candidate="$IMAGE:sha-$revision"
+          export DOCKER_CONFIG="$RUNNER_TEMP/axioma-anonymous"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          # An explicit empty entry prevents Docker from discovering a global credential helper.
+          printf '%s\n' '{"auths":{"ghcr.io":{}}}' > "$DOCKER_CONFIG/config.json"
+          unset DOCKER_AUTH_CONFIG
+          if ! docker pull --platform linux/amd64 "$candidate"; then
+            echo "::error::Anonymous pull failed. For the first publication, set the package visibility to public and rerun this workflow."
+            exit 1
+          fi
+          test "$(docker image inspect "$candidate" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$revision"
+          bash dev/smoke-image.sh "$candidate"
+          digest=$(docker buildx imagetools inspect "$candidate" --format '{{printf "%s" .Manifest.Digest}}')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf 'Verified candidate for Linux amd64: %s@%s (%s)\n' "$IMAGE" "$digest" "$candidate" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Publish exact version tag
+    if: >-
+      github.repository == 'Caetanoag/LaTeX-Editor' &&
+      github.event_name == 'push' &&
+      github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the public candidate for this main commit
+        id: candidate
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v1\.0\.(0|[1-9][0-9]*)$ ]]
+          revision=$(git rev-parse HEAD)
+          git merge-base --is-ancestor "$revision" origin/main
+          candidate="$IMAGE:sha-$revision"
+          export DOCKER_CONFIG="$RUNNER_TEMP/axioma-anonymous"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          # An explicit empty entry prevents Docker from discovering a global credential helper.
+          printf '%s\n' '{"auths":{"ghcr.io":{}}}' > "$DOCKER_CONFIG/config.json"
+          unset DOCKER_AUTH_CONFIG
+          digest=$(docker buildx imagetools inspect "$candidate" --format '{{printf "%s" .Manifest.Digest}}')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          source="$IMAGE@$digest"
+          docker pull --platform linux/amd64 "$source"
+          test "$(docker image inspect "$source" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$revision"
+          bash dev/smoke-image.sh "$source"
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+      - name: Authenticate to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/axioma-registry"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          printf 'DOCKER_CONFIG=%s\n' "$DOCKER_CONFIG" >> "$GITHUB_ENV"
+          printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Promote the candidate without replacing an existing version
+        env:
+          CANDIDATE_DIGEST: ${{ steps.candidate.outputs.digest }}
+        run: |
+          release="$IMAGE:${GITHUB_REF_NAME#v}"
+          if inspection=$(docker buildx imagetools inspect "$release" --format '{{printf "%s" .Manifest.Digest}}' 2>&1); then
+            if [[ "$inspection" != "$CANDIDATE_DIGEST" ]]; then
+              echo "::error::This release tag already points to a different digest."
+              exit 1
+            fi
+            echo "Release tag already points to the validated candidate."
+          elif grep -Eq '(: manifest unknown|: not found| not found)$' <<< "$inspection"; then
+            docker buildx imagetools create --prefer-index=false --tag "$release" "$IMAGE@$CANDIDATE_DIGEST"
+          else
+            printf '%s\n' "$inspection" >&2
+            exit 1
+          fi
+
+          export DOCKER_CONFIG="$RUNNER_TEMP/axioma-anonymous"
+          unset DOCKER_AUTH_CONFIG
+          digest=$(docker buildx imagetools inspect "$release" --format '{{printf "%s" .Manifest.Digest}}')
+          test "$digest" = "$CANDIDATE_DIGEST"
+          docker pull --platform linux/amd64 "$release"
+          printf 'Verified exact release for Linux amd64: %s at %s\n' "$release" "$digest" >> "$GITHUB_STEP_SUMMARY"

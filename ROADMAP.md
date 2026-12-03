@@ -1,4 +1,4 @@
-# LaTeX Editor roadmap
+# Axioma roadmap
 
 ## Completed phase — Frontend parity
 
@@ -85,7 +85,7 @@ Ship a public application image and a standalone Compose file. A new installatio
 
 | ID | Feature | Branch | Predecessor | Implementation | Merge |
 | --- | --- | --- | --- | --- | --- |
-| 26 | Versioned application image and publication pipeline | `feature-v1-docker-image` | 25 | Planned | Pending |
+| 26 | Versioned application image and publication pipeline | `feature-v1-docker-image` | 25 | In progress | Pending |
 | 27 | Standalone Compose installation | `feature-v1-standalone-compose` | 26 | Planned | Pending |
 | 28 | Optional automatic patch updates and release validation | `feature-v1-docker-auto-updates` | 27 | Planned | Pending |
 

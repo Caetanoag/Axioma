@@ -447,7 +447,7 @@ All 65 frontend tests and the full 107-test backend suite passed against disposa
 - **Title** `feat: build and publish versioned Docker images`
 - **Predecessor** 25
 
-Package Bun, the compiled browser assets, the existing database schema, and TeX Live with `latexmk` in the application image. Add a GitHub Actions publication pipeline for `ghcr.io/caetanoag/latex-editor`. A release candidate must be testable without advancing the stable update channel.
+Package Bun, the compiled browser assets, the existing database schema, and TeX Live with `latexmk` in the application image. Add a GitHub Actions publication pipeline for `ghcr.io/caetanoag/axioma`. A release candidate must be testable without advancing the stable update channel.
 
 ### Acceptance criteria
 
@@ -462,12 +462,12 @@ Standalone Compose installation, scheduled updates, and publishing the final Git
 
 ### Verification results
 
-Pending implementation.
+The local Linux amd64 image built from the locked dependencies. The container smoke test passed for the browser assets and real PDF compilation using disposable PostgreSQL. It verified that the application runs as a non-root user and the packaged schema initializes the test database. The browser build, Biome check, and Compose configuration check passed. Biome reported existing warnings. Candidate publication and anonymous pull verification remain pending.
 
 ## PR 27 — Standalone Compose installation
 
 - **Branch** `feature-v1-standalone-compose` → `main`
-- **Title** `feat: install LaTeX Editor from a standalone Docker Compose file`
+- **Title** `feat: install Axioma from a standalone Docker Compose file`
 - **Predecessor** 26
 
 Provide a documented `compose.yaml` that can be copied into an empty directory and started with `docker compose up -d`. Use the prebuilt application image and a pinned PostgreSQL 16 image. Keep the existing source-based development path available.

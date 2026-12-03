@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "LaTeX-Editor",
+      "name": "axioma",
       "dependencies": {
         "@biomejs/biome": "^2.6.8",
         "express": "^5.2.1",
