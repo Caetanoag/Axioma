@@ -237,11 +237,21 @@
 .project-row-actions > button {
 	margin-inline-start: 0.65rem;
 }
-#project-tag-entry input {
+#project-tag-entry input,
+#workspace-tag-entry input {
 	width: min(100%, 15rem);
 }
-#project-tags-list button {
+#project-tags-list button,
+#workspace-tags-list button {
 	cursor: pointer;
+}
+#workspace-local-tag-options {
+	display: grid;
+	gap: 0.25rem;
+	margin: 0.45rem 0;
+}
+#workspace-local-tag-options label {
+	overflow-wrap: anywhere;
 }
 .project-open-link,
 .project-owner-button {
