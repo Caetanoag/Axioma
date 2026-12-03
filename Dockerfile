@@ -41,6 +41,7 @@ COPY --from=dependencies /app/node_modules/ node_modules/
 COPY --from=build /build/public/ public/
 COPY src/server/ src/server/
 COPY db/schema.sql db/schema.sql
+COPY docker/ docker/
 
 USER app
 
