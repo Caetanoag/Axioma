@@ -10,6 +10,7 @@ type Member = {
 };
 
 const authService = new AuthService();
+let membersRequest: AbortController | undefined;
 
 export const showWorkspaceMembers = (
 	workspace: Workspace,
@@ -30,7 +31,9 @@ export const showWorkspaceMembers = (
 		return;
 
 	const path = `/workspaces/${workspace.id}/members`;
+	membersRequest?.abort();
 	const read = new AbortController();
+	membersRequest = read;
 	let busy = false;
 
 	const load = async (): Promise<void> => {
@@ -144,14 +147,16 @@ export const showWorkspaceMembers = (
 		if (busy) event.preventDefault();
 	};
 
-	dialog.addEventListener("cancel", preventCancel);
+	dialog.addEventListener("cancel", preventCancel, { signal: read.signal });
 	dialog.addEventListener(
 		"close",
 		() => {
+			// A close event from the previous opening can arrive after reopening.
+			if (dialog.open) return;
 			read.abort();
-			dialog.removeEventListener("cancel", preventCancel);
+			membersRequest = undefined;
 		},
-		{ once: true },
+		{ signal: read.signal },
 	);
 	title.textContent = `Members · ${workspace.name}`;
 	error.textContent = "";
