@@ -100,15 +100,13 @@
 				</button>
 			</div>
 			<div class="sidebar-section">
-				<button type="button" onclick="window.location.href = './account.html'">
-					Account
-				</button>
-				<button
-					type="button"
-					onclick="window.location.href = 'https://github.com/caetanoag/latex-editor'"
-				>
-					Source Code
-				</button>
+				<details class="action-menu">
+					<summary class="button">More</summary>
+					<nav class="action-menu-items" aria-label="More navigation">
+						<a href="./account.html">Account</a>
+						<a href="https://github.com/Caetanoag/Axioma">Source code</a>
+					</nav>
+				</details>
 			</div>
 		</aside>
 
@@ -130,13 +128,14 @@
 			<p id="dashboard-message" class="hidden" role="status"></p>
 		</section>
 
-		<dialog id="workspace-dialog" class="app-dialog">
+		<dialog id="workspace-dialog" class="app-dialog" aria-labelledby="workspace-dialog-title">
 			<form id="create-workspace-form">
 				<h2 id="workspace-dialog-title">Create Workspace</h2>
 				<label for="workspace-name">Name</label>
 				<input
 					type="text"
 					id="workspace-name"
+					autofocus
 					name="name"
 					maxlength="100"
 					required
@@ -248,13 +247,14 @@
 			</form>
 		</dialog>
 
-		<dialog id="project-dialog" class="app-dialog">
+		<dialog id="project-dialog" class="app-dialog" aria-labelledby="project-dialog-title">
 			<form id="create-project-form">
 				<h2 id="project-dialog-title">Create Project</h2>
 				<label for="project-title">Title</label>
 				<input
 					type="text"
 					id="project-title"
+					autofocus
 					name="title"
 					maxlength="200"
 					required

@@ -43,6 +43,8 @@
 	--focus: light-dark(#2457ca, #a7c0ff);
 	--danger: light-dark(#9a2231, #ffabb3);
 	--danger-surface: light-dark(#ffe8eb, #42252d);
+	--success: light-dark(#226344, #a5e1bc);
+	--success-surface: light-dark(#e0f4e9, #223c30);
 	--backdrop: rgb(10 15 24 / 62%);
 	--shadow: 0 4px 16px light-dark(rgb(23 34 53 / 10%), rgb(0 0 0 / 32%));
 

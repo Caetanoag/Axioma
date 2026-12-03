@@ -1,0 +1,197 @@
+/* Hidden controls must stay out of both the layout and the focus order. */
+.hidden,
+[hidden]:not([hidden="until-found"]) {
+	display: none !important;
+}
+
+:where(button, .button, .account-button) {
+	font: inherit;
+	padding: var(--space-2) var(--space-3);
+	border: 1px solid var(--control-border);
+	border-radius: var(--radius);
+	background: var(--surface);
+	color: var(--text);
+	cursor: pointer;
+}
+
+:where(button:not(:disabled):hover, .button:hover) {
+	background: var(--surface-hover);
+}
+
+button:disabled {
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+:where(.button, .button:hover) {
+	text-decoration: none;
+}
+
+:where(.button-primary, .dialog-actions > button[type="submit"]) {
+	border-color: var(--primary);
+	background: var(--primary);
+	color: var(--on-primary);
+}
+
+:where(.button-primary:hover, .dialog-actions > button[type="submit"]:hover) {
+	background: var(--primary-hover);
+}
+
+.button-danger,
+.button-danger:hover {
+	border-color: var(--danger);
+	background: var(--danger-surface);
+	color: var(--danger);
+}
+
+:where(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+	min-inline-size: 0;
+	padding: var(--space-2);
+	border: 1px solid var(--control-border);
+	border-radius: var(--radius);
+	background-color: var(--surface);
+	color: var(--text);
+	font: inherit;
+}
+
+:where(input, textarea, select):disabled {
+	background-color: var(--surface-subtle);
+	color: var(--text-muted);
+	cursor: not-allowed;
+}
+
+:where(a) {
+	text-underline-offset: 0.18em;
+}
+
+table {
+	width: 100%;
+	border-collapse: collapse;
+	background-color: var(--surface);
+}
+
+th,
+td {
+	padding: var(--space-3);
+	text-align: left;
+	border-bottom: 1px solid var(--border);
+}
+
+thead {
+	background-color: var(--surface-subtle);
+}
+
+:where(.tag-chip, .session-badge, .tree-main-badge, .dirty-indicator) {
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	padding: 0 var(--space-2);
+	font-size: 0.75rem;
+}
+
+.app-dialog {
+	width: min(28rem, calc(100% - 2rem));
+	max-block-size: calc(100dvh - 2 * var(--space-4));
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	padding: var(--space-6);
+}
+
+.app-dialog::backdrop {
+	background-color: var(--backdrop);
+}
+
+.app-dialog form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+}
+
+.app-dialog h2 {
+	margin: 0 0 var(--space-2);
+}
+
+.app-dialog textarea {
+	min-height: 5rem;
+	resize: vertical;
+}
+
+.dialog-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--space-2);
+	margin-top: var(--space-2);
+}
+
+.dialog-actions {
+	flex-direction: row;
+}
+
+.form-error {
+	color: var(--danger);
+}
+
+.form-help {
+	margin: 0;
+	font-size: 0.8rem;
+}
+
+.feedback,
+.form-error {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.feedback:empty {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.feedback:not(:empty) {
+	padding: var(--space-2) var(--space-3);
+	border-radius: var(--radius);
+	background: var(--surface-subtle);
+	color: var(--text);
+}
+
+.feedback[data-state="loading"] {
+	color: var(--text-muted);
+}
+
+.feedback[data-state="success"]:not(:empty) {
+	background: var(--success-surface);
+	color: var(--success);
+}
+
+.feedback[role="alert"]:not(:empty) {
+	background: var(--danger-surface);
+	color: var(--danger);
+}
+
+.action-menu > summary {
+	display: list-item;
+	width: fit-content;
+}
+
+.action-menu-items {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+	margin-block-start: var(--space-1);
+	padding: var(--space-1);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: var(--surface);
+}
+
+.action-menu-items a {
+	padding: var(--space-2);
+	border-radius: var(--radius);
+	overflow-wrap: anywhere;
+}
+
+.action-menu-items a:hover {
+	background: var(--surface-hover);
+}

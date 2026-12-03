@@ -90,10 +90,13 @@ const confirmDeleteAccount = document.querySelector<HTMLButtonElement>(
 	"#confirm-delete-account",
 );
 
-const showMessage = (message: string): void => {
+const showMessage = (
+	message: string,
+	state: "loading" | "success" | "info" = "info",
+): void => {
 	if (!accountMessage) return;
+	accountMessage.dataset.state = state;
 	accountMessage.textContent = message;
-	accountMessage.classList.toggle("hidden", message === "");
 };
 
 const setDialogError = (message: string): void => {
@@ -365,7 +368,7 @@ refreshInvitationsButton?.addEventListener(
 
 const loadAccount = async (): Promise<void> => {
 	if (retryAccountButton) retryAccountButton.disabled = true;
-	showMessage("Loading account…");
+	showMessage("Loading account…", "loading");
 	const [profile, sessions] = await Promise.allSettled([
 		loadProfile(),
 		loadSessions(),
@@ -402,7 +405,7 @@ const revokeSession = async (
 			return;
 		}
 		button.closest("tr")?.remove();
-		showMessage("Session revoked.");
+		showMessage("Session revoked.", "success");
 		try {
 			await loadSessions();
 		} catch (error) {

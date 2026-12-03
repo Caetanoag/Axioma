@@ -460,6 +460,7 @@ const appendNode = (
 
 		const branch = document.createElement("span");
 		branch.className = "tree-prefix";
+		branch.setAttribute("aria-hidden", "true");
 		branch.textContent = `${prefix}${isLast ? "└── " : "├── "}`;
 		row.appendChild(branch);
 
@@ -489,7 +490,10 @@ const appendNode = (
 			label.type = "button";
 			label.className = "tree-directory";
 			const collapsed = collapsedPaths.has(node.path);
-			label.textContent = `${collapsed ? "▸" : "▾"} ${node.name}/`;
+			const marker = document.createElement("span");
+			marker.setAttribute("aria-hidden", "true");
+			marker.textContent = collapsed ? "▸ " : "▾ ";
+			label.append(marker, `${node.name}/`);
 			label.setAttribute("aria-expanded", String(!collapsed));
 			label.title = node.path;
 			label.addEventListener("click", () => {

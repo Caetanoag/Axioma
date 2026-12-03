@@ -26,7 +26,7 @@
 				<p id="editor-message" class="editor-message hidden" role="status"></p>
 			</div>
 			<div class="editor-actions" role="group" aria-label="Editor actions">
-				<a class="editor-back-link" href="./dashboard.html">Back to dashboard</a>
+				<a class="button" href="./dashboard.html">Back to dashboard</a>
 				<button type="button" id="save-button" class="account-button" disabled>
 					Save
 				</button>
@@ -155,13 +155,14 @@
 			</div>
 		</dialog>
 
-		<dialog id="new-file-dialog" class="app-dialog">
+		<dialog id="new-file-dialog" class="app-dialog" aria-labelledby="new-file-title">
 			<form id="new-file-form">
-				<h2>New file</h2>
+				<h2 id="new-file-title">New file</h2>
 				<label for="new-file-path">Path</label>
 				<input
 					type="text"
 					id="new-file-path"
+					autofocus
 					name="filePath"
 					placeholder="/sections/intro.tex"
 					aria-describedby="new-file-help"
