@@ -401,7 +401,7 @@ Add history for the current file and an explicit **Save version** action. The ex
 
 ### Verification results
 
-Pending implementation. API coverage includes `file-versions.test.ts`.
+All 57 frontend tests and 11 applicable API integration tests passed. The build, Biome, and strict TypeScript entrypoint check passed. Chromium covered explicit snapshots, cooldown saves without new revisions, preview without changing source, canceled and denied restoration with draft retention, successful restoration, delayed reads while updating or switching files, and read-only access.
 
 ## PR 24 — Project forks
 
