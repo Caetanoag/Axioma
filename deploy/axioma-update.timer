@@ -1,0 +1,10 @@
+[Unit]
+Description=Check daily for stable Axioma 1.0 patches
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

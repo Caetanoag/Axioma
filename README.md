@@ -30,7 +30,7 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 
 ### Distribuição da v1.0.0
 
-A imagem pública do Axioma e o Compose independente já permitem instalar a versão candidata. A publicação da v1.0.0 e o temporizador opcional do systemd para correções da série `1.0.x` estão no [roadmap da distribuição](ROADMAP.md#planned-phase--v100-docker-distribution).
+A imagem pública e o Compose independente instalam a versão candidata. O temporizador opcional do systemd acompanhará o canal de correções `1.0` quando a versão oficial for publicada. Veja o [roadmap da distribuição](ROADMAP.md#planned-phase--v100-docker-distribution).
 
 A edição colaborativa em tempo real está fora do roadmap atual.
 
@@ -137,6 +137,42 @@ docker compose down
 
 `docker compose down` para os serviços e mantém os volumes.
 
+### Atualizar manualmente
+
+Após a publicação da v1.0.0, para instalar uma versão exata, defina `AXIOMA_IMAGE=ghcr.io/caetanoag/axioma:1.0.0` no `.env` da pasta de instalação e siga o comando de instalação. Para atualizar uma instalação existente, defina a versão exata desejada no `.env` e execute:
+
+```bash
+docker compose pull app
+docker compose up -d --no-deps --wait app
+```
+
+### Ativar atualizações automáticas no Linux
+
+Quando o canal estável `1.0` estiver publicado, instalações em Linux com systemd, Docker Engine, Docker Compose e `flock` podem ativar a atualização diária. O temporizador baixa correções da série `1.0.x`. Ele substitui somente a aplicação e só registra sucesso depois que o teste de prontidão passa. Se a nova imagem falhar, o serviço tenta restaurar o digest anterior.
+
+Com o Axioma rodando em `/opt/axioma`, obtenha os três arquivos da pasta [deploy](deploy) e execute os comandos abaixo a partir do diretório em que você os salvou. Para usar outra pasta de instalação, ajuste `WorkingDirectory` no arquivo `axioma-update.service`. Se o projeto foi criado com um nome explícito, defina `COMPOSE_PROJECT_NAME` no `.env` dessa pasta. Mantenha os arquivos da instalação sob controle dos administradores do Docker.
+
+```bash
+sudo install -d -m 0755 /etc/axioma
+sudo install -m 0644 axioma-update.sh /etc/axioma/axioma-update.sh
+sudo install -m 0644 axioma-update.service axioma-update.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now axioma-update.timer
+systemctl list-timers axioma-update.timer
+sudo systemctl start axioma-update.service
+sudo journalctl -u axioma-update.service -n 50
+```
+
+Para desativar, execute `sudo systemctl disable --now axioma-update.timer`. Quando o temporizador estiver ativo, use o serviço para buscar correções. O serviço mantém o digest aplicado no contêiner em execução. Se você recriar a pilha inteira com o Compose, ela usará a imagem definida em `AXIOMA_IMAGE` ou a candidata fixada no arquivo.
+
+Se a recuperação automática falhar, desative o temporizador e copie o digest anterior informado no diário para `AXIOMA_IMAGE` no `.env` (no formato `ghcr.io/caetanoag/axioma@sha256:…`). Na pasta da instalação, rode:
+
+```bash
+docker compose up -d --no-deps --pull never --wait app
+```
+
+Se o digest já tiver sido removido do host, execute `docker compose pull app` antes de repetir a recuperação. Preserve os volumes de dados e credenciais.
+
 ### Migrar dados da instalação a partir do código-fonte
 
 Use uma pasta nova, com nome diferente da pasta da instalação de origem. Durante a migração, pare o serviço da aplicação de origem para que o backup inclua todas as alterações feitas até a troca. Na raiz do repositório usado na instalação antiga, execute:
@@ -187,7 +223,7 @@ bash dev/smoke-image.sh axioma:ci
 bash dev/smoke-compose.sh axioma:ci
 ```
 
-O fluxo publica candidatas no pacote `ghcr.io/caetanoag/axioma` com a etiqueta `sha-<commit>`. Uma etiqueta Git como `v1.0.0` promove a imagem validada do mesmo commit para a etiqueta exata `1.0.0`. A promoção para o canal `1.0` faz parte da validação final da distribuição.
+O fluxo publica candidatas no pacote `ghcr.io/caetanoag/axioma` com a etiqueta `sha-<commit>`. Uma etiqueta Git como `v1.0.0` promove a imagem validada do mesmo commit para a etiqueta exata `1.0.0`. O fluxo só avança o canal `1.0` depois de validar a instalação, a atualização e a compatibilidade do banco. Ele gera um artefato baixável chamado `compose.yaml` e fixa nele o digest da versão exata. Use o arquivo anexado à publicação oficial para instalar essa versão.
 
 Na primeira publicação, o GitHub cria o pacote como privado. O proprietário pode torná-lo público nas configurações do pacote e executar novamente a publicação para verificar o download anônimo. [Configurações de visibilidade de pacotes do GitHub](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#configuring-visibility-of-packages-for-your-personal-account)
 
