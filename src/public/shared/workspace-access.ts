@@ -7,5 +7,6 @@ export const workspaceActions = (role: string | undefined) => {
 		deleteWorkspace: owner,
 		updateMember: owner,
 		removeMember: owner || admin,
+		inviteMember: owner || admin,
 	};
 };
