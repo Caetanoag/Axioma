@@ -716,3 +716,13 @@ body[data-page="editor"] {
 		height: auto;
 	}
 }
+
+#workspace-members-dialog {
+	width: min(43rem, calc(100% - 2rem));
+}
+.workspace-members-table {
+	overflow-x: auto;
+}
+.workspace-members-table button {
+	margin: 0.2rem;
+}
