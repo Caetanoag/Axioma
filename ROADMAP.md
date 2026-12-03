@@ -58,14 +58,14 @@ Expose the APIs delivered in 08–16 through the dashboard, account page, and ed
 
 ### Development workflow
 
-- Follow [AGENTS.md](AGENTS.md) and [PRS.md](PRS.md). Implement the approved order with one branch, one dedicated worktree, and one PR per increment. Start from updated `main` after the preceding merge is confirmed. When the owner authorizes stacked PRs, base each new branch on its immediate predecessor and target that branch on GitHub. Retarget to `main` after the previous PR merges and verify the resulting diff. The repository owner performs merges on GitHub.
+- Follow [AGENTS.md](AGENTS.md) and [PRS.md](PRS.md). Implement the approved order with one branch, one dedicated worktree, and one PR per increment. Start from updated `main` after the preceding merge is confirmed. When the owner authorizes stacked PRs, base each new branch on its immediate predecessor and target that branch on GitHub. Link the PRs as a GitHub stack and verify each layer's base, diff, and merge status. The repository owner performs merges on GitHub.
 - Keep implementation in the browser client and its tests and documentation. Use the existing API contracts. Leave `src/server/`, `db/`, and generated schema artifacts outside these PRs.
 - Write the relevant failing frontend tests first. Run `bun test src/public/test`, `bun run build` after source changes, and `bun run check` before each commit. Include the generated `public/js/` outputs in the PR. Follow the commit authorization, identity, and English Conventional Commit rules in AGENTS.md.
 - Run relevant existing API integration tests against a test API and disposable PostgreSQL. Use real `latexmk` when verifying compilation. Verify the browser flows with separate test accounts and disposable projects. Record automated checks and browser verification separately, along with any blockers and the merge status.
 
 | ID | Feature | Branch | Predecessor | Backend coverage | Implementation | Merge |
 | --- | --- | --- | --- | --- | --- | --- |
-| 17 | Workspace members and access controls | `feature-workspace-members-ui` | 16 | 08, 09 | Planned | Pending |
+| 17 | Workspace members and access controls | `feature-workspace-members-ui` | 16 | 08, 09 | Implemented | Pending |
 | 18 | Workspace invitations | `feature-workspace-invitations-ui` | 17 | 10 | Planned | Pending |
 | 19 | Project members and direct sharing | `feature-project-members-ui` | 18 | 11 | Planned | Pending |
 | 20 | Editable user profiles | `feature-user-profiles-ui` | 19 | 12 | Planned | Pending |
