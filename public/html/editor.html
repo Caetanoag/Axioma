@@ -26,6 +26,7 @@
 				</button>
 				<button type="button" id="set-main-button" disabled>Set as main</button>
 				<button type="button" id="delete-file-button" disabled>Delete file</button>
+				<button type="button" id="project-comments-button" disabled>Comments</button>
 				<button
 					type="button"
 					id="compile-button"
@@ -87,6 +88,33 @@
 			></iframe>
 			<pre id="compile-log" class="compile-log hidden" role="alert"></pre>
 		</section>
+
+		<dialog id="project-comments-dialog" class="app-dialog" aria-labelledby="project-comments-title">
+			<div class="account-card-header">
+				<h2 id="project-comments-title">Project comments</h2>
+				<button type="button" id="comment-close" autofocus>Close</button>
+			</div>
+			<p id="project-comments-status" class="form-help" role="status"></p>
+			<p id="project-comments-error" class="form-error" role="alert"></p>
+			<form id="comment-form" class="hidden">
+				<h3 id="comment-composer-title">New comment</h3>
+				<div id="comment-anchor-fields">
+					<label for="comment-anchor">Anchor</label>
+					<select id="comment-anchor">
+						<option value="project">Project</option>
+						<option value="file">Current file</option>
+						<option value="line">Current line</option>
+					</select>
+				</div>
+				<label for="comment-content">Comment</label>
+				<textarea id="comment-content" required></textarea>
+				<div class="dialog-actions">
+					<button type="button" id="comment-cancel" class="hidden">Cancel</button>
+					<button type="submit" id="comment-submit">Post comment</button>
+				</div>
+			</form>
+			<ol id="project-comments-list"></ol>
+		</dialog>
 
 		<dialog id="new-file-dialog" class="app-dialog">
 			<form id="new-file-form">
