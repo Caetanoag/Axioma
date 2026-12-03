@@ -103,8 +103,8 @@ Apply the approved Axioma design to the six existing screens using HTML, CSS, an
 | --- | --- | --- | --- | --- | --- |
 | 29 | Identity and themes | `feature-ui-design-tokens` | [28](https://github.com/Caetanoag/Axioma/pull/32) | Implemented | Merged ([PR #33](https://github.com/Caetanoag/Axioma/pull/33)) |
 | 30 | Shared components and interaction states | `feature-ui-component-states` | 29 | Implemented | Merged ([PR #34](https://github.com/Caetanoag/Axioma/pull/34)) |
-| 31 | Dashboard, projects, and archive | `feature-ui-dashboard-navigation` | 30 | Implemented | Pending |
-| 32 | Management, invitations, and sharing | `feature-ui-sharing-dialogs` | 31 | Planned | Pending |
+| 31 | Dashboard, projects, and archive | `feature-ui-dashboard-navigation` | 30 | Implemented | Merged ([PR #35](https://github.com/Caetanoag/Axioma/pull/35)) |
+| 32 | Management, invitations, and sharing | `feature-ui-sharing-dialogs` | 31 | Implemented | Pending |
 | 33 | Authentication, account, and invitation acceptance | `feature-ui-account-and-auth` | 32 | Planned | Pending |
 | 34 | Editor layout and panes | `feature-ui-editor-layout` | 33 | Planned | Pending |
 | 35 | Writing, keyboard, and compilation | `feature-ui-editor-writing` | 34 | Planned | Pending |
