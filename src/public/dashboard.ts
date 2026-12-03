@@ -1,3 +1,4 @@
+import { showProjectMembers } from "./project-members";
 import { AuthService, requestMessage } from "./shared/auth";
 import { hasValidSession } from "./shared/page-guard";
 import { canManageProject } from "./shared/project-access";
@@ -695,6 +696,16 @@ const loadProjects = async (): Promise<void> => {
 					void openProjectTagsDialog(project, chips);
 				});
 				actionsCell.appendChild(tagsButton);
+				if (ownsProject(project)) {
+					const shareButton = document.createElement("button");
+					shareButton.type = "button";
+					shareButton.textContent = "Share";
+					shareButton.setAttribute("aria-label", `Share ${project.title}`);
+					shareButton.addEventListener("click", () =>
+						showProjectMembers(project),
+					);
+					actionsCell.appendChild(shareButton);
+				}
 			}
 			row.appendChild(actionsCell);
 
