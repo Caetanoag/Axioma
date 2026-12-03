@@ -131,24 +131,29 @@
 			</div>
 			<p id="project-comments-status" class="form-help" role="status"></p>
 			<p id="project-comments-error" class="form-error" role="alert"></p>
-			<form id="comment-form" class="hidden">
-				<h3 id="comment-composer-title">New comment</h3>
-				<div id="comment-anchor-fields">
-					<label for="comment-anchor">Anchor</label>
-					<select id="comment-anchor">
-						<option value="project">Project</option>
-						<option value="file">Current file</option>
-						<option value="line">Current line</option>
-					</select>
-				</div>
-				<label for="comment-content">Comment</label>
-				<textarea id="comment-content" required></textarea>
-				<div class="dialog-actions">
-					<button type="button" id="comment-cancel" class="hidden">Cancel</button>
-					<button type="submit" id="comment-submit">Post comment</button>
-				</div>
-			</form>
-			<ol id="project-comments-list"></ol>
+			<section class="comment-discussion" aria-labelledby="comment-discussion-title">
+				<h3 id="comment-discussion-title">Discussion</h3>
+				<ol id="project-comments-list" aria-labelledby="comment-discussion-title"></ol>
+			</section>
+			<section id="comment-composer-section" class="comment-composer" aria-labelledby="comment-composer-title">
+				<form id="comment-form" class="hidden">
+					<h3 id="comment-composer-title">New comment</h3>
+					<div id="comment-anchor-fields">
+						<label for="comment-anchor">Anchor</label>
+						<select id="comment-anchor">
+							<option value="project">Project</option>
+							<option value="file">Current file</option>
+							<option value="line">Current line</option>
+						</select>
+					</div>
+					<label for="comment-content">Comment</label>
+					<textarea id="comment-content" required></textarea>
+					<div class="dialog-actions">
+						<button type="button" id="comment-cancel" class="hidden">Cancel</button>
+						<button type="submit" id="comment-submit">Post comment</button>
+					</div>
+				</form>
+			</section>
 		</dialog>
 
 		<dialog id="file-history-dialog" class="app-dialog" aria-labelledby="file-history-title">
@@ -158,17 +163,25 @@
 			</div>
 			<p id="file-history-status" class="form-help" role="status"></p>
 			<p id="file-history-error" class="form-error hidden" role="alert"></p>
-			<form id="save-file-version-form" hidden>
+			<form id="save-file-version-form" aria-labelledby="save-file-version-title" hidden>
+				<h3 id="save-file-version-title">Save a version</h3>
 				<label for="file-version-message">Version message (optional)</label>
-				<input type="text" id="file-version-message">
-				<div class="dialog-actions">
+				<div class="file-version-save">
+					<input type="text" id="file-version-message">
 					<button type="submit" id="save-file-version">Save version</button>
 				</div>
 			</form>
 			<div class="file-history-layout">
-				<ol id="file-history-list" aria-label="File versions"></ol>
-				<section aria-labelledby="file-version-preview-title">
+				<section class="file-history-versions" aria-labelledby="file-history-list-title">
+					<div class="file-history-section-heading">
+						<h3 id="file-history-list-title">Versions</h3>
+						<span id="file-history-count" class="form-help"></span>
+					</div>
+					<ol id="file-history-list" aria-labelledby="file-history-list-title"></ol>
+				</section>
+				<section class="file-history-preview" aria-labelledby="file-version-preview-title">
 					<h3 id="file-version-preview-title">Preview</h3>
+					<p id="file-version-preview-summary" class="file-version-preview-summary">Select a version to preview.</p>
 					<p id="file-version-preview-status" class="form-help" role="status"></p>
 					<pre id="file-version-preview" aria-label="Version contents" tabindex="0" hidden></pre>
 					<div class="dialog-actions">

@@ -15,6 +15,13 @@ export type ActiveCommentFile = {
 	lineCount: number;
 };
 
+export const MAX_VISIBLE_COMMENT_DEPTH = 3;
+
+export const commentNestingDepth = (parentDepth: number | null): number =>
+	parentDepth === null
+		? 0
+		: Math.min(parentDepth + 1, MAX_VISIBLE_COMMENT_DEPTH);
+
 export const canDiscussProject = (role: string): boolean =>
 	role === "owner" || role === "editor" || role === "commenter";
 

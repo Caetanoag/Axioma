@@ -4,6 +4,11 @@ export const fileVersionMessage = (value: string): string | undefined => {
 	return value.trim() || undefined;
 };
 
+export const fileVersionPreviewLabel = (
+	time: string,
+	message: string | null,
+): string => `${time} · ${message?.trim() || "No version note"}`;
+
 export const fileVersionResultMessage = (
 	action: "save" | "restore",
 	createdVersion: boolean,

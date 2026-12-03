@@ -1,6 +1,7 @@
 import { AuthService, requestMessage } from "./shared/auth";
 import {
 	fileVersionMessage,
+	fileVersionPreviewLabel,
 	fileVersionResultMessage,
 } from "./shared/file-history";
 
@@ -40,7 +41,9 @@ export const showFileHistory = (context: FileHistoryContext): void => {
 	const status = dialog?.querySelector("#file-history-status");
 	const error = dialog?.querySelector("#file-history-error");
 	const list = dialog?.querySelector<HTMLOListElement>("#file-history-list");
+	const count = dialog?.querySelector("#file-history-count");
 	const preview = dialog?.querySelector<HTMLElement>("#file-version-preview");
+	const previewSummary = dialog?.querySelector("#file-version-preview-summary");
 	const previewStatus = dialog?.querySelector("#file-version-preview-status");
 	const form = dialog?.querySelector<HTMLFormElement>(
 		"#save-file-version-form",
@@ -58,7 +61,9 @@ export const showFileHistory = (context: FileHistoryContext): void => {
 		!status ||
 		!error ||
 		!list ||
+		!count ||
 		!preview ||
+		!previewSummary ||
 		!previewStatus ||
 		!form ||
 		!note ||
@@ -80,6 +85,12 @@ export const showFileHistory = (context: FileHistoryContext): void => {
 		dateStyle: "medium",
 		timeStyle: "medium",
 	});
+	const formatTime = (value: string): string => {
+		const date = new Date(value);
+		return Number.isNaN(date.getTime())
+			? "Unknown time"
+			: dateFormat.format(date);
+	};
 	let listRequest: AbortController | undefined;
 	let previewRequest: AbortController | undefined;
 	let selectedId: string | undefined;
@@ -128,6 +139,10 @@ export const showFileHistory = (context: FileHistoryContext): void => {
 		previewLoaded = false;
 		preview.hidden = true;
 		preview.textContent = "";
+		previewSummary.textContent = fileVersionPreviewLabel(
+			formatTime(version.created_at),
+			version.message,
+		);
 		previewStatus.textContent = "Loading version…";
 		showError("");
 		markSelected();
@@ -175,20 +190,31 @@ export const showFileHistory = (context: FileHistoryContext): void => {
 
 			list.replaceChildren();
 			for (const version of versions) {
-				const date = new Date(version.created_at);
-				const time = Number.isNaN(date.getTime())
-					? "Unknown time"
-					: dateFormat.format(date);
+				const time = formatTime(version.created_at);
+				const details =
+					version.message?.trim() ||
+					`No version note · ${version.version_hash.slice(0, 8)}`;
 				const item = document.createElement("li");
 				const button = document.createElement("button");
 				button.type = "button";
 				button.dataset.versionId = version.id;
-				const details = version.message || version.version_hash.slice(0, 8);
-				button.textContent = `${time} · ${details}`;
+				button.setAttribute("aria-label", `${time}. ${details}`);
+				const timeLabel = document.createElement("span");
+				timeLabel.className = "file-version-time";
+				timeLabel.textContent = time;
+				const detail = document.createElement("span");
+				detail.className = "file-version-detail";
+				detail.textContent = details;
+				button.append(timeLabel, detail);
 				button.addEventListener("click", () => void selectVersion(version));
 				item.append(button);
 				list.append(item);
 			}
+			count.textContent = versions.length
+				? versions.length === 1
+					? "1 version"
+					: `${versions.length} versions`
+				: "";
 			markSelected();
 			status.textContent =
 				afterMutation ?? (versions.length ? "" : "No versions yet.");
@@ -207,7 +233,11 @@ export const showFileHistory = (context: FileHistoryContext): void => {
 		listRequest?.abort();
 		if (previewRequest && !previewLoaded) {
 			previewRequest.abort();
-			previewStatus.textContent = "Select a version to preview.";
+			selectedId = undefined;
+			previewSummary.textContent = "Select a version to preview.";
+			previewStatus.textContent = "";
+			markSelected();
+			refreshControls();
 		}
 		mutating = true;
 		refreshControls();
@@ -302,9 +332,11 @@ export const showFileHistory = (context: FileHistoryContext): void => {
 	);
 
 	list.replaceChildren();
+	count.textContent = "";
 	preview.textContent = "";
 	preview.hidden = true;
-	previewStatus.textContent = "Select a version to preview.";
+	previewSummary.textContent = "Select a version to preview.";
+	previewStatus.textContent = "";
 	form.reset();
 	form.hidden = restore.hidden = !context.canWrite;
 	heading.textContent = `History · ${context.filePath}`;

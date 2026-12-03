@@ -3,6 +3,7 @@ import {
 	type ActiveCommentFile,
 	canDiscussProject,
 	commentActions,
+	commentNestingDepth,
 	describeCommentAnchor,
 	getCommentAnchorInput,
 	indexProjectComments,
@@ -38,6 +39,7 @@ export const showProjectComments = (context: ProjectCommentsContext): void => {
 		"#project-comments-dialog",
 	);
 	const form = dialog?.querySelector<HTMLFormElement>("#comment-form");
+	const composerSection = dialog?.querySelector("#comment-composer-section");
 	const anchor = dialog?.querySelector<HTMLSelectElement>("#comment-anchor");
 	const content =
 		dialog?.querySelector<HTMLTextAreaElement>("#comment-content");
@@ -55,6 +57,7 @@ export const showProjectComments = (context: ProjectCommentsContext): void => {
 		!dialog ||
 		dialog.open ||
 		!form ||
+		!composerSection ||
 		!anchor ||
 		!content ||
 		!submit ||
@@ -91,10 +94,9 @@ export const showProjectComments = (context: ProjectCommentsContext): void => {
 		!hasDraft() || window.confirm("Discard the current comment draft?");
 
 	const refreshControls = (): void => {
-		form.classList.toggle(
-			"hidden",
-			!ready || (!canDiscuss && mode.kind === "new"),
-		);
+		const composerHidden = !ready || (!canDiscuss && mode.kind === "new");
+		composerSection.classList.toggle("hidden", composerHidden);
+		form.classList.toggle("hidden", composerHidden);
 		anchorFields.classList.toggle("hidden", mode.kind !== "new");
 		cancel.classList.toggle("hidden", mode.kind === "new");
 		anchor.disabled = busy;
@@ -135,7 +137,9 @@ export const showProjectComments = (context: ProjectCommentsContext): void => {
 	const render = (): void => {
 		list.replaceChildren();
 		const replies = indexProjectComments(comments);
-		const pending = [{ items: replies.get(null) ?? [], target: list }];
+		const pending = [
+			{ items: replies.get(null) ?? [], target: list, depth: 0 },
+		];
 		while (pending.length > 0) {
 			const group = pending.pop();
 			if (!group) break;
@@ -144,6 +148,7 @@ export const showProjectComments = (context: ProjectCommentsContext): void => {
 				const article = item.appendChild(document.createElement("article"));
 				article.className = "project-comment";
 				article.dataset.commentId = comment.id;
+				article.classList.toggle("resolved", comment.resolved_at !== null);
 				const meta = article.appendChild(document.createElement("p"));
 				meta.className = "form-help";
 				const author =
@@ -157,8 +162,13 @@ export const showProjectComments = (context: ProjectCommentsContext): void => {
 						paths,
 						active,
 					);
-					if (comment.resolved_at !== null)
-						anchorLabel.textContent += " · Resolved";
+					if (comment.resolved_at !== null) {
+						const state = anchorLabel.appendChild(
+							document.createElement("span"),
+						);
+						state.className = "project-comment-state";
+						state.textContent = "Resolved";
+					}
 				}
 				const text = article.appendChild(document.createElement("p"));
 				text.className = "project-comment-content";
@@ -231,8 +241,10 @@ export const showProjectComments = (context: ProjectCommentsContext): void => {
 					);
 				}
 				if (children?.length) {
+					const depth = commentNestingDepth(group.depth);
 					const target = item.appendChild(document.createElement("ol"));
-					pending.push({ items: children, target });
+					target.dataset.depth = String(depth);
+					pending.push({ items: children, target, depth });
 				}
 			}
 		}
