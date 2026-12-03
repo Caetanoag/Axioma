@@ -223,7 +223,7 @@ bash dev/smoke-image.sh axioma:ci
 bash dev/smoke-compose.sh axioma:ci
 ```
 
-O fluxo publica candidatas no pacote `ghcr.io/caetanoag/axioma` com a etiqueta `sha-<commit>`. Uma etiqueta Git como `v1.0.0` promove a imagem validada do mesmo commit para a etiqueta exata `1.0.0`. O fluxo só avança o canal `1.0` depois de validar a instalação, a atualização e a compatibilidade do banco. Ele gera o artefato `axioma-compose-1.0.x` com um `compose.yaml` fixado no digest da versão exata. Use o arquivo anexado à publicação oficial para instalar essa versão.
+O fluxo publica candidatas no pacote `ghcr.io/caetanoag/axioma` com a etiqueta `sha-<commit>`. Uma etiqueta Git como `v1.0.0` promove a imagem validada do mesmo commit para a etiqueta exata `1.0.0`. O fluxo só avança o canal `1.0` depois de validar a instalação, a atualização e a compatibilidade do banco. Ele gera um artefato baixável chamado `compose.yaml` e fixa nele o digest da versão exata. Use o arquivo anexado à publicação oficial para instalar essa versão.
 
 Na primeira publicação, o GitHub cria o pacote como privado. O proprietário pode torná-lo público nas configurações do pacote e executar novamente a publicação para verificar o download anônimo. [Configurações de visibilidade de pacotes do GitHub](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#configuring-visibility-of-packages-for-your-personal-account)
 
