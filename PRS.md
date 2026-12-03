@@ -451,10 +451,10 @@ Package Bun, the compiled browser assets, the existing database schema, and TeX 
 
 ### Acceptance criteria
 
-- [ ] Build from a clean checkout using the locked dependencies. Ensure frontend assets match their source and keep the running image free of local environment files and credentials. Verify the app and LaTeX compiler run as a non-root user.
-- [ ] Build and verify the image on each advertised architecture. Record the supported architecture list based on those checks.
-- [ ] Publish an identifiable candidate and verify that an unauthenticated Docker client can pull it. Define Git-tag-based exact release image tags such as `1.0.0`. Publish or advance the stable `1.0` tag only after the release checks in PR 28 pass. Keep already published exact versions available for recovery.
-- [ ] Run `bun run check`, the browser build, and a container smoke test against disposable PostgreSQL. Verify the frontend loads and compiles a real LaTeX document to PDF.
+- [x] Build from a clean checkout using the locked dependencies. Ensure frontend assets match their source and keep the running image free of local environment files and credentials. Verify the app and LaTeX compiler run as a non-root user.
+- [x] Build and verify the image on each advertised architecture. Record the supported architecture list based on those checks.
+- [x] Publish an identifiable candidate and verify that an unauthenticated Docker client can pull it. Define Git-tag-based exact release image tags such as `1.0.0`. Publish or advance the stable `1.0` tag only after the release checks in PR 28 pass. Keep already published exact versions available for recovery.
+- [x] Run `bun run check`, the browser build, and a container smoke test against disposable PostgreSQL. Verify the frontend loads and compiles a real LaTeX document to PDF.
 
 ### Outside scope
 
@@ -462,7 +462,7 @@ Standalone Compose installation, scheduled updates, and publishing the final Git
 
 ### Verification results
 
-The local Linux amd64 image built from the locked dependencies. The container smoke test passed for the browser assets and real PDF compilation using disposable PostgreSQL. It verified that the application runs as a non-root user and the packaged schema initializes the test database. The browser build, Biome check, and Compose configuration check passed. Biome reported existing warnings. Candidate publication and anonymous pull verification remain pending.
+The local Linux amd64 image built from the locked dependencies. The container smoke test passed for the browser assets and real PDF compilation using disposable PostgreSQL. It verified that the application runs as a non-root user and the packaged schema initializes the test database. The browser build, Biome check, and Compose configuration check passed. Biome reported existing warnings. The publication pipeline verified an anonymous pull, recorded the manifest digest, and ran the image smoke test on Linux amd64. The first verified Axioma candidate was `ghcr.io/caetanoag/axioma@sha256:d0d0957a6589ea65b2652d2550883113ae143756e3f9dd37ae0b9845331e6951`. [GitHub Actions run](https://github.com/Caetanoag/LaTeX-Editor/actions/runs/47146992281)
 
 ## PR 27 — Standalone Compose installation
 
@@ -474,10 +474,10 @@ Provide a documented `compose.yaml` that can be copied into an empty directory a
 
 ### Acceptance criteria
 
-- [ ] Install on a supported clean Docker host by copying the Compose file and running the startup command. Verify pulls without registry login, local builds, a source checkout, a `.env` file, or a separately downloaded schema. Document the Docker and Compose versions tested and how to change the application port and bind address.
-- [ ] Bootstrap an empty PostgreSQL database from the packaged `db/schema.sql` with a provisioner that can be retried safely. Wait for successful initialization before the app serves requests. Verify an existing initialized volume is reused without reapplying the schema. Keep the database on the internal network, generate installation-specific database credentials on first run, and retain them across restarts.
-- [ ] Verify app health with PostgreSQL ready, registration, project and file creation, and real PDF compilation. Recreate the containers using the same named volumes and verify the account and project remain usable. Include the literal Compose example and the supported configuration overrides in the installation documentation.
-- [ ] Document backup and restore for installations using the existing source Compose. Exercise the documented migration path with a disposable populated installation and verify data is available in the new stack. Keep this migration separate from clean installation.
+- [x] Install on a supported clean Docker host by copying the Compose file and running the startup command. Verify pulls without registry login, local builds, a source checkout, a `.env` file, or a separately downloaded schema. Document the Docker and Compose versions tested and how to change the application port and bind address.
+- [x] Bootstrap an empty PostgreSQL database from the packaged `db/schema.sql` with a provisioner that can be retried safely. Wait for successful initialization before the app serves requests. Verify an existing initialized volume is reused without reapplying the schema. Keep the database on the internal network, generate installation-specific database credentials on first run, and retain them across restarts.
+- [x] Verify app health with PostgreSQL ready, registration, project and file creation, and real PDF compilation. Recreate the containers using the same named volumes and verify the account and project remain usable. Include the literal Compose example and the supported configuration overrides in the installation documentation.
+- [x] Document backup and restore for installations using the existing source Compose. Exercise the documented migration path with a disposable populated installation and verify data is available in the new stack. Keep this migration separate from clean installation.
 
 ### Outside scope
 
@@ -485,7 +485,9 @@ Automatic updates, PostgreSQL major upgrades, and changes to the schema.
 
 ### Verification results
 
-Pending implementation.
+The image build, base smoke test, and standalone smoke test passed on Linux amd64 with Docker Engine 29.10.0 and Docker Compose 5.8.0. They verified browser assets, signup, project and file creation, real PDF compilation, and login and data after recreating the containers. Passwords persisted across recreation and differed across installations. An incomplete test database kept the app stopped. A subsequent run initialized the same database after the test fixture was removed. The migration test restored a custom-format backup made by the source Compose into the empty standalone database, then verified existing credentials, project files, and PDF compilation. Biome passed with existing server warnings.
+
+The example pins `ghcr.io/caetanoag/axioma@sha256:6ddd60d60e3ef1b54f70c898bd559f63a01d46bb3efa982b419383ed04e62477`. GitHub Actions pulled this candidate anonymously and passed the image smoke test. The literal `docker compose up -d` command started the pinned image on `127.0.0.1:3000` from a directory containing only `compose.yaml`, using an unauthenticated Docker config. [Publication run](https://github.com/Caetanoag/LaTeX-Editor/actions/runs/47149456530)
 
 ## PR 28 — Optional automatic patch updates and release validation
 
