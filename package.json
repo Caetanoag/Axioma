@@ -1,5 +1,5 @@
 {
-	"name": "LaTeX-Editor",
+	"name": "axioma",
 	"version": "0.1.0",
 	"description": "A self-hosted, open-source LaTeX editor built with TypeScript.",
 	"main": "src/server/server.ts",
