@@ -1,5 +1,9 @@
 import { AuthRequestError, AuthService, requestMessage } from "./shared/auth";
 import {
+	confirmManagementAction,
+	showManagementDialog,
+} from "./shared/management-dialog";
+import {
 	isProjectAccountId,
 	projectGrantExpired,
 	projectMemberExpiration,
@@ -136,9 +140,15 @@ export const showProjectMembers = (project: {
 				error.textContent = "";
 				role.focus();
 			});
-			addAction("Revoke", () => {
-				if (window.confirm(`Revoke access for ${member.username}?`))
-					void mutate(member.user_id, "DELETE");
+			addAction("Revoke", async () => {
+				if (busy || !canManage) return;
+				const accepted = await confirmManagementAction(
+					"Revoke direct project access?",
+					`Remove the direct access grant for ${member.username} on “${project.title}”?`,
+					"Revoke access",
+				);
+				if (accepted && dialog.open && !signal.aborted)
+					await mutate(member.user_id, "DELETE");
 			});
 		}
 	};
@@ -307,6 +317,6 @@ export const showProjectMembers = (project: {
 	controls.disabled = true;
 	close.disabled = false;
 	setEdit();
-	dialog.showModal();
+	showManagementDialog(dialog);
 	void load();
 };

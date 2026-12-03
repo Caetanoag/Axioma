@@ -1,4 +1,5 @@
 import { AuthService, requestMessage } from "./shared/auth";
+import { showManagementDialog } from "./shared/management-dialog";
 import { workspaceActions } from "./shared/workspace-access";
 
 type Workspace = {
@@ -162,6 +163,6 @@ export const showProjectFork = (project: {
 	status.textContent = "Loading workspaces…";
 	error.textContent = "";
 	refreshSubmit();
-	dialog.showModal();
+	showManagementDialog(dialog);
 	void loadDestinations();
 };

@@ -1,5 +1,9 @@
 import { AuthService, requestMessage } from "./shared/auth";
 import { createInvitationLink } from "./shared/invitation-link";
+import {
+	confirmManagementAction,
+	showManagementDialog,
+} from "./shared/management-dialog";
 import { invitationState } from "./shared/workspace-invitation-state";
 
 type Invitation = {
@@ -96,21 +100,28 @@ export const showWorkspaceInvitations = (workspace: {
 					actions.append(button);
 				};
 				if (state !== "Accepted") {
-					addAction("Renew", () => {
-						if (
-							window.confirm(
-								`Renew the invitation for ${invitation.email} and issue a new link?`,
-							)
-						)
-							void saveInvitation(invitation.email, invitation.role);
+					addAction("Renew", async () => {
+						if (busy) return;
+						const accepted = await confirmManagementAction(
+							"Renew workspace invitation?",
+							`Issue a new link for ${invitation.email}? The previous link will stop working.`,
+							"Renew invitation",
+							false,
+						);
+						if (accepted && dialog.open && !signal.aborted)
+							await saveInvitation(invitation.email, invitation.role);
 					});
 				}
 				if (state === "Pending") {
-					addAction("Revoke", () => {
-						if (
-							window.confirm(`Revoke the invitation for ${invitation.email}?`)
-						)
-							void mutate(`/${invitation.id}`, { method: "DELETE" });
+					addAction("Revoke", async () => {
+						if (busy) return;
+						const accepted = await confirmManagementAction(
+							"Revoke workspace invitation?",
+							`The invitation link for ${invitation.email} will stop working.`,
+							"Revoke invitation",
+						);
+						if (accepted && dialog.open && !signal.aborted)
+							await mutate(`/${invitation.id}`, { method: "DELETE" });
 					});
 				}
 			}
@@ -216,6 +227,6 @@ export const showWorkspaceInvitations = (workspace: {
 	clearLink();
 	error.textContent = "";
 	title.textContent = `Invitations · ${workspace.name}`;
-	dialog.showModal();
+	showManagementDialog(dialog);
 	void load();
 };

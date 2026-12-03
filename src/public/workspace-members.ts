@@ -1,4 +1,8 @@
 import { AuthRequestError, AuthService, requestMessage } from "./shared/auth";
+import {
+	confirmManagementAction,
+	showManagementDialog,
+} from "./shared/management-dialog";
 import { workspaceActions } from "./shared/workspace-access";
 
 type Workspace = { id: string; name: string };
@@ -76,22 +80,25 @@ export const showWorkspaceMembers = (
 						addAction("Make admin", () => mutate(member, "admin"));
 					}
 					addAction("Transfer ownership", async () => {
-						if (
-							window.confirm(
-								`Transfer ownership to ${member.username}? Your workspace role will become admin.`,
-							)
-						) {
+						if (busy) return;
+						const accepted = await confirmManagementAction(
+							"Transfer workspace ownership?",
+							`Make ${member.username} the owner of “${workspace.name}”? Your workspace role will become admin.`,
+							"Transfer ownership",
+						);
+						if (accepted && dialog.open && !read.signal.aborted)
 							await mutate(member, "owner");
-						}
 					});
 				}
 				if (actions.removeMember) {
 					addAction("Remove", async () => {
-						if (
-							window.confirm(
-								`Remove ${member.username} from ${workspace.name}?`,
-							)
-						)
+						if (busy) return;
+						const accepted = await confirmManagementAction(
+							"Remove workspace member?",
+							`${member.username} will lose their workspace membership in “${workspace.name}”.`,
+							"Remove member",
+						);
+						if (accepted && dialog.open && !read.signal.aborted)
 							await mutate(member);
 					});
 				}
@@ -160,6 +167,6 @@ export const showWorkspaceMembers = (
 	);
 	title.textContent = `Members · ${workspace.name}`;
 	error.textContent = "";
-	dialog.showModal();
+	showManagementDialog(dialog);
 	void load();
 };
