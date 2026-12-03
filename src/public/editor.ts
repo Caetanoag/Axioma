@@ -1,4 +1,6 @@
+import { showProjectComments } from "./project-comments";
 import { AuthRequestError, AuthService } from "./shared/auth";
+import { commentAnchor } from "./shared/comment-anchor";
 import {
 	applyCompletion,
 	type CompletionContext,
@@ -15,6 +17,7 @@ import { getProjectFileAccess } from "./shared/project-access";
 type Project = {
 	id: string;
 	title: string;
+	owner_id: string;
 	effectiveRole: string;
 };
 
@@ -42,6 +45,9 @@ const authService = new AuthService();
 
 const projectTitle = document.querySelector<HTMLElement>(
 	"#editor-project-title",
+);
+const projectCommentsButton = document.querySelector<HTMLButtonElement>(
+	"#project-comments-button",
 );
 const editorMessage = document.querySelector<HTMLElement>("#editor-message");
 const fileTree = document.querySelector<HTMLElement>("#editor-file-tree");
@@ -159,6 +165,9 @@ const refreshActions = (): void => {
 		deleteFileButton.disabled =
 			!fileAccess.canDelete || !opened || !canChangeFiles;
 	if (newFileButton) newFileButton.disabled = !canChangeFiles;
+	if (projectCommentsButton)
+		projectCommentsButton.disabled =
+			!project || Boolean(openingFile) || changingFiles;
 	if (compileButton) {
 		compileButton.disabled =
 			!opened ||
@@ -779,6 +788,23 @@ deleteFileButton?.addEventListener("click", async () => {
 		changingFiles = false;
 		refreshActions();
 	}
+});
+
+projectCommentsButton?.addEventListener("click", () => {
+	if (!project || projectCommentsButton.disabled) return;
+	showProjectComments({
+		projectId: project.id,
+		role: project.effectiveRole,
+		ownerId: String(project.owner_id),
+		files,
+		activeFile:
+			activeFile && codeEditor
+				? {
+						id: activeFile.id,
+						...commentAnchor(codeEditor.value, codeEditor.selectionStart),
+					}
+				: undefined,
+	});
 });
 
 compileButton?.addEventListener("click", () => {
