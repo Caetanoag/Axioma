@@ -66,7 +66,7 @@ Expose the APIs delivered in 08–16 through the dashboard, account page, and ed
 | ID | Feature | Branch | Predecessor | Backend coverage | Implementation | Merge |
 | --- | --- | --- | --- | --- | --- | --- |
 | 17 | Workspace members and access controls | `feature-workspace-members-ui` | 16 | 08, 09 | Implemented | Pending |
-| 18 | Workspace invitations | `feature-workspace-invitations-ui` | 17 | 10 | Planned | Pending |
+| 18 | Workspace invitations | `feature-workspace-invitations-ui` | 17 | 10 | Implemented | Pending |
 | 19 | Project members and direct sharing | `feature-project-members-ui` | 18 | 11 | Planned | Pending |
 | 20 | Editable user profiles | `feature-user-profiles-ui` | 19 | 12 | Planned | Pending |
 | 21 | Shared workspace tags | `feature-workspace-tags-ui` | 20 | 13 | Planned | Pending |
