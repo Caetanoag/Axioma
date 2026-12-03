@@ -1,4 +1,4 @@
-# LaTeX Editor roadmap
+# Axioma roadmap
 
 ## Completed phase — Frontend parity
 
