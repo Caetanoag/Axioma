@@ -34,6 +34,26 @@ A imagem pública e o Compose independente instalam a versão candidata. O tempo
 
 A edição colaborativa em tempo real está fora do roadmap atual.
 
+## Capturas de tela
+
+As imagens usam dados fictícios, criados em uma instalação descartável, e não contêm credenciais nem informações pessoais.
+
+### Entrar e criar conta
+
+<img src="assets/login-screen.png" alt="Tela de login" width="49%"> <img src="assets/register-screen.png" alt="Tela de cadastro" width="49%">
+
+### Painel
+
+<img src="assets/dashboard.png" alt="Painel com projetos, etiquetas e proprietários" width="49%"> <img src="assets/dashboard-empty.png" alt="Painel sem projetos, com a opção de criar um espaço de trabalho" width="49%">
+
+<img src="assets/dashboard-dark.png" alt="Painel no tema escuro" width="49%"> <img src="assets/dashboard-narrow.png" alt="Navegação do painel em tela estreita" width="24%">
+
+### Editor e conta
+
+<img src="assets/editor.png" alt="Editor com código LaTeX e PDF compilado" width="49%"> <img src="assets/editor-dark.png" alt="Editor no tema escuro" width="49%">
+
+<img src="assets/profile.png" alt="Página da conta com perfil e sessões" width="49%">
+
 ## Tecnologias
 
 | Camada     | Tecnologia                                                                |
@@ -251,8 +271,6 @@ Sempre que alterar algo em `src/public/`, rode `bun run build` novamente. O resu
 Quando a sessão expira ou é revogada, o aplicativo abre a página de login. Após entrar, o navegador retorna à página protegida indicada em `next`, desde que ela seja uma página local válida. A API exige um token Bearer nas rotas protegidas.
 
 Na [página da conta](public/html/account.html), use **Retry loading account** se o perfil ou a lista de sessões não carregar. Se você informar a senha errada ao excluir a conta, a sessão atual permanece ativa.
-
-<img src="assets/editor.png" alt="Visão do editor de LaTeX">
 
 ## API (resumo)
 

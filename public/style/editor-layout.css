@@ -168,6 +168,12 @@ body[data-page="editor"] {
 	flex-wrap: wrap;
 }
 
+#pdf-download {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 1.5rem;
+}
+
 #pdf-download,
 .dirty-indicator {
 	flex-shrink: 0;

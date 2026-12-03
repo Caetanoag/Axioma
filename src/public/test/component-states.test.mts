@@ -53,3 +53,31 @@ test("authentication forms declare autofill purposes and focusable validation fe
 		expect(page).toContain('id="auth-switch"');
 	}
 });
+
+test("compact controls keep a WCAG 2.2 minimum target size", () => {
+	const css = [
+		"components.css",
+		"dashboard.css",
+		"account.css",
+		"editor-layout.css",
+	]
+		.map((file) => publicFile(`style/${file}`))
+		.join("\n");
+	const ruleBodies = (selector: string): string[] => {
+		const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		return [
+			...css.matchAll(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, "g")),
+		].map((match) => match[1]);
+	};
+	for (const selector of [
+		".project-owner-button",
+		"#pdf-download",
+		".account-back-link",
+	]) {
+		expect(
+			ruleBodies(selector).some((body) =>
+				body.includes("min-block-size: 1.5rem"),
+			),
+		).toBe(true);
+	}
+});

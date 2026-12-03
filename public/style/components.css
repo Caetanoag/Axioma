@@ -121,6 +121,9 @@
 	text-decoration: underline;
 }
 .project-owner-button {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 1.5rem;
 	border: 0;
 	padding: 0;
 	background: transparent;
