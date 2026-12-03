@@ -13,6 +13,9 @@
 	font-size: 1.75rem;
 }
 .account-back-link {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 1.5rem;
 	color: var(--accent);
 	text-decoration: none;
 	font-weight: 600;
