@@ -73,6 +73,8 @@ Expose the APIs delivered in 08–16 through the dashboard, account page, and ed
 | 22 | Project comment threads | `feature-project-comments-ui` | 21 | 14 | Implemented | Pending |
 | 23 | File history and restoration | `feature-file-versions-ui` | 22 | 15 | Implemented | Pending |
 | 24 | Project forks | `feature-project-fork-ui` | 23 | 16 | Implemented | Pending |
-| 25 | Permanent project deletion | `feature-project-permanent-deletion-ui` | 24 | 16 | Planned | Pending |
+| 25 | Permanent project deletion | `feature-project-permanent-deletion-ui` | 24 | 16 | Implemented | Pending |
 
 Mark implementation complete when the acceptance criteria, applicable checks, and documentation are complete. Record a merge after confirming it on GitHub.
+
+All nine frontend increments are implemented. The final stack passed 65 frontend tests, the full 107-test server suite against disposable PostgreSQL with real PDF compilation, the browser build, and the strict TypeScript entrypoint check. Biome passed with existing server warnings. Browser verification for each increment is recorded in [PRS.md](PRS.md).
