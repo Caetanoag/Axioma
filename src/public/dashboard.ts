@@ -44,6 +44,8 @@ type ProjectDetail = Project & { effectiveRole: string };
 
 type OwnerProfile = {
 	username: string;
+	display_name: string;
+	bio: string | null;
 	created_at: string;
 	last_login_at: string | null;
 };
@@ -394,17 +396,32 @@ const showOwnerProfile = (owner: OwnerProfile): void => {
 	const username = document.querySelector<HTMLElement>(
 		"#owner-profile-username",
 	);
+	const displayName = document.querySelector<HTMLElement>(
+		"#owner-profile-display-name",
+	);
+	const bio = document.querySelector<HTMLElement>("#owner-profile-bio");
 	const created = document.querySelector<HTMLElement>("#owner-profile-created");
 	const lastLogin = document.querySelector<HTMLElement>(
 		"#owner-profile-last-login",
 	);
-	if (!dialog || dialog.open || !username || !created || !lastLogin) return;
+	if (
+		!dialog ||
+		dialog.open ||
+		!username ||
+		!displayName ||
+		!bio ||
+		!created ||
+		!lastLogin
+	)
+		return;
 
 	const format = new Intl.DateTimeFormat(undefined, {
 		dateStyle: "medium",
 		timeStyle: "short",
 	});
 	username.textContent = owner.username;
+	displayName.textContent = owner.display_name || owner.username;
+	bio.textContent = owner.bio?.trim() ? owner.bio : "No biography provided.";
 	created.textContent = format.format(new Date(owner.created_at));
 	lastLogin.textContent = owner.last_login_at
 		? format.format(new Date(owner.last_login_at))
