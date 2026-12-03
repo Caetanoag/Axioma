@@ -66,7 +66,7 @@
 				>
 					<span class="workspace-tags-label">Shared tags</span>
 					<div id="workspace-selection-chips" class="tag-chips"></div>
-					<span id="workspace-selection-tags-status" class="form-help" role="status"></span>
+					<span id="workspace-selection-tags-status" class="form-help feedback" role="status"></span>
 				</div>
 				<div class="selection-actions">
 					<button type="button" id="workspace-invitations-button" class="hidden">Invitations</button>
@@ -89,7 +89,7 @@
 			<ul id="project-rows" class="project-rows" role="list" aria-label="Projects"></ul>
 		</main>
 
-		<dialog id="workspace-dialog" class="app-dialog" aria-labelledby="workspace-dialog-title">
+		<dialog id="workspace-dialog" class="app-dialog management-dialog" aria-labelledby="workspace-dialog-title">
 			<form id="create-workspace-form">
 				<h2 id="workspace-dialog-title">Create Workspace</h2>
 				<label for="workspace-name">Name</label>
@@ -109,7 +109,7 @@
 				></textarea>
 				<p
 					id="workspace-dialog-error"
-					class="form-error hidden"
+					class="form-error feedback"
 					role="alert"
 				></p>
 				<div class="dialog-actions">
@@ -119,10 +119,10 @@
 			</form>
 		</dialog>
 
-		<dialog id="workspace-tags-dialog" class="app-dialog" aria-labelledby="workspace-tags-title">
+		<dialog id="workspace-tags-dialog" class="app-dialog management-dialog" aria-labelledby="workspace-tags-title">
 			<form id="workspace-tags-form">
 				<h2 id="workspace-tags-title">Shared workspace tags</h2>
-				<p id="workspace-tags-status" class="form-help" role="status"></p>
+				<p id="workspace-tags-status" class="form-help feedback" role="status"></p>
 				<div id="workspace-tags-list" class="tag-chips" aria-label="Shared tag draft" role="group"></div>
 				<div id="workspace-tag-entry" hidden>
 					<label for="workspace-tag-input">New tag</label>
@@ -137,7 +137,7 @@
 					<div id="workspace-local-tag-options"></div>
 					<button type="button" id="add-local-workspace-tags" disabled>Add selected to draft</button>
 				</fieldset>
-				<p id="workspace-tags-error" class="form-error hidden" role="alert"></p>
+				<p id="workspace-tags-error" class="form-error feedback" role="alert"></p>
 				<div class="dialog-actions">
 					<button type="button" id="close-workspace-tags" autofocus>Close</button>
 					<button type="submit" id="save-workspace-tags" hidden disabled>Save shared tags</button>
@@ -145,9 +145,9 @@
 			</form>
 		</dialog>
 
-		<dialog id="workspace-invitations-dialog" class="app-dialog" aria-labelledby="workspace-invitations-title">
+		<dialog id="workspace-invitations-dialog" class="app-dialog management-dialog management-dialog-wide" aria-labelledby="workspace-invitations-title">
 			<h2 id="workspace-invitations-title">Workspace invitations</h2>
-			<p id="workspace-invitations-status" class="form-help" role="status"></p>
+			<p id="workspace-invitations-status" class="form-help feedback" role="status"></p>
 			<fieldset class="invitation-controls">
 				<form id="workspace-invite-form">
 					<label for="workspace-invite-email">Invite an admin by email</label>
@@ -159,7 +159,7 @@
 					<input id="workspace-invitation-url" type="text" readonly>
 					<button type="button">Copy link</button>
 				</div>
-				<div class="workspace-members-table">
+				<div class="workspace-members-table" tabindex="0" role="region" aria-label="Invitations list">
 					<table class="account-sessions-table">
 						<thead>
 							<tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Expires</th><th scope="col">Actions</th></tr>
@@ -168,17 +168,17 @@
 					</table>
 				</div>
 			</fieldset>
-			<p id="workspace-invitations-error" class="form-error form-help" role="alert"></p>
+			<p id="workspace-invitations-error" class="form-error feedback" role="alert"></p>
 			<form method="dialog" class="dialog-actions">
 				<button type="submit" value="close" autofocus>Close</button>
 			</form>
 		</dialog>
 
-		<dialog id="workspace-members-dialog" class="app-dialog" aria-labelledby="workspace-members-title">
+		<dialog id="workspace-members-dialog" class="app-dialog management-dialog management-dialog-wide" aria-labelledby="workspace-members-title">
 			<form method="dialog">
 				<h2 id="workspace-members-title">Workspace members</h2>
-				<p id="workspace-members-status" class="form-help" role="status"></p>
-				<div class="workspace-members-table">
+				<p id="workspace-members-status" class="form-help feedback" role="status"></p>
+				<div class="workspace-members-table" tabindex="0" role="region" aria-label="Workspace member list">
 					<table class="account-sessions-table">
 						<thead>
 							<tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Joined</th><th scope="col">Actions</th></tr>
@@ -186,21 +186,21 @@
 						<tbody></tbody>
 					</table>
 				</div>
-				<p id="workspace-members-error" class="form-error form-help" role="alert"></p>
+				<p id="workspace-members-error" class="form-error feedback" role="alert"></p>
 				<div class="dialog-actions">
 					<button type="submit" value="close" autofocus>Close</button>
 				</div>
 			</form>
 		</dialog>
 
-		<dialog id="fork-project-dialog" class="app-dialog" aria-labelledby="fork-project-title">
+		<dialog id="fork-project-dialog" class="app-dialog management-dialog" aria-labelledby="fork-project-title">
 			<form id="fork-project-form">
 				<h2 id="fork-project-title">Fork project</h2>
 				<p id="fork-project-help" class="form-help">The fork is private and belongs to you. It includes the current files, the main file, and the project tags.</p>
 				<label for="fork-workspace">Destination workspace</label>
 				<select id="fork-workspace" aria-describedby="fork-project-help fork-project-status" required disabled></select>
-				<p id="fork-project-status" class="form-help" role="status"></p>
-				<p id="fork-project-error" class="form-error" role="alert"></p>
+				<p id="fork-project-status" class="form-help feedback" role="status"></p>
+				<p id="fork-project-error" class="form-error feedback" role="alert"></p>
 				<div class="dialog-actions">
 					<button type="button" id="fork-project-cancel" autofocus>Cancel</button>
 					<button type="submit" id="fork-project-submit" disabled>Fork project</button>
@@ -208,7 +208,7 @@
 			</form>
 		</dialog>
 
-		<dialog id="project-dialog" class="app-dialog" aria-labelledby="project-dialog-title">
+		<dialog id="project-dialog" class="app-dialog management-dialog" aria-labelledby="project-dialog-title">
 			<form id="create-project-form">
 				<h2 id="project-dialog-title">Create Project</h2>
 				<label for="project-title">Title</label>
@@ -234,7 +234,7 @@
 				</select>
 				<p
 					id="project-dialog-error"
-					class="form-error hidden"
+					class="form-error feedback"
 					role="alert"
 				></p>
 				<div class="dialog-actions">
@@ -243,10 +243,10 @@
 				</div>
 			</form>
 		</dialog>
-		<dialog id="project-tags-dialog" class="app-dialog" aria-labelledby="project-tags-title">
+		<dialog id="project-tags-dialog" class="app-dialog management-dialog" aria-labelledby="project-tags-title">
 			<form id="project-tags-form">
 				<h2 id="project-tags-title">Project Tags</h2>
-				<p id="project-tags-status" class="form-help" role="status"></p>
+				<p id="project-tags-status" class="form-help feedback" role="status"></p>
 				<div id="project-tags-list" class="tag-chips" aria-label="Project tags" role="group"></div>
 				<div id="project-tag-entry" class="hidden">
 					<label for="project-tag-input">New tag</label>
@@ -254,16 +254,16 @@
 					<button type="button" id="add-project-tag">Add</button>
 					<p id="project-tags-help" class="form-help">Up to 20 tags, 1–50 characters each.</p>
 				</div>
-				<p id="project-tags-error" class="form-error hidden" role="alert"></p>
+				<p id="project-tags-error" class="form-error feedback" role="alert"></p>
 				<div class="dialog-actions">
 					<button type="button" id="close-project-tags" autofocus>Close</button>
 					<button type="submit" id="save-project-tags" class="hidden">Save</button>
 				</div>
 			</form>
 		</dialog>
-		<dialog id="project-members-dialog" class="app-dialog" aria-labelledby="project-members-title">
+		<dialog id="project-members-dialog" class="app-dialog management-dialog management-dialog-wide" aria-labelledby="project-members-title">
 			<h2 id="project-members-title">Project sharing</h2>
-			<p id="project-members-status" class="form-help" role="status"></p>
+			<p id="project-members-status" class="form-help feedback" role="status"></p>
 			<fieldset class="invitation-controls">
 				<form id="project-members-form" novalidate>
 					<label for="project-member-user-id">Account ID</label>
@@ -297,7 +297,7 @@
 						<button type="submit" id="project-member-submit">Grant access</button>
 					</div>
 				</form>
-				<div class="workspace-members-table">
+				<div class="workspace-members-table" tabindex="0" role="region" aria-label="Project access list">
 					<table class="account-sessions-table">
 						<thead>
 							<tr>
@@ -311,12 +311,12 @@
 					</table>
 				</div>
 			</fieldset>
-			<p id="project-members-error" class="form-error form-help" role="alert"></p>
+			<p id="project-members-error" class="form-error feedback" role="alert"></p>
 			<form method="dialog" class="dialog-actions">
 				<button type="submit" value="close" autofocus>Close</button>
 			</form>
 		</dialog>
-		<dialog id="owner-profile-dialog" class="app-dialog" aria-labelledby="owner-profile-title">
+		<dialog id="owner-profile-dialog" class="app-dialog management-dialog" aria-labelledby="owner-profile-title">
 			<form method="dialog">
 				<h2 id="owner-profile-title">Owner profile</h2>
 				<dl class="account-details">
@@ -343,6 +343,18 @@
 				</dl>
 				<div class="dialog-actions">
 					<button type="submit" autofocus>Close</button>
+				</div>
+			</form>
+		</dialog>
+		<dialog id="management-confirmation" class="app-dialog management-dialog"
+			aria-labelledby="management-confirmation-title"
+			aria-describedby="management-confirmation-message">
+			<form method="dialog">
+				<h2 id="management-confirmation-title">Confirm action</h2>
+				<p id="management-confirmation-message"></p>
+				<div class="dialog-actions">
+					<button value="cancel" autofocus>Cancel</button>
+					<button value="confirm">Confirm</button>
 				</div>
 			</form>
 		</dialog>

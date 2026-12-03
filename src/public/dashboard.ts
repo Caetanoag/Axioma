@@ -5,6 +5,10 @@ import {
 	emptyProjectListMessage,
 	projectRowActions,
 } from "./shared/dashboard-view";
+import {
+	confirmManagementAction,
+	showManagementDialog,
+} from "./shared/management-dialog";
 import { hasValidSession } from "./shared/page-guard";
 import { canForkProject, canManageProject } from "./shared/project-access";
 import { workspaceActions } from "./shared/workspace-access";
@@ -161,6 +165,7 @@ let hasWorkspaces: boolean | undefined;
 let projectListRequest = 0;
 let currentUserId: string | undefined;
 let archivingProjects = false;
+let deletingWorkspace = false;
 let editingProjectId: string | null = null;
 let editingWorkspaceId: string | null = null;
 let showArchived = false;
@@ -240,7 +245,6 @@ const clearMessage = (): void => {
 const setDialogError = (element: HTMLElement | null, message: string): void => {
 	if (!element) return;
 	element.textContent = message;
-	element.classList.toggle("hidden", message === "");
 };
 
 const ownsProject = (project: Project): boolean =>
@@ -285,7 +289,8 @@ const updateSelectionCard = (): void => {
 	if (editWorkspaceButton)
 		editWorkspaceButton.disabled = !showWorkspace || !actions.edit;
 	if (deleteWorkspaceButton)
-		deleteWorkspaceButton.disabled = !showWorkspace || !actions.deleteWorkspace;
+		deleteWorkspaceButton.disabled =
+			deletingWorkspace || !showWorkspace || !actions.deleteWorkspace;
 };
 
 const clearSelection = (): void => {
@@ -389,7 +394,7 @@ const showOwnerProfile = (owner: OwnerProfile): void => {
 	lastLogin.textContent = owner.last_login_at
 		? format.format(new Date(owner.last_login_at))
 		: "Never";
-	dialog.showModal();
+	showManagementDialog(dialog);
 };
 
 const renderOwnerCell = (cell: HTMLElement, owner?: OwnerProfile): void => {
@@ -499,7 +504,9 @@ const openProjectTagsDialog = async (
 	save.classList.add("hidden");
 	setDialogError(error, "");
 	close.onclick = () => dialog.close();
-	dialog.onclose = () => request.abort();
+	dialog.onclose = () => {
+		if (!dialog.open) request.abort();
+	};
 	dialog.oncancel = (event) => {
 		if (saving) event.preventDefault();
 	};
@@ -542,7 +549,7 @@ const openProjectTagsDialog = async (
 			save.disabled = close.disabled = false;
 		}
 	};
-	dialog.showModal();
+	showManagementDialog(dialog);
 
 	try {
 		const [{ tags }, { project: detail }] = await Promise.all([
@@ -921,13 +928,23 @@ const updateArchivedProject = async (
 		return;
 
 	const removing = operation === "delete";
-	const confirmation = removing
-		? `Permanently delete "${project.title}"? This permanently removes its files, comments, and revision history.`
-		: `Restore "${project.title}"?`;
-	if (!window.confirm(confirmation)) return;
-
 	const focus = captureProjectFocus();
 	const view = projectListRequest;
+	const confirmed = await confirmManagementAction(
+		removing ? "Delete project permanently?" : "Restore project?",
+		removing
+			? `“${project.title}” and its files, comments, and revision history will be permanently deleted.`
+			: `“${project.title}” will return to the active project list.`,
+		removing ? "Delete permanently" : "Restore",
+		removing,
+	);
+	if (
+		!confirmed ||
+		view !== projectListRequest ||
+		pendingArchiveActions.has(project.id)
+	)
+		return;
+
 	pendingArchiveActions.add(project.id);
 	for (const button of actions.querySelectorAll("button"))
 		button.disabled = true;
@@ -1074,6 +1091,30 @@ const createWorkspace = async (
 	return workspace;
 };
 
+const protectMetadataDialog = (
+	dialog: HTMLDialogElement | null,
+	submit: HTMLButtonElement | null,
+	cancel: HTMLButtonElement | null,
+) => {
+	dialog?.addEventListener("cancel", (event) => {
+		if (cancel?.disabled) event.preventDefault();
+	});
+	return (busy: boolean): void => {
+		if (submit) submit.disabled = busy;
+		if (cancel) cancel.disabled = busy;
+	};
+};
+const setWorkspaceSubmitting = protectMetadataDialog(
+	workspaceDialog,
+	submitWorkspaceButton,
+	cancelWorkspaceButton,
+);
+const setProjectSubmitting = protectMetadataDialog(
+	projectDialog,
+	submitProjectButton,
+	cancelProjectButton,
+);
+
 const resetWorkspaceDialog = (): void => {
 	editingWorkspaceId = null;
 	if (workspaceDialogTitle)
@@ -1084,8 +1125,9 @@ const resetWorkspaceDialog = (): void => {
 };
 
 const openCreateWorkspaceDialog = (): void => {
+	if (workspaceDialog?.open || submitWorkspaceButton?.disabled) return;
 	resetWorkspaceDialog();
-	workspaceDialog?.showModal();
+	showManagementDialog(workspaceDialog);
 	workspaceNameInput?.focus();
 };
 createWorkspaceButton?.addEventListener("click", openCreateWorkspaceDialog);
@@ -1099,12 +1141,14 @@ cancelWorkspaceButton?.addEventListener("click", () =>
 );
 
 const openEditWorkspaceDialog = async (workspaceId: string): Promise<void> => {
+	if (workspaceDialog?.open || submitWorkspaceButton?.disabled) return;
 	resetWorkspaceDialog();
 	if (submitWorkspaceButton) submitWorkspaceButton.disabled = true;
 	try {
 		const { workspace } = await apiFetch<{ workspace: Workspace }>(
 			`/workspaces/${workspaceId}`,
 		);
+		if (currentWorkspace?.id !== workspaceId || workspaceDialog?.open) return;
 		editingWorkspaceId = workspaceId;
 		if (workspaceDialogTitle)
 			workspaceDialogTitle.textContent = "Edit Workspace";
@@ -1112,7 +1156,7 @@ const openEditWorkspaceDialog = async (workspaceId: string): Promise<void> => {
 		if (workspaceNameInput) workspaceNameInput.value = workspace.name;
 		if (workspaceDescriptionInput)
 			workspaceDescriptionInput.value = workspace.description ?? "";
-		workspaceDialog?.showModal();
+		showManagementDialog(workspaceDialog);
 		workspaceNameInput?.focus();
 	} catch (error) {
 		showMessage(requestMessage("Unable to load workspace.", error));
@@ -1146,32 +1190,43 @@ editWorkspaceButton?.addEventListener("click", () => {
 	void openEditWorkspaceDialog(currentWorkspace.id);
 });
 
-deleteWorkspaceButton?.addEventListener("click", () => {
-	if (!currentWorkspace || deleteWorkspaceButton.disabled) return;
-	const workspaceId = currentWorkspace.id;
+deleteWorkspaceButton?.addEventListener("click", async () => {
+	const workspace = currentWorkspace;
+	if (!workspace || deleteWorkspaceButton.disabled) return;
 	const restoreFocus = document.activeElement === deleteWorkspaceButton;
-	if (!window.confirm(`Delete workspace "${currentWorkspace.name}"?`)) return;
+	const confirmed = await confirmManagementAction(
+		"Delete workspace?",
+		`“${workspace.name}” and its projects will no longer be available in the dashboard.`,
+		"Delete workspace",
+	);
+	if (
+		!confirmed ||
+		currentWorkspace?.id !== workspace.id ||
+		deleteWorkspaceButton.disabled
+	)
+		return;
 
-	void (async () => {
-		try {
-			await apiFetch<void>(`/workspaces/${workspaceId}`, {
-				method: "DELETE",
-			});
-			sharedWorkspaceTags.delete(workspaceId);
-			if (localStorage.getItem(WORKSPACE_STORAGE_KEY) === workspaceId) {
-				localStorage.removeItem(WORKSPACE_STORAGE_KEY);
-			}
-			if (currentWorkspace?.id === workspaceId) {
-				currentWorkspace = undefined;
-			}
-			clearSelection();
-			await loadWorkspaces();
-			if (restoreFocus && document.activeElement === document.body)
-				dashboardTitle?.focus();
-		} catch (error) {
-			showMessage(requestMessage("Unable to delete workspace.", error));
-		}
-	})();
+	deletingWorkspace = true;
+	updateSelectionCard();
+	try {
+		await apiFetch<void>(`/workspaces/${workspace.id}`, { method: "DELETE" });
+		sharedWorkspaceTags.delete(workspace.id);
+		if (localStorage.getItem(WORKSPACE_STORAGE_KEY) === workspace.id)
+			localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+		if (currentWorkspace?.id === workspace.id) currentWorkspace = undefined;
+		clearSelection();
+		await loadWorkspaces();
+	} catch (error) {
+		showMessage(requestMessage("Unable to delete workspace.", error));
+	} finally {
+		deletingWorkspace = false;
+		updateSelectionCard();
+		if (restoreFocus && document.activeElement === document.body)
+			(deleteWorkspaceButton.disabled
+				? dashboardTitle
+				: deleteWorkspaceButton
+			)?.focus();
+	}
 });
 
 createWorkspaceForm?.addEventListener("submit", async (event) => {
@@ -1189,7 +1244,8 @@ createWorkspaceForm?.addEventListener("submit", async (event) => {
 		description: description === "" ? null : description,
 	};
 	const wasCreating = editingWorkspaceId === null;
-	if (submitWorkspaceButton) submitWorkspaceButton.disabled = true;
+	setDialogError(workspaceDialogError, "");
+	setWorkspaceSubmitting(true);
 	try {
 		const workspace = editingWorkspaceId
 			? (
@@ -1212,7 +1268,7 @@ createWorkspaceForm?.addEventListener("submit", async (event) => {
 			),
 		);
 	} finally {
-		if (submitWorkspaceButton) submitWorkspaceButton.disabled = false;
+		setWorkspaceSubmitting(false);
 	}
 });
 
@@ -1229,7 +1285,7 @@ createProjectButton?.addEventListener("click", () => {
 		return;
 
 	resetProjectDialog();
-	projectDialog?.showModal();
+	showManagementDialog(projectDialog);
 	projectTitleInput?.focus();
 });
 
@@ -1246,7 +1302,7 @@ const showEditProject = (project: ProjectDetail): void => {
 		projectDescriptionInput.value = project.description ?? "";
 	if (projectVisibilitySelect)
 		projectVisibilitySelect.value = project.visibility;
-	projectDialog?.showModal();
+	showManagementDialog(projectDialog);
 	projectTitleInput?.focus();
 };
 
@@ -1268,12 +1324,16 @@ const archiveProjects = async (selection: Project[]): Promise<void> => {
 	const skipped = selection.length - projects.length;
 	const scope =
 		skipped > 0
-			? ` Only projects you own will be archived. Other selected projects: ${skipped}.`
+			? ` ${skipped} selected ${skipped === 1 ? "project will" : "projects will"} stay in the active list because you do not own them.`
 			: "";
-	if (!window.confirm(`Archive ${label}?${scope}`)) return;
-
 	const focus = captureProjectFocus();
 	const view = projectListRequest;
+	const confirmed = await confirmManagementAction(
+		"Archive projects?",
+		`Archive ${label}? You can restore archived projects later.${scope}`,
+		"Archive",
+	);
+	if (!confirmed || view !== projectListRequest || archivingProjects) return;
 	archivingProjects = true;
 	updateSelectionCard();
 	const results = await Promise.allSettled(
@@ -1352,7 +1412,8 @@ createProjectForm?.addEventListener("submit", async (event) => {
 		visibility: projectVisibilitySelect?.value ?? "private",
 	};
 
-	if (submitProjectButton) submitProjectButton.disabled = true;
+	setDialogError(projectDialogError, "");
+	setProjectSubmitting(true);
 	try {
 		if (editingProjectId) {
 			await apiFetch<void>(`/projects/${editingProjectId}`, {
@@ -1381,7 +1442,7 @@ createProjectForm?.addEventListener("submit", async (event) => {
 			),
 		);
 	} finally {
-		if (submitProjectButton) submitProjectButton.disabled = false;
+		setProjectSubmitting(false);
 	}
 });
 

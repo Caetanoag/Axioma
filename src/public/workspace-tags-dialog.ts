@@ -1,4 +1,5 @@
 import { AuthService, requestMessage } from "./shared/auth";
+import { showManagementDialog } from "./shared/management-dialog";
 import { workspaceActions } from "./shared/workspace-access";
 import {
 	includesWorkspaceTag,
@@ -91,7 +92,6 @@ export const showWorkspaceTags = (
 
 	const showError = (message: string): void => {
 		error.textContent = message;
-		error.classList.toggle("hidden", !message);
 	};
 
 	const updateLocalChoices = (): void => {
@@ -296,7 +296,7 @@ export const showWorkspaceTags = (
 	heading.textContent = `Tags · ${workspace.name}`;
 	status.textContent = "Loading shared tags…";
 	showError("");
-	dialog.showModal();
+	showManagementDialog(dialog);
 
 	void getWorkspaceTags(workspace.id, signal).then(
 		(titles) => {

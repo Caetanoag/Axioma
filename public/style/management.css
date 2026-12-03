@@ -1,0 +1,68 @@
+.management-dialog {
+	padding: clamp(var(--space-3), 4vw, var(--space-6));
+	overflow-wrap: anywhere;
+}
+
+.management-dialog-wide {
+	width: min(43rem, calc(100% - 2rem));
+}
+
+.management-dialog form,
+.management-dialog fieldset,
+.management-dialog :is(input, textarea, select) {
+	min-inline-size: 0;
+	max-inline-size: 100%;
+}
+
+.management-dialog form > :is(input, textarea, select),
+.management-dialog #project-member-expires-at,
+.management-dialog #workspace-invitation-url {
+	inline-size: 100%;
+}
+
+.management-dialog .dialog-actions {
+	flex-flow: row wrap;
+}
+
+.management-dialog :where(button[value="close"]) {
+	border-color: var(--control-border);
+	background: var(--surface);
+	color: var(--text);
+}
+
+.management-dialog :where(button[value="close"]:hover) {
+	background: var(--surface-hover);
+}
+
+.management-dialog > :is(.feedback, .form-help):not(:empty) {
+	margin-block-end: var(--space-2);
+}
+
+.management-dialog .workspace-members-table {
+	max-inline-size: 100%;
+	overflow-x: auto;
+}
+
+.management-dialog .workspace-members-table button {
+	margin: var(--space-1);
+}
+
+.invitation-controls {
+	border: 0;
+	margin: 0;
+	padding: 0;
+}
+
+#workspace-invitation-link {
+	display: grid;
+	gap: var(--space-2);
+	margin-block: var(--space-3);
+}
+
+#workspace-invitation-link button {
+	justify-self: start;
+}
+
+#owner-profile-bio {
+	white-space: pre-wrap;
+}

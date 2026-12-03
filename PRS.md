@@ -573,7 +573,7 @@ The two new dashboard regressions passed. The full frontend suite passed 78 test
 
 ### Verification results
 
-Pending implementation.
+The two new confirmation regressions passed. All 80 frontend tests and 107 backend tests passed with disposable PostgreSQL and real PDF compilation through `latexmk`. The browser build, strict TypeScript check, and Biome passed with existing server diagnostics. Chromium 158 at 320 px verified owner and admin controls, a read-only workspace member, a direct reader, confirmation and cancellation without a request, focus after closing or removing the opener, retained drafts after errors, tag import, invitation renewal and clipboard access, expiring project grants, fork destination, ownership transfer, archive, restore, and permanent deletion.
 
 ## PR 33 — Authentication, account, and invitation acceptance
 

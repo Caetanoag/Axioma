@@ -458,32 +458,6 @@
 	white-space: pre-wrap;
 }
 
-#workspace-members-dialog,
-#workspace-invitations-dialog,
-#project-members-dialog {
-	width: min(43rem, calc(100% - 2rem));
-}
-.workspace-members-table {
-	overflow-x: auto;
-}
-.workspace-members-table button {
-	margin: 0.2rem;
-}
-
-.invitation-controls {
-	border: 0;
-	margin: 0;
-	padding: 0;
-	min-width: 0;
-}
-#workspace-invitation-link {
-	margin: var(--space-4) 0;
-}
-#workspace-invitation-url {
-	width: 100%;
-}
-#workspace-invitations-dialog form.dialog-actions,
-#project-members-dialog form
 .account-profile-form {
 	display: grid;
 	gap: var(--space-2);
@@ -497,10 +471,6 @@
 .account-profile-form button {
 	justify-self: start;
 }
-#owner-profile-bio {
-	white-space: pre-wrap;
-}
-
 #project-comments-dialog {
 	width: min(44rem, calc(100% - 2rem));
 }
