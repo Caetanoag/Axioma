@@ -87,7 +87,7 @@ Ship a public application image and a standalone Compose file. A new installatio
 | --- | --- | --- | --- | --- | --- |
 | 26 | Versioned application image and publication pipeline | `feature-v1-docker-image` | 25 | Implemented | Merged ([PR #30](https://github.com/Caetanoag/LaTeX-Editor/pull/30)) |
 | 27 | Standalone Compose installation | `feature-v1-standalone-compose` | 26 | Implemented | Merged ([PR #31](https://github.com/Caetanoag/LaTeX-Editor/pull/31)) |
-| 28 | Optional automatic patch updates and release validation | `feature-v1-docker-auto-updates` | 27 | Implemented | Pending |
+| 28 | Optional automatic patch updates and release validation | `feature-v1-docker-auto-updates` | 27 | Implemented | Merged ([PR #32](https://github.com/Caetanoag/Axioma/pull/32)) |
 
 - Use one worktree and one PR per increment. Start each from updated `main` after the preceding merge is confirmed. Follow `AGENTS.md` and [PRS.md](PRS.md) for commits, checks, and merge authorization.
 - Publish the application image to GitHub Container Registry. Keep the PostgreSQL service on an explicitly pinned PostgreSQL 16 image. Treat `db/schema.sql` as the source of truth for provisioning and keep application API and schema changes outside this release phase.
@@ -109,6 +109,6 @@ Apply the approved Axioma design to the six existing screens using HTML, CSS, an
 | 34 | Editor layout and panes | `feature-ui-editor-layout` | 33 | Implemented | Merged ([PR #38](https://github.com/Caetanoag/Axioma/pull/38)) |
 | 35 | Writing, keyboard, and compilation | `feature-ui-editor-writing` | 34 | Implemented | Merged ([PR #39](https://github.com/Caetanoag/Axioma/pull/39)) |
 | 36 | History and comments | `feature-ui-editor-dialogs` | 35 | Implemented | Merged ([PR #40](https://github.com/Caetanoag/Axioma/pull/40)) |
-| 37 | Visual validation and documentation | `feature-ui-v1-release-validation` | 36 | Implemented | Pending |
+| 37 | Visual validation and documentation | `feature-ui-v1-release-validation` | 36 | Implemented | Merged ([PR #41](https://github.com/Caetanoag/Axioma/pull/41)) |
 
 The v1.0.0 release requires PR 37 to merge, essential workflows to pass without regressions, and the final candidate to pass validation. The maintainer decides when to publish.
