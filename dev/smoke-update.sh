@@ -151,10 +151,25 @@ database_state() {
     for service in credentials postgres provision; do
         container=$(compose ps --all -q "$service")
         [[ -n $container ]] || return 1
-        docker inspect --format '{{.Id}} {{.Image}} {{.State.StartedAt}} {{json .Mounts}}' "$container"
+        docker inspect "$container" | python3 -c '
+import json
+import sys
+
+item = json.load(sys.stdin)[0]
+mounts = sorted(item["Mounts"], key=lambda mount: mount["Destination"])
+print(item["Id"], item["Image"], item["State"]["StartedAt"], json.dumps(mounts, sort_keys=True))
+'
     done
 }
 original_database=$(database_state)
+assert_database_unchanged() {
+    local current
+    current=$(database_state)
+    if [[ $current != "$original_database" ]]; then
+        printf 'Expected unchanged database containers and mounts.\nBefore:\n%s\nAfter:\n%s\n'             "$original_database" "$current" >&2
+        return 1
+    fi
+}
 
 app_state() {
     local container
@@ -164,9 +179,14 @@ app_state() {
 original_app_state=$(app_state)
 
 app_is_healthy_on() {
-    local container
+    local container expected_id actual
     container=$(compose ps -q app)
-    [[ $(docker inspect --format '{{.Config.Image}} {{.State.Health.Status}}' "$container") == "$1 healthy" ]]
+    expected_id=$(docker image inspect --format '{{.Id}}' "$1")
+    actual=$(docker inspect --format '{{.Image}} {{.State.Health.Status}}' "$container")
+    if [[ $actual != "$expected_id healthy" ]]; then
+        printf 'Expected a healthy app on %s (%s), got %s.\n' "$1" "$expected_id" "$actual" >&2
+        return 1
+    fi
 }
 
 http_check() {
@@ -236,7 +256,7 @@ grep -F 'Another Axioma update is running. Skipping.' "$scratch/update.log"
 run_updater
 grep -F 'Axioma is already current' "$scratch/update.log"
 [[ $(app_state) == "$original_app_state" ]]
-[[ $(database_state) == "$original_database" ]]
+assert_database_unchanged
 echo 'Unchanged channel did not restart the app.'
 
 docker stop "$registry" >/dev/null
@@ -246,7 +266,7 @@ if run_updater; then
 fi
 grep -F 'Pull failed' "$scratch/update.log"
 [[ $(app_state) == "$original_app_state" ]]
-[[ $(database_state) == "$original_database" ]]
+assert_database_unchanged
 app_is_healthy_on "$AXIOMA_IMAGE"
 docker start "$registry" >/dev/null
 wait_for_registry
@@ -257,7 +277,7 @@ run_updater
 upgraded_app=$(compose ps -q app)
 [[ $upgraded_app != "$original_app" ]]
 app_is_healthy_on "$expected_image"
-[[ $(database_state) == "$original_database" ]]
+assert_database_unchanged
 http_check verify
 echo 'Healthy update changed only the app. Login, project and PDF were verified.'
 
@@ -269,6 +289,6 @@ fi
 grep -F "Rollback succeeded. Axioma is healthy on $expected_image." "$scratch/update.log"
 [[ $(compose ps -q app) != "$upgraded_app" ]]
 app_is_healthy_on "$expected_image"
-[[ $(database_state) == "$original_database" ]]
+assert_database_unchanged
 http_check verify
 echo 'Unhealthy update restored the prior registry digest. Login, project and PDF still work.'
