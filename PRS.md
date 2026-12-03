@@ -601,7 +601,7 @@ The four new authentication and invitation regressions passed. All 84 frontend a
 
 ### Verification results
 
-Pending implementation.
+The four new editor layout tests passed. All 88 frontend and 107 backend tests passed with disposable PostgreSQL and real PDF compilation through `latexmk`. The browser build, strict TypeScript check, and Biome passed with existing server diagnostics. Chromium 158 verified widths of 320, 767, 768, 1024, 1199, 1200, and 1440 px, keyboard and pointer resizing, width persistence and clamping, long names and paths, reader controls, file menu dismissal, focus recovery, and preservation of textarea identity, draft, selection, and the last PDF while switching and resizing panes.
 
 ## PR 35 — Writing, keyboard, and compilation
 

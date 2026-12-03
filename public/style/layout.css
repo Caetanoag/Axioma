@@ -2,28 +2,3 @@ body[data-page="account"] {
 	margin: 0;
 	padding: var(--space-8) var(--space-4);
 }
-
-body[data-page="editor"] {
-	margin: 0;
-	display: grid;
-	grid-template-columns: 18rem minmax(20rem, 1fr) minmax(20rem, 1fr);
-	grid-template-rows: auto 1fr;
-	grid-template-areas:
-		"header header header"
-		"tree editor preview";
-	min-height: 100vh;
-}
-
-@media (max-width: 1100px) {
-	body[data-page="editor"] {
-		grid-template-columns: 14rem minmax(0, 1fr);
-		grid-template-rows: auto minmax(24rem, 1fr) minmax(18rem, 1fr);
-		grid-template-areas:
-			"header header"
-			"tree editor"
-			"tree preview";
-	}
-	.editor-sidebar {
-		height: auto;
-	}
-}
