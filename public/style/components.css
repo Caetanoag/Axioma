@@ -718,7 +718,8 @@ body[data-page="editor"] {
 }
 
 #workspace-members-dialog,
-#workspace-invitations-dialog {
+#workspace-invitations-dialog,
+#project-members-dialog {
 	width: min(43rem, calc(100% - 2rem));
 }
 .workspace-members-table {
@@ -740,6 +741,7 @@ body[data-page="editor"] {
 #workspace-invitation-url {
 	width: 100%;
 }
-#workspace-invitations-dialog form.dialog-actions {
+#workspace-invitations-dialog form.dialog-actions,
+#project-members-dialog form.dialog-actions {
 	flex-direction: row;
 }
