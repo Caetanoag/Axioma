@@ -45,6 +45,7 @@
 					<div id="workspace-selection-chips" class="tag-chips"></div>
 				</div>
 				<div class="selection-actions">
+					<button type="button" id="workspace-invitations-button" class="hidden">Invitations</button>
 					<button type="button" id="workspace-members-button">Members</button>
 					<button type="button" id="edit-workspace-button">Edit</button>
 					<button type="button" id="delete-workspace-button">Delete</button>
@@ -147,6 +148,35 @@
 					<button type="button" id="cancel-workspace-button">Cancel</button>
 					<button type="submit" id="submit-workspace-button">Create</button>
 				</div>
+			</form>
+		</dialog>
+
+		<dialog id="workspace-invitations-dialog" class="app-dialog" aria-labelledby="workspace-invitations-title">
+			<h2 id="workspace-invitations-title">Workspace invitations</h2>
+			<p id="workspace-invitations-status" class="form-help" role="status"></p>
+			<fieldset class="invitation-controls">
+				<form id="workspace-invite-form">
+					<label for="workspace-invite-email">Invite an admin by email</label>
+					<input id="workspace-invite-email" type="email" required maxlength="255">
+					<div class="dialog-actions"><button type="submit">Create invitation</button></div>
+				</form>
+				<div id="workspace-invitation-link" class="hidden">
+					<label for="workspace-invitation-url">Invitation link</label>
+					<input id="workspace-invitation-url" type="text" readonly>
+					<button type="button">Copy link</button>
+				</div>
+				<div class="workspace-members-table">
+					<table class="account-sessions-table">
+						<thead>
+							<tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Expires</th><th scope="col">Actions</th></tr>
+						</thead>
+						<tbody></tbody>
+					</table>
+				</div>
+			</fieldset>
+			<p id="workspace-invitations-error" class="form-error form-help" role="alert"></p>
+			<form method="dialog" class="dialog-actions">
+				<button type="submit" value="close" autofocus>Close</button>
 			</form>
 		</dialog>
 
