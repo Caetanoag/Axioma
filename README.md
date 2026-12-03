@@ -32,7 +32,7 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 
 O plano da v1.0.0 prevê uma imagem pública no GitHub Container Registry e um `compose.yaml` independente, com PostgreSQL persistente. A instalação planejada exige apenas o arquivo Compose e um host com Docker e Compose. No Linux, um temporizador opcional do systemd aplicará correções estáveis da série `1.0.x` somente na aplicação.
 
-O [roadmap da v1.0.0](ROADMAP.md#fase-planejada--distribuição-docker-da-v100) detalha a publicação da imagem, a instalação e os testes de atualização e recuperação. Para instalar a versão atual, siga o [guia com Docker a partir do código-fonte](#rodando-com-docker-a-partir-do-código-fonte).
+O [roadmap da v1.0.0](ROADMAP.md#planned-phase--v100-docker-distribution) detalha a publicação da imagem, a instalação e os testes de atualização e recuperação. Para instalar a versão atual, siga o [guia com Docker a partir do código-fonte](#rodando-com-docker-a-partir-do-código-fonte).
 
 A edição colaborativa em tempo real está fora do roadmap atual.
 
