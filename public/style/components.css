@@ -772,3 +772,59 @@ body[data-page="editor"] {
 #owner-profile-bio {
 	white-space: pre-wrap;
 }
+
+#project-comments-dialog {
+	width: min(44rem, calc(100% - 2rem));
+}
+
+#project-comments-dialog form.hidden {
+	display: none;
+}
+
+#comment-composer-title {
+	margin: 0.7rem 0 0;
+	font-size: 1rem;
+}
+
+#comment-anchor-fields select {
+	max-width: 100%;
+}
+
+#project-comments-list,
+#project-comments-list ol {
+	padding-inline-start: 0;
+	list-style: none;
+}
+
+#project-comments-list ol {
+	margin-inline-start: 0.5rem;
+}
+
+.project-comment {
+	margin-block: 0.5rem;
+	padding: 0.6rem 0.75rem;
+	border: 1px solid;
+	border-radius: 4px;
+	overflow-wrap: anywhere;
+}
+
+.project-comment-anchor {
+	margin-block: 0.3rem;
+	font-size: 0.9rem;
+	font-weight: 600;
+}
+
+.project-comment-content {
+	margin-block: 0.5rem;
+	white-space: pre-wrap;
+}
+
+.project-comment-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.project-comment-actions:empty {
+	display: none;
+}
