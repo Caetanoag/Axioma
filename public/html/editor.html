@@ -24,6 +24,7 @@
 				<button type="button" id="save-button" class="account-button" disabled>
 					Save
 				</button>
+				<button type="button" id="file-history-button" disabled>History</button>
 				<button type="button" id="set-main-button" disabled>Set as main</button>
 				<button type="button" id="delete-file-button" disabled>Delete file</button>
 				<button type="button" id="project-comments-button" disabled>Comments</button>
@@ -114,6 +115,33 @@
 				</div>
 			</form>
 			<ol id="project-comments-list"></ol>
+		</dialog>
+
+		<dialog id="file-history-dialog" class="app-dialog" aria-labelledby="file-history-title">
+			<div class="account-card-header">
+				<h2 id="file-history-title">File history</h2>
+				<button type="button" id="close-file-history" autofocus>Close</button>
+			</div>
+			<p id="file-history-status" class="form-help" role="status"></p>
+			<p id="file-history-error" class="form-error hidden" role="alert"></p>
+			<form id="save-file-version-form" hidden>
+				<label for="file-version-message">Version message (optional)</label>
+				<input type="text" id="file-version-message">
+				<div class="dialog-actions">
+					<button type="submit" id="save-file-version">Save version</button>
+				</div>
+			</form>
+			<div class="file-history-layout">
+				<ol id="file-history-list" aria-label="File versions"></ol>
+				<section aria-labelledby="file-version-preview-title">
+					<h3 id="file-version-preview-title">Preview</h3>
+					<p id="file-version-preview-status" class="form-help" role="status"></p>
+					<pre id="file-version-preview" aria-label="Version contents" tabindex="0" hidden></pre>
+					<div class="dialog-actions">
+						<button type="button" id="restore-file-version" hidden disabled>Restore version</button>
+					</div>
+				</section>
+			</div>
 		</dialog>
 
 		<dialog id="new-file-dialog" class="app-dialog">
