@@ -19,31 +19,45 @@
 		<script type="module" src="../js/main.js" defer></script>
 	</head>
 	<body data-page="dashboard">
-		<header class="dashboard-header" id="dashboard-header">
+		<header class="dashboard-header dashboard-page-header" id="dashboard-header">
 			<div class="page-heading">
 				<span class="wordmark">Axioma</span>
-				<h1 class="dashboard-title" id="dashboard-title">All projects</h1>
+				<h1 class="dashboard-title" id="dashboard-title" tabindex="-1">All projects</h1>
 			</div>
-			<div
-				class="selection-card hidden"
-				id="selection-card"
-				role="group"
-				aria-label="Project selection actions"
-			>
-				<span class="selection-count" id="selection-count"></span>
-				<div class="selection-actions">
-					<button type="button" id="edit-project-button">Edit</button>
-					<button type="button" id="fork-project-button" disabled>Fork</button>
-					<button type="button" id="archive-projects-button">Archive</button>
+			<div class="dashboard-header-actions">
+				<button type="button" id="dashboard-menu-toggle" aria-controls="dashboard-sidebar" aria-expanded="false">Navigation</button>
+				<button type="button" id="create-project-button" class="button-primary hidden">Create project</button>
+				<select class="theme-select" id="theme-select" aria-label="Theme">
+					<option value="system">System theme</option>
+					<option value="light">Light theme</option>
+					<option value="dark">Dark theme</option>
+				</select>
+			</div>
+		</header>
+		<nav class="sidebar dashboard-sidebar" id="dashboard-sidebar" aria-label="Projects and workspaces">
+			<button type="button" id="all-projects-button" aria-pressed="true">All projects</button>
+			<div class="sidebar-section" id="workspaces-section">
+				<h2 class="sidebar-label">Workspaces</h2>
+				<div id="workspace-list"></div>
+				<p id="workspaces-message" class="feedback" role="status"></p>
+				<button type="button" id="create-workspace-button" class="create-button">Create workspace</button>
+			</div>
+			<button type="button" id="archived-button" aria-pressed="false">Archived</button>
+			<details class="action-menu">
+				<summary class="button">More</summary>
+				<div class="action-menu-items" role="group" aria-label="More navigation">
+					<a href="./account.html">Account</a>
+					<a href="https://github.com/Caetanoag/Axioma">Source code</a>
 				</div>
-			</div>
+			</details>
+		</nav>
+		<main class="projects-list" id="projects-list" aria-labelledby="dashboard-title">
 			<div
 				class="selection-card hidden"
 				id="workspace-selection-card"
 				role="group"
-				aria-label="Selected workspace actions"
+				aria-label="Workspace actions"
 			>
-				<span class="selection-count" id="workspace-selection-name"></span>
 				<div
 					id="workspace-selection-tags"
 					class="workspace-tags hidden"
@@ -62,71 +76,18 @@
 					<button type="button" id="delete-workspace-button">Delete</button>
 				</div>
 			</div>
-			<select class="theme-select" id="theme-select" aria-label="Theme">
-				<option value="system">System theme</option>
-				<option value="light">Light theme</option>
-				<option value="dark">Dark theme</option>
-			</select>
-		</header>
-		<aside class="sidebar" id="dashboard-sidebar">
-			<div class="sidebar-section" id="projects-section">
-				<div class="sidebar-label">Projects</div>
-				<button type="button" id="all-projects-button" aria-pressed="true">
-					All projects
-				</button>
-				<button
-					type="button"
-					id="create-project-button"
-					class="create-button hidden"
-				>
-					+ Create Project
-				</button>
+			<div class="selection-card dashboard-bulk-bar hidden" id="selection-card" role="group" aria-label="Project selection actions">
+				<span class="selection-count" id="selection-count" role="status"></span>
+				<div class="selection-actions">
+					<button type="button" id="archive-projects-button">Archive selected</button>
+					<button type="button" id="clear-project-selection">Clear selection</button>
+				</div>
 			</div>
-			<div class="sidebar-section" id="workspaces-section">
-				<div class="sidebar-label">Workspaces</div>
-				<div id="workspace-list"></div>
-				<p id="workspaces-message" class="form-help hidden" role="status"></p>
-				<button
-					type="button"
-					id="create-workspace-button"
-					class="create-button"
-				>
-					+ Create Workspace
-				</button>
-			</div>
-			<div class="sidebar-section">
-				<button type="button" id="archived-button" aria-pressed="false">
-					Archived
-				</button>
-			</div>
-			<div class="sidebar-section">
-				<details class="action-menu">
-					<summary class="button">More</summary>
-					<nav class="action-menu-items" aria-label="More navigation">
-						<a href="./account.html">Account</a>
-						<a href="https://github.com/Caetanoag/Axioma">Source code</a>
-					</nav>
-				</details>
-			</div>
-		</aside>
-
-		<section class="projects-list" id="projects-list">
-			<table>
-				<thead>
-					<tr>
-						<th id="selection-header"></th>
-						<th>Title</th>
-						<th id="project-workspace-header">Workspace</th>
-						<th>Owner</th>
-						<th>Last Modified</th>
-					<th>Actions</th>
-					</tr>
-				</thead>
-				<tbody id="projects-body"></tbody>
-			</table>
-			<p id="projects-status" class="hidden" role="status"></p>
-			<p id="dashboard-message" class="hidden" role="status"></p>
-		</section>
+			<p id="dashboard-message" class="feedback" role="status"></p>
+			<p id="projects-status" class="feedback" role="status"></p>
+			<button type="button" id="empty-create-workspace-button" class="button-primary" hidden>Create workspace</button>
+			<ul id="project-rows" class="project-rows" role="list" aria-label="Projects"></ul>
+		</main>
 
 		<dialog id="workspace-dialog" class="app-dialog" aria-labelledby="workspace-dialog-title">
 			<form id="create-workspace-form">
