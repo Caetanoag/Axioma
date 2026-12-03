@@ -1,4 +1,5 @@
 import "./shared/page-guard";
+import "./shared/action-menu";
 import "./auth.register";
 import "./auth.login";
 import "./dashboard";

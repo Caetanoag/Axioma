@@ -3,7 +3,7 @@ import { AuthRequestError, AuthService } from "./shared/auth";
 const registerForm = document.querySelector<HTMLFormElement>("#register-form");
 const errorBox = registerForm
 	?.closest(".form-box")
-	?.querySelector<HTMLDivElement>(".error-container");
+	?.querySelector<HTMLParagraphElement>(".error-container");
 
 type ValidationError = {
 	condition: boolean;
@@ -12,11 +12,7 @@ type ValidationError = {
 
 const showError = (message: string): void => {
 	if (!errorBox) return;
-	errorBox.replaceChildren();
-	const p = document.createElement("p");
-	p.textContent = message;
-	errorBox.appendChild(p);
-	errorBox.classList.remove("hidden");
+	errorBox.textContent = message;
 };
 
 const validate = (errors: ValidationError[]): boolean => {
@@ -38,7 +34,7 @@ const apiErrorMessages: Record<string, string> = {
 if (registerForm && errorBox) {
 	registerForm.addEventListener("submit", async (event) => {
 		event.preventDefault();
-		errorBox.classList.add("hidden");
+		errorBox.textContent = "";
 
 		const getField = (id: string): string =>
 			registerForm.querySelector<HTMLInputElement>(`#${id}`)?.value ?? "";

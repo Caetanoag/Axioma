@@ -1,0 +1,1 @@
+document.addEventListener("keydown",(e)=>{if(e.key!=="Escape"||e.defaultPrevented)return;if(!(e.target instanceof HTMLElement))return;let t=e.target.closest(".action-menu[open]"),n=t?.querySelector(":scope > summary");if(!t||!n)return;e.preventDefault(),t.open=!1,n.focus()});

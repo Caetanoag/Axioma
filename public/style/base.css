@@ -20,27 +20,3 @@ body {
 	color: var(--text);
 	background-color: var(--surface);
 }
-
-body[data-page="dashboard"] {
-	margin: 0;
-	display: grid;
-	grid-template-columns: 10% 90%;
-	grid-template-rows: 10% 90%;
-	grid-template-areas:
-		"sidebar header"
-		"sidebar content";
-	min-height: 100vh;
-}
-
-table {
-	width: 100%;
-	border-collapse: collapse;
-	background-color: var(--surface);
-}
-
-th,
-td {
-	padding: var(--space-3);
-	text-align: left;
-	border-bottom: 1px solid var(--border);
-}

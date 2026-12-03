@@ -33,7 +33,7 @@
 		</header>
 
 		<main class="account-page">
-			<p id="account-message" class="hidden" role="status"></p>
+			<p id="account-message" class="feedback" role="status"></p>
 			<button type="button" id="retry-account-button" class="account-button hidden">
 				Retry loading account
 			</button>
@@ -140,20 +140,21 @@
 				<button
 					type="button"
 					id="delete-account-button"
-					class="account-button account-button-danger"
+					class="account-button button-danger"
 				>
 					Delete account
 				</button>
 			</section>
 		</main>
 
-		<dialog id="delete-account-dialog" class="app-dialog">
+		<dialog id="delete-account-dialog" class="app-dialog" aria-labelledby="delete-account-title">
 			<form id="delete-account-form">
-				<h2>Delete account</h2>
+				<h2 id="delete-account-title">Delete account</h2>
 				<label for="delete-account-password">Confirm your password</label>
 				<input
 					type="password"
 					id="delete-account-password"
+					autofocus
 					name="password"
 					autocomplete="current-password"
 					required
@@ -165,7 +166,7 @@
 				></p>
 				<div class="dialog-actions">
 					<button type="button" id="cancel-delete-account">Cancel</button>
-					<button type="submit" id="confirm-delete-account">
+					<button type="submit" id="confirm-delete-account" class="button-danger">
 						Delete account
 					</button>
 				</div>
