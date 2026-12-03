@@ -137,6 +137,12 @@
 	border-radius: 8px;
 	padding: 1.5rem;
 }
+#fork-project-title {
+	overflow-wrap: anywhere;
+}
+#fork-workspace {
+	max-width: 100%;
+}
 .app-dialog::backdrop {
 	background-color: rgba(0, 0, 0, 0.45);
 }
