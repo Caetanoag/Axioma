@@ -54,6 +54,16 @@
 						<dd id="account-last-login">—</dd>
 					</div>
 				</dl>
+				<form id="account-profile-form" class="account-profile-form">
+					<label for="account-display-name">Display name</label>
+					<input id="account-display-name" name="displayName" type="text" disabled>
+					<label for="account-bio">Bio</label>
+					<textarea id="account-bio" name="bio" rows="3" disabled></textarea>
+					<button type="submit" id="save-profile-button" class="account-button" disabled>
+						Save profile
+					</button>
+					<p id="account-profile-status" role="status"></p>
+				</form>
 			</section>
 
 			<section class="account-card">
