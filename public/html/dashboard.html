@@ -45,6 +45,7 @@
 					<div id="workspace-selection-chips" class="tag-chips"></div>
 				</div>
 				<div class="selection-actions">
+					<button type="button" id="workspace-members-button">Members</button>
 					<button type="button" id="edit-workspace-button">Edit</button>
 					<button type="button" id="delete-workspace-button">Delete</button>
 				</div>
@@ -145,6 +146,25 @@
 				<div class="dialog-actions">
 					<button type="button" id="cancel-workspace-button">Cancel</button>
 					<button type="submit" id="submit-workspace-button">Create</button>
+				</div>
+			</form>
+		</dialog>
+
+		<dialog id="workspace-members-dialog" class="app-dialog" aria-labelledby="workspace-members-title">
+			<form method="dialog">
+				<h2 id="workspace-members-title">Workspace members</h2>
+				<p id="workspace-members-status" class="form-help" role="status"></p>
+				<div class="workspace-members-table">
+					<table class="account-sessions-table">
+						<thead>
+							<tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Joined</th><th scope="col">Actions</th></tr>
+						</thead>
+						<tbody></tbody>
+					</table>
+				</div>
+				<p id="workspace-members-error" class="form-error form-help" role="alert"></p>
+				<div class="dialog-actions">
+					<button type="submit" value="close" autofocus>Close</button>
 				</div>
 			</form>
 		</dialog>
