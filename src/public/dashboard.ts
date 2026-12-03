@@ -1,5 +1,7 @@
 import { AuthService, requestMessage } from "./shared/auth";
 import { hasValidSession } from "./shared/page-guard";
+import { canManageProject } from "./shared/project-access";
+import { workspaceActions } from "./shared/workspace-access";
 import {
 	formatTagsInput,
 	isValidTags,
@@ -15,6 +17,7 @@ import {
 	TAGS_VALIDATION_ERROR,
 	writeWorkspaceTags,
 } from "./shared/workspace-tags";
+import { showWorkspaceMembers } from "./workspace-members";
 
 type Workspace = {
 	id: string;
@@ -149,6 +152,9 @@ const workspaceSelectionCard = document.querySelector<HTMLElement>(
 const workspaceSelectionName = document.querySelector<HTMLElement>(
 	"#workspace-selection-name",
 );
+const workspaceMembersButton = document.querySelector<HTMLButtonElement>(
+	"#workspace-members-button",
+);
 const editWorkspaceButton = document.querySelector<HTMLButtonElement>(
 	"#edit-workspace-button",
 );
@@ -231,7 +237,7 @@ const ownsProject = (project: Project): boolean =>
 	currentUserId === String(project.owner_id);
 
 const canEditProject = ({ effectiveRole }: ProjectDetail): boolean =>
-	effectiveRole === "owner" || effectiveRole === "editor";
+	canManageProject(effectiveRole);
 
 const updateSelectionCard = (): void => {
 	const count = selectedProjects.size;
@@ -273,15 +279,11 @@ const updateSelectionCard = (): void => {
 				workspaceTags.length,
 			);
 	}
-	if (editWorkspaceButton) {
-		editWorkspaceButton.disabled =
-			!showWorkspace ||
-			!["owner", "admin"].includes(currentWorkspace?.role ?? "");
-	}
-	if (deleteWorkspaceButton) {
-		deleteWorkspaceButton.disabled =
-			!showWorkspace || currentWorkspace?.role !== "owner";
-	}
+	const actions = workspaceActions(currentWorkspace?.role);
+	if (editWorkspaceButton)
+		editWorkspaceButton.disabled = !showWorkspace || !actions.edit;
+	if (deleteWorkspaceButton)
+		deleteWorkspaceButton.disabled = !showWorkspace || !actions.deleteWorkspace;
 };
 
 const clearSelection = (): void => {
@@ -308,7 +310,10 @@ const renderView = (): void => {
 		archivedButton.textContent = showArchived ? "Back to projects" : "Archived";
 		archivedButton.setAttribute("aria-pressed", String(showArchived));
 	}
-	createProjectButton?.classList.toggle("hidden", showArchived || allProjects);
+	createProjectButton?.classList.toggle(
+		"hidden",
+		showArchived || !workspaceActions(currentWorkspace?.role).createProject,
+	);
 	if (dashboardTitle) {
 		const name = currentWorkspace?.name ?? "All projects";
 		dashboardTitle.textContent = showArchived ? `Archived · ${name}` : name;
@@ -563,7 +568,7 @@ const openProjectTagsDialog = async (
 		]);
 		if (signal.aborted || !dialog.open) return;
 		titles = tags.map(({ title }) => title);
-		canWrite = ["owner", "editor"].includes(detail.effectiveRole);
+		canWrite = canEditProject(detail);
 		entry.classList.toggle("hidden", !canWrite);
 		save.classList.toggle("hidden", !canWrite);
 		renderTags();
@@ -876,14 +881,27 @@ const openEditWorkspaceDialog = async (workspaceId: string): Promise<void> => {
 	}
 };
 
+workspaceMembersButton?.addEventListener("click", () => {
+	const workspace = currentWorkspace;
+	if (!workspace || workspace.id !== selectedWorkspaceId) return;
+	showWorkspaceMembers(workspace, currentUserId, () =>
+		loadWorkspaces(workspace.id),
+	);
+});
+
 editWorkspaceButton?.addEventListener("click", () => {
-	if (!selectedWorkspaceId) return;
+	if (!selectedWorkspaceId || editWorkspaceButton.disabled) return;
 	void openEditWorkspaceDialog(selectedWorkspaceId);
 });
 
 deleteWorkspaceButton?.addEventListener("click", () => {
 	const workspaceId = selectedWorkspaceId;
-	if (!workspaceId || currentWorkspace?.id !== workspaceId) return;
+	if (
+		!workspaceId ||
+		currentWorkspace?.id !== workspaceId ||
+		deleteWorkspaceButton.disabled
+	)
+		return;
 	if (!window.confirm(`Delete workspace "${currentWorkspace.name}"?`)) return;
 
 	void (async () => {
@@ -987,7 +1005,8 @@ const resetProjectDialog = (): void => {
 };
 
 createProjectButton?.addEventListener("click", () => {
-	if (!currentWorkspace || showArchived) return;
+	if (showArchived || !workspaceActions(currentWorkspace?.role).createProject)
+		return;
 
 	resetProjectDialog();
 	projectDialog?.showModal();
@@ -1064,7 +1083,11 @@ archiveProjectsButton?.addEventListener("click", async () => {
 
 createProjectForm?.addEventListener("submit", async (event) => {
 	event.preventDefault();
-	if (!editingProjectId && (!currentWorkspace || showArchived)) return;
+	if (
+		!editingProjectId &&
+		(showArchived || !workspaceActions(currentWorkspace?.role).createProject)
+	)
+		return;
 
 	const title = projectTitleInput?.value.trim() ?? "";
 	if (!title) {
