@@ -587,7 +587,7 @@ The two new confirmation regressions passed. All 80 frontend tests and 107 backe
 
 ### Verification results
 
-Pending implementation.
+The four new authentication and invitation regressions passed. All 84 frontend and 107 backend tests passed with disposable PostgreSQL and real PDF compilation through `latexmk`. The browser build, strict TypeScript check, and Biome passed with existing server diagnostics. Chromium 158 at 320 px verified invalid credentials and validation focus, duplicate submissions, authentication and registration round trips with invitation fragments, no-referrer requests, expired invitations and sessions, account switching, profile editing, session revocation, invitation inbox acceptance, account deletion, and horizontal scrolling confined to table regions.
 
 ## PR 34 — Editor layout and panes
 

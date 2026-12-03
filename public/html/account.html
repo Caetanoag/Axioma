@@ -22,7 +22,7 @@
 		<header class="account-header">
 			<div class="page-heading">
 				<span class="wordmark">Axioma</span>
-				<h1>Account</h1>
+				<h1 tabindex="-1">Account</h1>
 			</div>
 			<a class="account-back-link" href="./dashboard.html">Back to dashboard</a>
 			<select class="theme-select" id="theme-select" aria-label="Theme">
@@ -75,13 +75,14 @@
 					<button type="submit" id="save-profile-button" class="account-button" disabled>
 						Save profile
 					</button>
-					<p id="account-profile-status" role="status"></p>
+					<p id="account-profile-error" class="feedback" role="alert" tabindex="-1"></p>
+					<p id="account-profile-status" class="feedback" role="status"></p>
 				</form>
 			</section>
 
-			<section class="account-card">
+			<section class="account-card" aria-labelledby="account-sessions-title">
 				<div class="account-card-header">
-					<h2>Sessions</h2>
+					<h2 id="account-sessions-title" tabindex="-1">Sessions</h2>
 					<button
 						type="button"
 						id="logout-all-button"
@@ -90,18 +91,20 @@
 						Log out from all devices
 					</button>
 				</div>
-				<table class="account-sessions-table">
-					<thead>
-						<tr>
-							<th>Token (hash)</th>
-							<th>Created</th>
-							<th>Expires</th>
-							<th>Last used</th>
-							<th></th>
-						</tr>
-					</thead>
-					<tbody id="sessions-body"></tbody>
-				</table>
+				<div class="account-table-region" role="region" aria-label="Active sessions" tabindex="0">
+					<table class="account-sessions-table">
+						<thead>
+							<tr>
+								<th>Token (hash)</th>
+								<th>Created</th>
+								<th>Expires</th>
+								<th>Last used</th>
+								<th></th>
+							</tr>
+						</thead>
+						<tbody id="sessions-body"></tbody>
+					</table>
+				</div>
 			</section>
 
 			<section class="account-card" aria-labelledby="invitation-inbox-title">
@@ -111,24 +114,26 @@
 						Refresh
 					</button>
 				</div>
-				<p id="invitation-inbox-status" role="status"></p>
+				<p id="invitation-inbox-status" class="feedback" role="status"></p>
 				<a
 					id="open-joined-workspace"
 					class="account-back-link"
 					href="./dashboard.html"
 					hidden
 				></a>
-				<table id="account-invitations-table" class="account-sessions-table" hidden>
-					<thead>
-						<tr>
-							<th scope="col">Workspace</th>
-							<th scope="col">Role</th>
-							<th scope="col">Expires</th>
-							<th scope="col">Action</th>
-						</tr>
-					</thead>
-					<tbody></tbody>
-				</table>
+				<div class="account-table-region" role="region" aria-label="Pending workspace invitations" tabindex="0" id="account-invitations-region" hidden>
+					<table id="account-invitations-table" class="account-sessions-table">
+						<thead>
+							<tr>
+								<th scope="col">Workspace</th>
+								<th scope="col">Role</th>
+								<th scope="col">Expires</th>
+								<th scope="col">Action</th>
+							</tr>
+						</thead>
+						<tbody></tbody>
+					</table>
+				</div>
 			</section>
 
 			<section class="account-card account-danger-zone">
@@ -147,28 +152,39 @@
 			</section>
 		</main>
 
-		<dialog id="delete-account-dialog" class="app-dialog" aria-labelledby="delete-account-title">
+		<dialog id="delete-account-dialog" class="app-dialog management-dialog" aria-labelledby="delete-account-title">
 			<form id="delete-account-form">
 				<h2 id="delete-account-title">Delete account</h2>
 				<label for="delete-account-password">Confirm your password</label>
 				<input
 					type="password"
 					id="delete-account-password"
-					autofocus
 					name="password"
 					autocomplete="current-password"
 					required
 				>
 				<p
 					id="delete-account-error"
-					class="form-error hidden"
-					role="alert"
+					class="feedback form-error"
+					role="alert" tabindex="-1"
 				></p>
 				<div class="dialog-actions">
-					<button type="button" id="cancel-delete-account">Cancel</button>
+					<button type="button" id="cancel-delete-account" autofocus>Cancel</button>
 					<button type="submit" id="confirm-delete-account" class="button-danger">
 						Delete account
 					</button>
+				</div>
+			</form>
+		</dialog>
+		<dialog id="management-confirmation" class="app-dialog management-dialog"
+			aria-labelledby="management-confirmation-title"
+			aria-describedby="management-confirmation-message">
+			<form method="dialog">
+				<h2 id="management-confirmation-title">Confirm action</h2>
+				<p id="management-confirmation-message"></p>
+				<div class="dialog-actions">
+					<button value="cancel" autofocus>Cancel</button>
+					<button value="confirm">Confirm</button>
 				</div>
 			</form>
 		</dialog>

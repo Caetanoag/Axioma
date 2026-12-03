@@ -28,42 +28,41 @@
 				<option value="dark">Dark theme</option>
 			</select>
 		</header>
-		<section id="form-page" class="form-page">
+		<main id="form-page" class="form-page">
 			<div class="form-box">
-				<h2>Login</h2>
-				<p id="error-container" class="error-container feedback" role="alert"></p>
+				<h1>Sign in</h1>
+				<p id="error-container" class="error-container feedback" role="alert" tabindex="-1"></p>
 				<form id="auth-form" method="post">
 					<div class="input-container">
-						<label for="email">Email Address: </label>
+						<label for="email">Email address</label>
 						<input
 							type="email"
 							name="email"
-							id="email"
+							id="email" autocomplete="email" maxlength="255"
 							placeholder="email@example.com"
 							required
 						>
 					</div>
 					<div class="input-container">
-						<label for="password">Password: </label>
+						<label for="password">Password</label>
 						<input
 							type="password"
 							name="password"
-							id="password"
-							placeholder="*****************"
+							id="password" autocomplete="current-password"
 							required
 						>
 					</div>
 					<p>
 						New to Axioma?
-						<a class="link-text" href="html/register.html"
+						<a id="auth-switch" class="link-text" href="html/register.html"
 							>Create your account.</a
 						>
 					</p>
 					<button type="submit" id="form-submit" class="button-primary">
-						Login
+						Sign in
 					</button>
 				</form>
 			</div>
-		</section>
+		</main>
 	</body>
 </html>

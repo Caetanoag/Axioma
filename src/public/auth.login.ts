@@ -1,67 +1,23 @@
 import { AuthRequestError, AuthService } from "./shared/auth";
-import { resolveLoginDestination } from "./shared/invitation-link";
+import { bindAuthForm } from "./shared/auth-form";
 
-const loginForm = document.querySelector<HTMLFormElement>("#auth-form");
-const errorBox = loginForm
-	?.closest(".form-box")
-	?.querySelector<HTMLParagraphElement>(".error-container");
-
-type ValidationError = {
-	condition: boolean;
-	message: string;
-};
-
-const showError = (message: string): void => {
-	if (!errorBox) return;
-	errorBox.textContent = message;
-};
-
-const validate = (errors: ValidationError[]): boolean => {
-	for (const { condition, message } of errors) {
-		if (condition) {
-			showError(message);
-			return false;
+bindAuthForm(document.querySelector<HTMLFormElement>("#auth-form"), {
+	alternate: "register",
+	pendingLabel: "Signing in…",
+	authenticate: (data) =>
+		new AuthService().login({
+			email: String(data.get("email") ?? ""),
+			password: String(data.get("password") ?? ""),
+		}),
+	explainError: (error) => {
+		if (error instanceof AuthRequestError) {
+			if (error.code === "invalid_credentials")
+				return {
+					message: "Email or password is incorrect.",
+					field: "password",
+				};
+			return { message: error.message };
 		}
-	}
-	return true;
-};
-
-const apiErrorMessages: Record<string, string> = {
-	invalid_credentials: "Error: invalid email or password",
-};
-
-if (loginForm && errorBox) {
-	loginForm.addEventListener("submit", async (event) => {
-		event.preventDefault();
-		errorBox.textContent = "";
-		const getField = (id: string): string =>
-			loginForm.querySelector<HTMLInputElement>(`#${id}`)?.value ?? "";
-		const email = getField("email");
-		const password = getField("password");
-
-		const isValid = validate([
-			{ condition: !password, message: "Error: missing password" },
-			{ condition: !email, message: "Error: missing email" },
-		]);
-		if (!isValid) return;
-		const authProvider = new AuthService();
-		try {
-			const response = await authProvider.login({
-				email,
-				password,
-			});
-			console.log(
-				`User ${response.user.username} logged in (${response.user.created_at})`,
-			);
-			window.location.assign(
-				resolveLoginDestination(new URL(window.location.href)),
-			);
-		} catch (err) {
-			if (err instanceof AuthRequestError) {
-				showError(apiErrorMessages[err.code] ?? `Error: ${err.message}`);
-				return;
-			}
-			showError("Error: unable to log in");
-		}
-	});
-}
+		return { message: "Unable to sign in. Try again." };
+	},
+});

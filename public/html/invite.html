@@ -19,7 +19,7 @@
 		<link rel="stylesheet" href="../style/main.css">
 		<script type="module" src="../js/main.js" defer></script>
 	</head>
-	<body>
+	<body data-page="invite">
 		<header class="account-header">
 			<div class="page-heading">
 				<span class="wordmark">Axioma</span>
@@ -35,7 +35,7 @@
 		<main class="account-page">
 			<section class="account-card" aria-labelledby="invite-workspace">
 				<h2 id="invite-workspace">Invitation details</h2>
-				<p id="invite-status" role="status"></p>
+				<p id="invite-status" class="feedback" role="status" tabindex="-1"></p>
 				<dl id="invite-details" class="account-details hidden">
 					<div class="account-detail">
 						<dt>Role</dt>
@@ -46,10 +46,13 @@
 						<dd id="invite-expiration"></dd>
 					</div>
 				</dl>
-				<p id="invite-error" class="form-error hidden" role="alert"></p>
-				<a id="invite-sign-in" class="link-text hidden" href="../index.html">Sign in to accept</a>
-				<button type="button" id="invite-accept" class="account-button hidden">Accept invitation</button>
-				<button type="button" id="invite-switch-account" class="account-button hidden">Sign in with another account</button>
+				<p id="invite-error" class="feedback form-error" role="alert" tabindex="-1"></p>
+				<div class="invitation-actions">
+					<a id="invite-sign-in" class="button button-primary hidden" href="../index.html">Sign in to accept</a>
+					<a id="invite-sign-up" class="button hidden" href="./register.html">Create account</a>
+					<button type="button" id="invite-accept" class="button-primary hidden">Accept invitation</button>
+					<button type="button" id="invite-switch-account" class="account-button hidden">Sign in with another account</button>
+				</div>
 			</section>
 		</main>
 	</body>
