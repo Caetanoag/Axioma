@@ -30,7 +30,7 @@ The baseline is `main` at `b6145f4`. The frontend already calls the authenticati
 
 An increment is implemented when its acceptance criteria and applicable checks are complete. Record it as merged after verifying the merge on GitHub.
 
-## Backend phase — Schema-backed APIs
+## Completed phase — Schema-backed APIs
 
 Implement the capabilities already modeled in `db/schema.sql`. This phase covers the backend, integration tests, and documentation. UI controls and the database schema stay as they are during this phase.
 
@@ -79,7 +79,7 @@ Mark implementation complete when the acceptance criteria, applicable checks, an
 
 All nine frontend increments were integrated into `main` in [commit `59bd98b`](https://github.com/Caetanoag/LaTeX-Editor/commit/59bd98b610410b4a5dfa83c8672ccd27c4caf9c4). The final stack passed 65 frontend tests, the full 107-test server suite against disposable PostgreSQL with real PDF compilation, the browser build, and the strict TypeScript entrypoint check. Biome passed with existing server warnings. Browser verification for each increment is recorded in [PRS.md](PRS.md).
 
-## Planned phase — v1.0.0 Docker distribution
+## Completed phase — v1.0.0 Docker distribution
 
 Ship a public application image and a standalone Compose file. A new installation on a supported host needs Docker Engine, Compose, access to the public registry, and an available application port. It starts from the copied `compose.yaml` with `docker compose up -d`. Provide optional unattended Linux updates for compatible application patches in the 1.0 series.
 
@@ -96,7 +96,7 @@ Ship a public application image and a standalone Compose file. A new installatio
 - The owner publishes `v1.0.0` after these increments merge and the installation, PDF compilation, persistence, update, and recovery checks pass against the candidate image. Record the release URL and published image digest after verification.
 - Published [v1.0.0](https://github.com/Caetanoag/Axioma/releases/tag/v1.0.0) with `linux/amd64` image `ghcr.io/caetanoag/axioma@sha256:c90b35368b5721ba58942286aae893083b6acd84a6758cf35dcf5be35a3caa8d`. The release attaches a `compose.yaml` pinned to that digest, and the `1.0` tag points to the same verified image.
 
-## Planned phase — v1.0.0 interface refinement
+## Completed phase — v1.0.0 interface refinement
 
 Apply the approved Axioma design to the six existing screens using HTML, CSS, and TypeScript. Start each increment in its own branch and PR from updated `main` after its predecessor merges. Record implementation, verification, and merge separately. See [PRS.md](PRS.md) for acceptance criteria and PR prompts.
 
