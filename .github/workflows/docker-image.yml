@@ -16,7 +16,7 @@ defaults:
     shell: bash
 
 env:
-  IMAGE: ghcr.io/caetanoag/latex-editor
+  IMAGE: ghcr.io/caetanoag/axioma
 
 concurrency:
   group: docker-image-${{ startsWith(github.ref, 'refs/tags/') && github.ref || github.sha }}
@@ -34,8 +34,8 @@ jobs:
           persist-credentials: false
       - name: Build and smoke-test the image
         run: |
-          docker build --pull --platform linux/amd64 -t latex-editor:ci .
-          bash dev/smoke-image.sh latex-editor:ci
+          docker build --pull --platform linux/amd64 -t axioma:ci .
+          bash dev/smoke-image.sh axioma:ci
 
   candidate:
     name: Publish and verify Linux amd64 candidate
@@ -57,7 +57,7 @@ jobs:
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          export DOCKER_CONFIG="$RUNNER_TEMP/latex-editor-registry"
+          export DOCKER_CONFIG="$RUNNER_TEMP/axioma-registry"
           mkdir -m 700 "$DOCKER_CONFIG"
           printf 'DOCKER_CONFIG=%s\n' "$DOCKER_CONFIG" >> "$GITHUB_ENV"
           printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -84,7 +84,7 @@ jobs:
         run: |
           revision=$(git rev-parse HEAD)
           candidate="$IMAGE:sha-$revision"
-          export DOCKER_CONFIG="$RUNNER_TEMP/latex-editor-anonymous"
+          export DOCKER_CONFIG="$RUNNER_TEMP/axioma-anonymous"
           mkdir -m 700 "$DOCKER_CONFIG"
           # An explicit empty entry prevents Docker from discovering a global credential helper.
           printf '%s\n' '{"auths":{"ghcr.io":{}}}' > "$DOCKER_CONFIG/config.json"
@@ -122,7 +122,7 @@ jobs:
           revision=$(git rev-parse HEAD)
           git merge-base --is-ancestor "$revision" origin/main
           candidate="$IMAGE:sha-$revision"
-          export DOCKER_CONFIG="$RUNNER_TEMP/latex-editor-anonymous"
+          export DOCKER_CONFIG="$RUNNER_TEMP/axioma-anonymous"
           mkdir -m 700 "$DOCKER_CONFIG"
           # An explicit empty entry prevents Docker from discovering a global credential helper.
           printf '%s\n' '{"auths":{"ghcr.io":{}}}' > "$DOCKER_CONFIG/config.json"
@@ -138,7 +138,7 @@ jobs:
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          export DOCKER_CONFIG="$RUNNER_TEMP/latex-editor-registry"
+          export DOCKER_CONFIG="$RUNNER_TEMP/axioma-registry"
           mkdir -m 700 "$DOCKER_CONFIG"
           printf 'DOCKER_CONFIG=%s\n' "$DOCKER_CONFIG" >> "$GITHUB_ENV"
           printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -160,7 +160,7 @@ jobs:
             exit 1
           fi
 
-          export DOCKER_CONFIG="$RUNNER_TEMP/latex-editor-anonymous"
+          export DOCKER_CONFIG="$RUNNER_TEMP/axioma-anonymous"
           unset DOCKER_AUTH_CONFIG
           digest=$(docker buildx imagetools inspect "$release" --format '{{printf "%s" .Manifest.Digest}}')
           test "$digest" = "$CANDIDATE_DIGEST"
