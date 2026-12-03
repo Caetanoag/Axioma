@@ -745,3 +745,20 @@ body[data-page="editor"] {
 #project-members-dialog form.dialog-actions {
 	flex-direction: row;
 }
+
+.account-profile-form {
+	display: grid;
+	gap: 0.5rem;
+	max-width: 36rem;
+	margin-top: 1rem;
+}
+.account-profile-form textarea {
+	min-height: 5rem;
+	resize: vertical;
+}
+.account-profile-form button {
+	justify-self: start;
+}
+#owner-profile-bio {
+	white-space: pre-wrap;
+}
