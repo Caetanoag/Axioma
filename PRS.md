@@ -1,6 +1,6 @@
 # Pull request specifications
 
-The IDs below are planning IDs. [ROADMAP.md](ROADMAP.md) defines the approved sequence and status. Every PR targets `main` from its own worktree. PRs 01–07 were limited to frontend parity. PRs 08–16 cover backend functionality, integration tests, and documentation. All PRs leave the database schema untouched. Open each PR with its acceptance criteria, actual verification results, and known limitations. Record any mandatory check that could not run and keep the PR in draft while it is blocked. For the backend phase, authorized maintainers can merge on GitHub after the required checks and approvals pass.
+The IDs below are planning IDs. [ROADMAP.md](ROADMAP.md) defines the approved sequence and status. Every PR uses its own worktree and ultimately targets `main`. For an authorized stack, each pending successor initially targets its predecessor's branch. PRs 01–07 were limited to frontend parity. PRs 08–16 cover backend functionality, integration tests, and documentation. PRs 17–25 expose those backend capabilities in the browser. All PRs leave the database schema untouched. Open each PR with its acceptance criteria, actual verification results, and known limitations. Record any mandatory check that could not run and keep the PR in draft while it is blocked. For the backend phase, authorized maintainers can merge on GitHub after the required checks and approvals pass.
 
 ## PR 01 — Project tags
 
@@ -259,3 +259,184 @@ The four new version tests failed against the previous API. All 104 backend test
 ### Verification results
 
 The three new fork and purge tests failed against the previous API. All 107 backend tests passed with the API, disposable PostgreSQL initialized only from `db/schema.sql`, and real compilation through `latexmk`. Coverage includes both fork permissions, private copies, transaction rollback, archive and confirmation requirements, cascades, and fork survival. The build and Biome check passed.
+
+## Frontend phase — Common acceptance criteria
+
+PRs 17–25 use the existing APIs and follow the frontend phase workflow in [ROADMAP.md](ROADMAP.md). The browser uses workspace `role` and project detail `effectiveRole` to guide controls for the default roles. The API decides access on every operation. It exposes role names, so the browser cannot derive the effective permission set of customized roles. Handle denied or stale access without showing success or losing editable drafts. Keep bigint IDs as strings and render API-provided text safely.
+
+Each PR includes relevant failing frontend tests before implementation, the matching existing API integration checks, keyboard-accessible browser verification, and a README update for the user-facing workflow. Exercise successful and denied operations with separate accounts. Record commands and results, browser scenarios, and any limitations under **Verification results**.
+
+## PR 17 — Workspace members and access controls
+
+- **Branch** `feature-workspace-members-ui` → `main`
+- **Title** `feat: manage workspace members and align access controls`
+- **Predecessor** 16
+- **Backend coverage** 08, 09
+
+Add member management to the active workspace. Align the existing dashboard and editor actions with the default permission matrix so a user's ability to save files does not expose unrelated owner actions.
+
+- [ ] List active members with username, role, and join date using `GET /workspaces/:id/members`. Workspace owners can update roles with `PATCH /workspaces/:id/members/:userId`. Owners and admins can remove eligible members with `DELETE` on that resource. Protect the current owner from direct demotion and removal.
+- [ ] Give the current owner a confirmed transfer action for another active member using `{ "role": "owner" }`. Refresh the member list and active workspace controls so the former owner immediately sees admin actions. Determine current ownership from the membership role because `owner_id` identifies the creator.
+- [ ] Apply the default roles to workspace edit, delete, and project creation controls. In the editor, allow project editors to create, save, and set the main file. Reserve file deletion, project metadata and tag changes, and archiving and restoration for owners. Preserve visibility-based reading and compilation.
+- [ ] Verify owner, admin, editor, read-only and lost-access states, including a denied action after role or access changes.
+
+**Outside scope** — Custom role administration and permission discovery endpoints.
+
+### Verification results
+
+Pending implementation. API coverage includes `rbac.test.ts` and `workspace-members.test.ts`.
+
+## PR 18 — Workspace invitations
+
+- **Branch** `feature-workspace-invitations-ui` → `main`
+- **Title** `feat: manage and accept workspace invitations in the browser`
+- **Predecessor** 17
+- **Backend coverage** 10
+
+Use the workspace and account surfaces to complete the sender and recipient flows, including a browser link that works with the existing JSON endpoints.
+
+- [ ] List invitations with pending, accepted, and expired states. Let authorized workspace users create or renew invitations by email and a supported non-owner role, and revoke pending invitations using `GET/POST /workspaces/:id/invitations` and `DELETE /workspaces/:id/invitations/:invitationId`.
+- [ ] Offer a copyable link on creation using the one-time `inviteUrl` response. Point the link at a public static invitation page with the token in its fragment. Use `GET /invite/:token` for the read-only preview and `POST /invite/:token/accept` for explicit acceptance. Preserve the destination across same-origin sign-in without placing the invitation token in a document query string, browser storage, or client logs.
+- [ ] List invitations for the signed-in account via `GET /users/me/invitations` and accept via `POST /users/me/invitations/:invitationId/accept`. Refresh invitations and make the joined workspace available in the dashboard after either acceptance path.
+- [ ] Verify a matching email, a different email, a renewed or revoked link, an expired or used invitation, and acceptance by an existing member who keeps their role.
+
+**Outside scope** — Email delivery and changes to the invitation API.
+
+### Verification results
+
+Pending implementation. API coverage includes `workspace-invitations.test.ts`.
+
+## PR 19 — Project members and direct sharing
+
+- **Branch** `feature-project-members-ui` → `main`
+- **Title** `feat: manage direct project access in the dashboard`
+- **Predecessor** 18
+- **Backend coverage** 11
+
+Let owners share private projects directly with existing accounts, including accounts outside the parent workspace.
+
+- [ ] Expose the member list and grant form through `GET/POST /projects/:id/members`. Use the account ID and the supported `editor`, `commenter`, and `reader` roles. Show useful feedback for an unavailable account or a duplicate grant.
+- [ ] Update or revoke eligible grants through `PATCH/DELETE /projects/:id/members/:userId`. Show expired grants, allow renewal, and protect the owner. Validate optional future expiration and serialize it as ISO 8601. An omitted expiration preserves the existing value on update and `null` removes the expiry.
+- [ ] Verify that a recipient outside the workspace sees the private project in **All projects** while their grant is active and loses access when it expires or is revoked. Verify role changes in the editor and denied member-management requests.
+
+**Outside scope** — A directory, email or username search, and additional sharing roles.
+
+### Verification results
+
+Pending implementation. API coverage includes `project-members.test.ts` and `rbac.test.ts`.
+
+## PR 20 — Editable user profiles
+
+- **Branch** `feature-user-profiles-ui` → `main`
+- **Title** `feat: edit and display user profiles`
+- **Predecessor** 19
+- **Backend coverage** 12
+
+Show profile fields on the account page and in the dashboard's existing owner profile dialog.
+
+- [ ] Load display name and biography with `GET /users/:id`. Keep private account information sourced from `/auth/me`. Show the username fallback and handle an empty biography.
+- [ ] Save changes via `PATCH /users/me/profile`, including the first save for an account without a profile. Trim and validate the display name at 1–100 characters, allow updating either field independently, and use `bio: null` to clear the biography. Keep the edited values on failed requests.
+- [ ] Verify first save, partial update, cleared biography, and a second account viewing the owner's public profile without seeing private account data.
+
+**Outside scope** — Avatars and editing another account's profile.
+
+### Verification results
+
+Pending implementation. API coverage includes `users.test.ts` and `account.test.ts`.
+
+## PR 21 — Shared workspace tags
+
+- **Branch** `feature-workspace-tags-ui` → `main`
+- **Title** `feat: manage shared workspace tags in the dashboard`
+- **Predecessor** 20
+- **Backend coverage** 13
+
+Make the API the source of truth for shared tags. Give authorized editors an explicit way to review and publish selected tags from the current browser's existing workspace data.
+
+- [ ] Load shared tags using `GET /workspaces/:id/tags` and render the server's canonical results. Replace them via `PUT /workspaces/:id/tags` with `{ "tags": [{ "title": "Example" }] }`, including an empty array to clear the set. Allow up to 20 trimmed titles of 1–50 characters with case-insensitive duplicate checks.
+- [ ] Import only after the user reviews the saved local tags and confirms the resulting shared set. Keep the existing shared tags in the proposed set by default. Preserve local data after import, cancellation, or an API error. Respect the workspace edit permission and keep local data distinct from the published tags.
+- [ ] Verify reload and a second browser or account reading the saved tags. Verify invalid input, denied edits, failed reads and writes, and switching workspaces during a request. If tags can be saved during workspace creation, a failed tag request must be retryable without creating a duplicate workspace.
+
+**Outside scope** — Automatic upload of local tags and global tag administration.
+
+### Verification results
+
+Pending implementation. API coverage includes `workspace-tags.test.ts` and `project-tags.test.ts`.
+
+## PR 22 — Project comment threads
+
+- **Branch** `feature-project-comments-ui` → `main`
+- **Title** `feat: discuss projects and files in the editor`
+- **Predecessor** 21
+- **Backend coverage** 14
+
+Add an editor discussion panel for project, file, and line threads with visible resolved history.
+
+- [ ] List and create threads via `GET/POST /projects/:id/comments`. Show each anchor and let users attach a thread to the project, the open file, or a positive line number in that file. Send `parentId` for replies and let the API inherit the anchor.
+- [ ] Allow eligible authors to edit their comments and the author or project owner to delete through `PATCH/DELETE /projects/:id/comments/:commentId`. Confirm deletion that removes replies.
+- [ ] Resolve or reopen the root thread through `PATCH /projects/:id/comments/:commentId/resolution` as an eligible owner, editor, or commenter under the default matrix. Keep resolved threads available to readers.
+- [ ] Verify project, file, and line anchors, replies, resolved history, read-only access, and role or author restrictions. Treat line anchors as stored positions, including when later edits make an anchor unavailable.
+
+**Outside scope** — Live updates, collaborative editing, and automatic line-anchor remapping.
+
+### Verification results
+
+Pending implementation. API coverage includes `comments.test.ts`.
+
+## PR 23 — File history and restoration
+
+- **Branch** `feature-file-versions-ui` → `main`
+- **Title** `feat: inspect and restore file versions in the editor`
+- **Predecessor** 22
+- **Backend coverage** 15
+
+Add history for the current file and an explicit **Save version** action. The existing Save and compile-time save retain their current behavior.
+
+- [ ] Use `GET /files/:id/versions` to list revisions and `GET /files/:id/versions/:versionId` to preview revision content without replacing the current draft.
+- [ ] Use `POST /files/:id/versions` for the explicit version save, with current content and an optional message. Handle `201` with a revision and `200` with `version: null` as successful saves. Explain that duplicate content or the ten-minute interval can prevent a new revision.
+- [ ] Restore via `POST /files/:id/versions/:versionId/restore`. Confirm the effect on unsaved edits before sending the request. Apply the returned file and refresh editor and history only after success, including restoration to identical content.
+- [ ] Verify read-only browsing, write restrictions, a save without a revision, a failed restore that preserves the draft, and switching files without displaying a late response in the wrong file.
+
+**Outside scope** — Automatic snapshots, background sync, and a version diff viewer.
+
+### Verification results
+
+Pending implementation. API coverage includes `file-versions.test.ts`.
+
+## PR 24 — Project forks
+
+- **Branch** `feature-project-fork-ui` → `main`
+- **Title** `feat: fork projects from the dashboard`
+- **Predecessor** 23
+- **Backend coverage** 16
+
+Let an eligible user fork an active project into a workspace where they can create projects.
+
+- [ ] Offer the action using available source role data and present destinations using workspace creation eligibility in the default role matrix. Show an empty state when no eligible destination exists.
+- [ ] Submit `POST /projects/:id/fork` with a destination `workspaceId`. Prevent duplicate submissions and refresh the destination or open the new project from the returned project ID. Show permission or availability errors and retain the selected destination for correction.
+- [ ] Explain that the fork is private, belongs to the caller, and copies current files, the main file, and project tags. Verify that the fork opens independently and that the source remains accessible as permitted.
+
+**Outside scope** — Copying memberships, comments, or revision history, and changing fork behavior in the API.
+
+### Verification results
+
+Pending implementation. API coverage includes the fork cases in `project-fork-purge.test.ts`.
+
+## PR 25 — Permanent project deletion
+
+- **Branch** `feature-project-permanent-deletion-ui` → `main`
+- **Title** `feat: permanently delete archived projects from the dashboard`
+- **Predecessor** 24
+- **Backend coverage** 16
+
+Expose irreversible deletion as a distinct single-project action in the archived list for the owner.
+
+- [ ] Require an explicit confirmation that identifies the project and explains that permanent deletion removes its content and associated history. Cancel without a mutation. On confirmation, send `DELETE /projects/:id/permanent` with `{ "confirm": true }` and prevent duplicate submissions.
+- [ ] Refresh the archived list after the `204` response. Handle stale archive state, lost access, and unavailable projects without reporting deletion. Keep Archive and Restore available through their existing workflows.
+- [ ] Verify cancellation, permission denial, stale state, and successful deletion exclusively with disposable projects. Confirm an existing fork remains accessible with its own content.
+
+**Outside scope** — Bulk permanent deletion and permanent deletion of workspaces.
+
+### Verification results
+
+Pending implementation. API coverage includes the permanent deletion cases in `project-fork-purge.test.ts`.
