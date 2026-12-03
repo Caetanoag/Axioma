@@ -17,6 +17,7 @@ import {
 	TAGS_VALIDATION_ERROR,
 	writeWorkspaceTags,
 } from "./shared/workspace-tags";
+import { showWorkspaceInvitations } from "./workspace-invitations";
 import { showWorkspaceMembers } from "./workspace-members";
 
 type Workspace = {
@@ -152,6 +153,9 @@ const workspaceSelectionCard = document.querySelector<HTMLElement>(
 const workspaceSelectionName = document.querySelector<HTMLElement>(
 	"#workspace-selection-name",
 );
+const workspaceInvitationsButton = document.querySelector<HTMLButtonElement>(
+	"#workspace-invitations-button",
+);
 const workspaceMembersButton = document.querySelector<HTMLButtonElement>(
 	"#workspace-members-button",
 );
@@ -280,6 +284,7 @@ const updateSelectionCard = (): void => {
 			);
 	}
 	const actions = workspaceActions(currentWorkspace?.role);
+	workspaceInvitationsButton?.classList.toggle("hidden", !actions.inviteMember);
 	if (editWorkspaceButton)
 		editWorkspaceButton.disabled = !showWorkspace || !actions.edit;
 	if (deleteWorkspaceButton)
@@ -568,7 +573,7 @@ const openProjectTagsDialog = async (
 		]);
 		if (signal.aborted || !dialog.open) return;
 		titles = tags.map(({ title }) => title);
-		canWrite = canEditProject(detail);
+		canWrite = canManageProject(detail.effectiveRole);
 		entry.classList.toggle("hidden", !canWrite);
 		save.classList.toggle("hidden", !canWrite);
 		renderTags();
@@ -880,6 +885,17 @@ const openEditWorkspaceDialog = async (workspaceId: string): Promise<void> => {
 		if (submitWorkspaceButton) submitWorkspaceButton.disabled = false;
 	}
 };
+
+workspaceInvitationsButton?.addEventListener("click", () => {
+	const workspace = currentWorkspace;
+	if (
+		!workspace ||
+		workspace.id !== selectedWorkspaceId ||
+		!workspaceActions(workspace.role).inviteMember
+	)
+		return;
+	showWorkspaceInvitations(workspace);
+});
 
 workspaceMembersButton?.addEventListener("click", () => {
 	const workspace = currentWorkspace;
