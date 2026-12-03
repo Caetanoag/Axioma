@@ -161,6 +161,7 @@ const workspaceDialogTitle = document.querySelector<HTMLElement>(
 );
 
 const selectedProjects = new Map<string, Project>();
+const pendingArchiveActions = new Set<string>();
 let selectedProjectDetail: ProjectDetail | undefined;
 let projectDetailRequest: AbortController | undefined;
 let projectListRequest = 0;
@@ -704,14 +705,29 @@ const loadProjects = async (): Promise<void> => {
 
 			const actionsCell = document.createElement("td");
 			if (archived && ownsProject(project)) {
+				actionsCell.classList.add("project-row-actions");
 				const restoreButton = document.createElement("button");
 				restoreButton.type = "button";
 				restoreButton.textContent = "Restore";
 				restoreButton.setAttribute("aria-label", `Restore ${project.title}`);
+				restoreButton.disabled = pendingArchiveActions.has(project.id);
 				restoreButton.addEventListener("click", () => {
-					void restoreProject(project, restoreButton);
+					void updateArchivedProject(project, actionsCell, "restore");
 				});
-				actionsCell.appendChild(restoreButton);
+
+				const purgeButton = document.createElement("button");
+				purgeButton.type = "button";
+				purgeButton.className = "account-button account-button-danger";
+				purgeButton.textContent = "Delete permanently";
+				purgeButton.setAttribute(
+					"aria-label",
+					`Permanently delete ${project.title}`,
+				);
+				purgeButton.disabled = pendingArchiveActions.has(project.id);
+				purgeButton.addEventListener("click", () => {
+					void updateArchivedProject(project, actionsCell, "delete");
+				});
+				actionsCell.append(restoreButton, purgeButton);
 			} else if (!archived) {
 				actionsCell.classList.add("project-row-actions");
 				const editorLink = document.createElement("a");
@@ -776,24 +792,50 @@ const loadProjects = async (): Promise<void> => {
 	}
 };
 
-const restoreProject = async (
+const updateArchivedProject = async (
 	project: Project,
-	button: HTMLButtonElement,
+	actions: HTMLTableCellElement,
+	operation: "restore" | "delete",
 ): Promise<void> => {
-	if (!ownsProject(project) || button.disabled) return;
-	if (!window.confirm(`Restore "${project.title}"?`)) return;
+	if (
+		!showArchived ||
+		!ownsProject(project) ||
+		pendingArchiveActions.has(project.id)
+	)
+		return;
 
-	button.disabled = true;
+	const removing = operation === "delete";
+	const confirmation = removing
+		? `Permanently delete "${project.title}"? This permanently removes its files, comments, and revision history.`
+		: `Restore "${project.title}"?`;
+	if (!window.confirm(confirmation)) return;
+
+	pendingArchiveActions.add(project.id);
+	for (const button of actions.querySelectorAll("button"))
+		button.disabled = true;
+	let message = removing
+		? `Permanently deleted "${project.title}".`
+		: `Restored "${project.title}".`;
+
 	try {
-		await apiFetch(`/projects/${project.id}/restore`, { method: "POST" });
-		await loadProjects();
-		showMessage(`Restored "${project.title}".`);
+		const path = `/projects/${project.id}`;
+		if (removing) {
+			await apiFetch<void>(`${path}/permanent`, {
+				method: "DELETE",
+				body: JSON.stringify({ confirm: true }),
+			});
+		} else {
+			await apiFetch(`${path}/restore`, { method: "POST" });
+		}
 	} catch (error) {
-		const reason = error instanceof Error ? ` ${error.message}` : "";
-		showMessage(`Unable to restore "${project.title}".${reason}`);
+		const action = removing ? "permanently delete" : "restore";
+		message = requestMessage(`Unable to ${action} "${project.title}".`, error);
 	} finally {
-		button.disabled = false;
+		pendingArchiveActions.delete(project.id);
 	}
+
+	await loadProjects();
+	showMessage(message);
 };
 
 const renderWorkspaceButtons = (workspaces: Workspace[]): void => {
