@@ -381,7 +381,7 @@ Add an editor discussion panel for project, file, and line threads with visible 
 
 ### Verification results
 
-Pending implementation. API coverage includes `comments.test.ts`.
+All 54 frontend tests and 13 applicable API integration tests passed. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium verified project, file, and line anchors, inert rendering, inherited replies, resolution and reopening, a read-only view, author edits after a role downgrade, stale positions, draft retention after a denied write, and deletion cancellation and cascades.
 
 ## PR 23 — File history and restoration
 
