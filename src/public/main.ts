@@ -4,3 +4,4 @@ import "./auth.login";
 import "./dashboard";
 import "./account";
 import "./editor";
+import "./invite";
