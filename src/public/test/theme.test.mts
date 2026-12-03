@@ -19,7 +19,7 @@ describe("theme before the stylesheet", () => {
 				new URL(`../../../public/${page}`, import.meta.url),
 				"utf8",
 			);
-			const bootstrap = html.match(/<script>([\s\S]+?)<\/script>/);
+			const bootstrap = html.match(/<script>([\s\S]+?)<\/script>/i);
 			expect(bootstrap?.[1]).toBeDefined();
 			expect(bootstrap?.index).toBeLessThan(html.indexOf('rel="stylesheet"'));
 			expect(html).not.toContain("fonts.googleapis.com");
