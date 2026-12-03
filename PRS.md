@@ -323,7 +323,7 @@ Let owners share private projects directly with existing accounts, including acc
 
 ### Verification results
 
-Pending implementation. API coverage includes `project-members.test.ts` and `rbac.test.ts`.
+All 50 frontend tests and 15 applicable API integration tests passed. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium against the live API covered account IDs, protected owners, external private sharing, a role-only update, clearing and renewing expiration, recipient access, and revocation.
 
 ## PR 20 — Editable user profiles
 
