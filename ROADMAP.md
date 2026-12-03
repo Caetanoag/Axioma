@@ -105,8 +105,8 @@ Apply the approved Axioma design to the six existing screens using HTML, CSS, an
 | 30 | Shared components and interaction states | `feature-ui-component-states` | 29 | Implemented | Merged ([PR #34](https://github.com/Caetanoag/Axioma/pull/34)) |
 | 31 | Dashboard, projects, and archive | `feature-ui-dashboard-navigation` | 30 | Implemented | Merged ([PR #35](https://github.com/Caetanoag/Axioma/pull/35)) |
 | 32 | Management, invitations, and sharing | `feature-ui-sharing-dialogs` | 31 | Implemented | Merged ([PR #36](https://github.com/Caetanoag/Axioma/pull/36)) |
-| 33 | Authentication, account, and invitation acceptance | `feature-ui-account-and-auth` | 32 | Implemented | Pending |
-| 34 | Editor layout and panes | `feature-ui-editor-layout` | 33 | Planned | Pending |
+| 33 | Authentication, account, and invitation acceptance | `feature-ui-account-and-auth` | 32 | Implemented | Merged ([PR #37](https://github.com/Caetanoag/Axioma/pull/37)) |
+| 34 | Editor layout and panes | `feature-ui-editor-layout` | 33 | Implemented | Pending |
 | 35 | Writing, keyboard, and compilation | `feature-ui-editor-writing` | 34 | Planned | Pending |
 | 36 | History and comments | `feature-ui-editor-dialogs` | 35 | Planned | Pending |
 | 37 | Visual validation and documentation | `feature-ui-v1-release-validation` | 36 | Planned | Pending |
