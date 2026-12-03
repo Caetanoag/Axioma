@@ -70,7 +70,7 @@ Expose the APIs delivered in 08–16 through the dashboard, account page, and ed
 | 19 | Project members and direct sharing | `feature-project-members-ui` | 18 | 11 | Implemented | Pending |
 | 20 | Editable user profiles | `feature-user-profiles-ui` | 19 | 12 | Implemented | Pending |
 | 21 | Shared workspace tags | `feature-workspace-tags-ui` | 20 | 13 | Implemented | Pending |
-| 22 | Project comment threads | `feature-project-comments-ui` | 21 | 14 | Planned | Pending |
+| 22 | Project comment threads | `feature-project-comments-ui` | 21 | 14 | Implemented | Pending |
 | 23 | File history and restoration | `feature-file-versions-ui` | 22 | 15 | Planned | Pending |
 | 24 | Project forks | `feature-project-fork-ui` | 23 | 16 | Planned | Pending |
 | 25 | Permanent project deletion | `feature-project-permanent-deletion-ui` | 24 | 16 | Planned | Pending |
