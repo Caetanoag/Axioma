@@ -1,4 +1,5 @@
 import { AuthService } from "./auth";
+import { isInvitationPage } from "./invitation-link";
 
 const authService = new AuthService();
 
@@ -10,7 +11,8 @@ const isPublicPage = (): boolean => {
 	return (
 		pathname === "/" ||
 		pathname.endsWith("/index.html") ||
-		pathname.endsWith("/register.html")
+		pathname.endsWith("/register.html") ||
+		isInvitationPage(pathname)
 	);
 };
 
