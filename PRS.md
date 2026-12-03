@@ -1,512 +1,512 @@
-# Especificações dos pull requests
+# Pull request specifications
 
-Os IDs abaixo identificam as etapas do planejamento. O [ROADMAP.md](ROADMAP.md) define a ordem aprovada e o andamento. Cada PR usa uma árvore de trabalho própria e tem a `main` como destino final. Em uma pilha autorizada, cada sucessor pendente aponta inicialmente para a branch do seu antecessor. Os PRs 01–07 tratam da paridade da interface. Os PRs 08–16 cobrem as funcionalidades do servidor, os testes de integração e a documentação. Os PRs 17–25 expõem essas funcionalidades no navegador. Todos os PRs preservam o esquema do banco. Abra cada PR com seus critérios de aceitação, os resultados das verificações executadas e as limitações conhecidas. Registre qualquer verificação obrigatória que não pôde ser executada e mantenha o PR como rascunho enquanto houver bloqueio. Na fase do servidor, os responsáveis autorizados podem integrar os PRs no GitHub após as verificações e aprovações exigidas.
+The IDs below are planning IDs. [ROADMAP.md](ROADMAP.md) defines the approved sequence and status. Every PR uses its own worktree and ultimately targets `main`. For an authorized stack, each pending successor initially targets its predecessor's branch. PRs 01–07 were limited to frontend parity. PRs 08–16 cover backend functionality, integration tests, and documentation. PRs 17–25 expose those backend capabilities in the browser. All PRs leave the database schema untouched. Open each PR with its acceptance criteria, actual verification results, and known limitations. Record any mandatory check that could not run and keep the PR in draft while it is blocked. For the backend phase, authorized maintainers can merge on GitHub after the required checks and approvals pass.
 
-## PR 01 — Etiquetas de projeto
+## PR 01 — Project tags
 
 - **Branch** `feature-project-tags-ui` → `main`
-- **Título** `feat: manage project tags in the dashboard`
-- **Antecessor** Nenhum
+- **Title** `feat: manage project tags in the dashboard`
+- **Predecessor** None
 
-Exiba no painel as etiquetas de projeto fornecidas pela API. Use as etiquetas presentes nas respostas de listagem para preencher as linhas e consulte ou substitua as etiquetas do projeto selecionado com `GET` e `PUT /projects/:id/tags`.
+Display API-backed project tags in the dashboard. Use tags embedded in list responses for project rows, and read and replace the selected project's tags through `GET` and `PUT /projects/:id/tags`.
 
-- [ ] Projetos ativos exibem suas etiquetas. Para projetos arquivados, as etiquetas vêm da listagem de projetos arquivados.
-- [ ] Proprietários e editores podem adicionar, remover e limpar etiquetas. Papéis com acesso de leitura podem consultá-las. Após salvar e após recarregar a página, exiba os títulos e a ordem devolvidos pelo servidor.
-- [ ] Aceite até 20 etiquetas de 1 a 50 caracteres após remover espaços nas extremidades. Rejeite duplicatas independentemente de maiúsculas e minúsculas, preserve a entrada em caso de falha e informe erros de validação ou permissão.
-- [ ] As etiquetas de espaço de trabalho que já estavam no navegador continuam funcionando de forma independente.
+- [ ] Active projects display their tags. Archived rows display tags from the archive listing.
+- [ ] An owner or editor can add, remove, and clear tags. Read-only roles can view them. After saving, show the server's canonical tag titles and order, including after reload.
+- [ ] Accept up to 20 tags of 1–50 characters after trimming. Reject case-insensitive duplicates, retain input on failure, and show validation or permission feedback.
+- [ ] Existing browser-local workspace tags continue to work independently.
 
-Verifique criação, substituição, limpeza, acesso de leitura e recarregamento. A administração global de etiquetas e mudanças nas etiquetas de espaço de trabalho ficam fora do escopo.
+Verify create, replace, clear, read-only access, and reload. Global tag administration and workspace tag changes are outside scope.
 
-### Resultados da verificação
+### Verification results
 
-O [PR #1](https://github.com/Caetanoag/LaTeX-Editor/pull/1) foi integrado à `main` no GitHub. A compilação do código para o navegador e as verificações do Biome e do CodeQL passaram. Passaram os 22 testes existentes da interface e 15 testes de integração de etiquetas e arquivamento pela API. A verificação no Chromium cobriu alterações por proprietários e editores, os títulos retornados pelo servidor após recarregar, mensagens de duplicidade, acesso de leitura, visibilidade no arquivo e limpeza de etiquetas.
+[PR #1](https://github.com/Caetanoag/LaTeX-Editor/pull/1) was merged into `main` on GitHub. The browser build, Biome check, and GitHub CodeQL checks passed. All 22 existing frontend tests and 15 project tag and archive API integration tests passed. Chromium verification covered owner and editor updates, canonical titles after reload, duplicate feedback, read-only access, archive visibility, and clearing tags.
 
-## PR 02 — Permissões de projeto
+## PR 02 — Project permissions
 
 - **Branch** `feature-project-permissions-ui` → `main`
-- **Título** `fix: align project actions with API permissions`
-- **Antecessor** 01
+- **Title** `fix: align project actions with API permissions`
+- **Predecessor** 01
 
-Use `effectiveRole` de `GET /projects/:id` para determinar se a conta pode editar o projeto ativo. Para arquivar e restaurar, compare o `owner_id` da listagem com a identidade de `GET /auth/me`, tratando os IDs como strings. Para projetos arquivados, use a listagem de arquivados, pois a consulta individual retorna 404.
+Use the active project's `effectiveRole` from `GET /projects/:id` to determine whether the account can edit it. For archive and restore, compare the project list's `owner_id` with the identity from `GET /auth/me` using string IDs. Use the archived list for archived projects, whose detail endpoint returns 404.
 
-- [ ] Proprietários e editores podem editar os metadados do projeto. Somente proprietários podem arquivar ou restaurar. Usuários com acesso de leitura podem abrir projetos ativos.
-- [ ] Uma seleção mista arquiva somente os projetos elegíveis e informa o alcance da operação antes da confirmação.
-- [ ] Após um arquivamento parcialmente bem-sucedido, atualize a lista e informe quais operações falharam. Exiba a rejeição do servidor se o acesso mudar entre a seleção e o envio.
+- [ ] Owners and editors can edit project metadata. Only owners can archive or restore. Users with read access can still open active projects.
+- [ ] Mixed selections apply archive only to eligible projects and make that scope clear before confirmation.
+- [ ] After a partially successful archive, refresh the list and report which operations failed. Surface a server rejection if access changes between selection and submission.
 
-Verifique os cenários de proprietário, editor, leitor e seleção mista. As regras de permissão e o gerenciamento de membros ficam fora do escopo.
+Verify owner, editor, read-only, and mixed-selection scenarios. Changes to permission rules and membership management are outside scope.
 
-### Resultados da verificação
+### Verification results
 
-O [PR #2](https://github.com/Caetanoag/LaTeX-Editor/pull/2) foi integrado à `main` no GitHub. Passaram a compilação do código para o navegador, a verificação do Biome, os 22 testes existentes da interface e 20 testes de integração de projetos, arquivamento e etiquetas pela API. O Chromium cobriu controles de proprietário e editor, navegação em modo de leitura, seleção mista, falha parcial após mudança de proprietário e restauração restrita aos proprietários.
+[PR #2](https://github.com/Caetanoag/LaTeX-Editor/pull/2) was merged into `main` on GitHub. The browser build, Biome check, 22 existing frontend tests, and 20 project, archive, and tag API integration tests passed. Chromium verification covered owner and editor controls, read-only navigation, mixed selection, a partial failure after an ownership change, and owner-only restoration.
 
-## PR 03 — Todos os projetos acessíveis
+## PR 03 — All accessible projects
 
 - **Branch** `feature-all-accessible-projects` → `main`
-- **Título** `feat: list all projects accessible to the account`
-- **Antecessor** 02
+- **Title** `feat: list all projects accessible to the account`
+- **Predecessor** 02
 
-Adicione uma visualização ao painel baseada em `GET /projects` sem `workspaceId`. Preserve o filtro por espaço de trabalho e use `archived=true` na listagem geral dos projetos arquivados.
+Add a dashboard view backed by `GET /projects` without `workspaceId`. Preserve the existing workspace-filtered view and use `archived=true` for the general archived list.
 
-- [ ] Uma conta autenticada consegue encontrar os projetos acessíveis em vários espaços de trabalho, incluindo projetos públicos e projetos dos quais é membro direto, mesmo que a lista de espaços de trabalho esteja vazia.
-- [ ] O projeto continua acessível quando a conta não pode consultar os detalhes do workspace. A interface exibe os estados de carregamento, lista vazia e erro.
-- [ ] Trocar de espaço de trabalho ou alternar a visualização de arquivados durante uma requisição mantém a seleção mais recente na tela. A criação de projetos continua exigindo um espaço de trabalho ativo na visualização filtrada.
-- [ ] A visualização geral e a filtrada por espaço de trabalho aplicam as mesmas permissões definidas no PR 02.
+- [ ] An authenticated account can find accessible projects across workspaces, including public projects and projects it belongs to directly, even when its workspace list is empty.
+- [ ] A project remains reachable when its workspace details are unavailable to the account. The view shows loading, empty, and error states.
+- [ ] Switching the workspace or archive view during a request keeps the latest selection on screen. Project creation still requires an active workspace in the workspace-filtered view.
+- [ ] General and workspace-filtered views use the same action permissions from PR 02.
 
-Verifique a visualização geral com projetos de vários espaços de trabalho e com uma conta sem workspace. A navegação anônima e mudanças nas associações de membros ficam fora do escopo.
+Verify the general view with projects from multiple workspaces and with an account that has no workspace. Anonymous browsing and membership changes are outside scope.
 
-### Resultados da verificação
+### Verification results
 
-O [PR #3](https://github.com/Caetanoag/LaTeX-Editor/pull/3) foi integrado à `main` no GitHub. Passaram a compilação do código para o navegador, a verificação do Biome, os 22 testes existentes da interface e 20 testes de integração de projetos, arquivamento e etiquetas pela API. O Chromium cobriu uma conta sem espaço de trabalho, projetos públicos e compartilhados diretamente, filtragem por espaço de trabalho, estados de carregamento, lista vazia e erro, respostas atrasadas e permissões em projetos arquivados.
+[PR #3](https://github.com/Caetanoag/LaTeX-Editor/pull/3) was merged into `main` on GitHub. The browser build, Biome check, 22 existing frontend tests, and 20 project, archive, and tag API integration tests passed. Chromium verification covered a no-workspace account, public and directly shared projects, workspace filtering, loading, empty and error states, delayed responses, and archived project permissions.
 
-## PR 04 — Operações de arquivo no editor
+## PR 04 — Editor file operations
 
 - **Branch** `feature-editor-file-operations` → `main`
-- **Título** `fix: align editor file operations with API constraints`
-- **Antecessor** 03
+- **Title** `fix: align editor file operations with API constraints`
+- **Predecessor** 03
 
-Mantenha os fluxos de listagem, abertura, criação, salvamento, definição do arquivo principal e exclusão. Aplique as restrições de caminho e conteúdo da API de arquivos e trate alterações ainda não salvas ao processar as respostas.
+Keep the existing list, open, create, save, set-main, and delete flows. Reflect the current path and content constraints from the file API and manage unsaved changes when applying responses.
 
-- [ ] A criação valida o caminho absoluto, os caracteres e extensões permitidos (`.tex`, `.bib`, `.sty`, `.cls`, `.txt`) e o limite de 255 caracteres do caminho. O salvamento respeita o limite de 500.000 caracteres da API para o conteúdo.
-- [ ] Caminhos duplicados e rejeições da API mantêm o formulário ou o conteúdo do editor disponível para correção. Contas com acesso de leitura podem abrir arquivos, e os controles de escrita seguem o papel efetivo.
-- [ ] Trocar de arquivo ou sair do editor avisa quando a operação descartaria alterações. Uma resposta atrasada de abertura ou salvamento preserva a seleção mais recente e o estado das edições posteriores.
-- [ ] A árvore de arquivos reflete o estado do servidor após definir ou excluir o arquivo principal. Se a API rejeitar a exclusão do único arquivo principal, mantenha-o selecionado e informe o conflito. Se a exclusão deixar o projeto sem arquivo principal, indique a situação e permita que um usuário autorizado escolha outro arquivo.
+- [ ] File creation validates the absolute path, allowed characters and extensions (`.tex`, `.bib`, `.sty`, `.cls`, `.txt`), and 255-character path limit. Save respects the API's 500,000-character content limit.
+- [ ] Duplicate paths and API rejections leave the form or editor input available for correction. Read-only accounts can open files, and write controls follow the effective role.
+- [ ] Switching files or leaving the editor warns when it would discard edits. A late file-open or save response cannot overwrite a newer editor selection or mark newer edits as saved.
+- [ ] The file tree reflects server state after setting or deleting the main file. If the API rejects deletion of the sole main file, keep it selected and show the conflict. If deletion leaves a project without a main file, show that state and allow an authorized user to select a replacement.
 
-Verifique caminhos aninhados, caminhos inválidos, nomes duplicados, ações conflitantes no arquivo principal e interações simultâneas no editor. Renomear, mover, enviar arquivos binários e consultar o histórico de versões ficam fora do escopo.
+Verify nested paths, invalid paths, duplicate names, conflicting main-file actions, and concurrent editor interactions. Rename, move, binary uploads, and file version history are outside scope.
 
-### Resultados da verificação
+### Verification results
 
-O [PR #4](https://github.com/Caetanoag/LaTeX-Editor/pull/4) foi integrado à `main` no GitHub. Passaram a compilação do código para o navegador, a verificação do Biome, os 40 testes unitários existentes e 10 testes de integração de arquivos e projetos pela API. O Chromium cobriu limites de caminho e conteúdo, mensagens de conflito, preservação de edições ainda não salvas, respostas atrasadas, substituição do arquivo principal e controles em modo de leitura.
+[PR #4](https://github.com/Caetanoag/LaTeX-Editor/pull/4) was merged into `main` on GitHub. The browser build, Biome check, 40 existing unit tests, and 10 file and project API integration tests passed. Chromium verification covered path and content limits, conflict feedback, preservation of unsaved edits, delayed responses, main file replacement, and read-only controls.
 
-## PR 05 — Compilação e PDF
+## PR 05 — Compilation and PDF
 
 - **Branch** `feature-compilation-pdf-ui` → `main`
-- **Título** `feat: show compilation status and PDF details`
-- **Antecessor** 04
+- **Title** `feat: show compilation status and PDF details`
+- **Predecessor** 04
 
-Use `POST /files/:id/compile` e mostre o arquivo principal que o servidor vai compilar. O servidor compila os arquivos salvos e usa o arquivo principal do projeto como ponto de entrada.
+Use `POST /files/:id/compile` and show the main file that the server will compile. The server compiles the saved project files and resolves its entry point from the project's main file.
 
-- [ ] Com um arquivo principal válido, a compilação funciona a partir de um arquivo secundário e de uma sessão com acesso de leitura ao projeto. Quando o usuário autorizado precisa salvar, o salvamento termina antes do início da compilação. Uma falha ao salvar interrompe a requisição.
-- [ ] A ausência de arquivo principal gera uma mensagem com orientação. Durante a compilação, a interface impede requisições duplicadas.
-- [ ] Uma resposta bem-sucedida com o PDF atualiza a prévia. Quando disponíveis, use `Content-Disposition` para o nome do PDF e `X-Compile-Duration-Ms` para o tempo decorrido.
-- [ ] Exiba o registro de compilação para `422 compile_error` e informe o tempo limite excedido para `504 compile_timeout`. Limpe registros anteriores quando chegarem novos resultados. Após uma falha, os controles permitem outra tentativa.
+- [ ] With a valid main file, compilation works from a secondary file and from a read-only session with access to the project. An authorized user's required save completes before compilation starts. A failed save stops the request.
+- [ ] Missing main files show actionable feedback. While compiling, the UI prevents duplicate requests.
+- [ ] A successful PDF response updates the preview. Use `Content-Disposition` for the PDF's filename and `X-Compile-Duration-Ms` for elapsed time when available.
+- [ ] Show a `422 compile_error` with its log and a `504 compile_timeout` with timeout feedback. Old logs clear as new results arrive. After a failure, the controls allow another attempt.
 
-Verifique a geração de um PDF real com vários arquivos e um erro do compilador com `latexmk`. Uma resposta `504` controlada pode cobrir o tratamento do tempo limite nos testes da interface. As configurações do compilador e as mudanças na execução pelo servidor ficam fora do escopo.
+Verify a real multi-file PDF and a compiler error with `latexmk`. A controlled `504` response can cover timeout handling in frontend tests. Compiler settings and server execution changes are outside scope.
 
-### Resultados da verificação
+### Verification results
 
-O [PR #5](https://github.com/Caetanoag/LaTeX-Editor/pull/5) foi integrado à `main` no GitHub. Passaram a compilação do código para o navegador, a verificação do Biome, os 40 testes unitários existentes e sete testes de integração de compilação e arquivos pela API. O Chromium cobriu um PDF real com vários arquivos e o capítulo salvo, nome e duração, uma falha ao salvar, um erro real do compilador, uma resposta controlada de tempo limite excedido e a compilação em modo de leitura.
+[PR #5](https://github.com/Caetanoag/LaTeX-Editor/pull/5) was merged into `main` on GitHub. The browser build, Biome check, 40 existing unit tests, and seven compilation and file API integration tests passed. Chromium verification covered a real multi-file PDF with the saved chapter, filename and duration, a failed save, a real compiler error, a controlled timeout response, and compilation from read-only access.
 
-## PR 06 — Estados de conta e sessão
+## PR 06 — Account and session states
 
 - **Branch** `feature-account-session-states` → `main`
-- **Título** `fix: distinguish invalid sessions from account request failures`
-- **Antecessor** 05
+- **Title** `fix: distinguish invalid sessions from account request failures`
+- **Predecessor** 05
 
-Alinhe a página de conta, o painel e o editor às respostas de erro existentes e ao fluxo de redirecionamento para a tela de login nas páginas protegidas.
+Align the account, dashboard, and editor with the existing error response and the page guard's return-to-login flow.
 
-- [ ] Uma sessão expirada ou revogada limpa a autenticação local e direciona à tela de login. Uma página protegida mantém um caminho local seguro para o retorno.
-- [ ] Uma senha incorreta durante a exclusão da conta exibe a mensagem de `invalid_credentials` e preserva a sessão atual mesmo com a resposta HTTP 401.
-- [ ] Falhas de permissão, validação e requisições que falham temporariamente são exibidas no contexto da operação e preservam uma sessão válida. A consulta dos dados da conta pode ser repetida após uma falha temporária.
-- [ ] Listar sessões, revogar a sessão atual ou outra sessão, sair da sessão atual, encerrar todas as sessões e excluir a conta preservam o comportamento de sucesso existente.
+- [ ] An expired or revoked session clears local authentication and redirects to login. A protected page retains a safe local return path.
+- [ ] An incorrect password when deleting an account shows `invalid_credentials` feedback and preserves the current session, even though the response is HTTP 401.
+- [ ] Permission, validation, and transient request failures surface in context and preserve a valid session. Account data can be retried after a temporary failure.
+- [ ] Listing sessions, revoking the current or another session, logging out, logging out everywhere, and deleting an account preserve their existing successful behavior.
 
-Verifique duas sessões, uma sessão revogada, senha incorreta ao excluir a conta e falhas temporárias da API. Mudanças no armazenamento de tokens, nas configurações da conta e nas rotas de autenticação ficam fora do escopo.
+Verify two sessions, a revoked session, an incorrect deletion password, and transient API failures. Changes to token storage, account settings, and authentication endpoints are outside scope.
 
-### Resultados da verificação
+### Verification results
 
-O [PR #6](https://github.com/Caetanoag/LaTeX-Editor/pull/6) foi integrado à `main` no GitHub. Passaram a compilação do código para o navegador, a verificação do Biome, os 40 testes unitários existentes e 15 testes de integração de autenticação e conta. O Chromium cobriu uma nova tentativa após falha temporária, a resposta de senha incorreta, sessões expiradas e revogadas, o retorno seguro ao editor e o sucesso das ações de conta e sessão.
+[PR #6](https://github.com/Caetanoag/LaTeX-Editor/pull/6) was merged into `main` on GitHub. The browser build, Biome check, 40 existing unit tests, and 15 authentication and account integration tests passed. Chromium verification covered retry after a temporary failure, the incorrect-password response, expired and revoked sessions, a safe return to the editor, and successful account and session actions.
 
-## PR 07 — Perfil do proprietário do projeto
+## PR 07 — Project owner profile
 
 - **Branch** `feature-project-owner-profile` → `main`
-- **Título** `feat: show project owner profiles in the dashboard`
-- **Antecessor** 06
+- **Title** `feat: show project owner profiles in the dashboard`
+- **Predecessor** 06
 
-Permita abrir o perfil a partir do nome do proprietário no painel de projetos e exiba a resposta existente de `GET /users/:id`.
+Make the owner name actionable and display the existing `GET /users/:id` response from the project dashboard.
 
-- [ ] Um usuário autenticado pode abrir o perfil do proprietário em modo de leitura a partir de uma linha de projeto e ver o nome de usuário, a data de criação da conta e a última entrada quando disponível.
-- [ ] Informe quando a última entrada ou o perfil estiver indisponível. Uma falha ao carregar o perfil mantém a lista de projetos e a navegação pelo editor utilizáveis.
-- [ ] O controle funciona pelo teclado e exibe somente os campos públicos do perfil retornados pela rota.
+- [ ] An authenticated user can open an owner's read-only profile from a project row and see the username, account creation date, and last login when present.
+- [ ] A missing last login or unavailable profile has clear feedback. A profile failure leaves the project list and editor navigation usable.
+- [ ] The control is keyboard accessible and displays only the public profile fields returned by the endpoint.
 
-Verifique o perfil de outra conta, a ausência de uma última entrada e um usuário indisponível. A edição do perfil e a busca em um diretório de usuários ficam fora do escopo.
+Verify another account's profile, an absent last login, and an unavailable user. Profile editing and user directory search are outside scope.
 
-### Resultados da verificação
+### Verification results
 
-O [PR #7](https://github.com/Caetanoag/LaTeX-Editor/pull/7) foi integrado à `main` no GitHub. Passaram a compilação do código para o navegador, as verificações do Biome e do CodeQL, os 40 testes unitários existentes e 14 testes de integração de usuários, projetos e arquivamento pela API. O Chromium cobriu o perfil de outra conta, acesso pelo teclado e restauração do foco, ausência de última entrada e navegação para o editor após uma resposta 404 atrasada.
+[PR #7](https://github.com/Caetanoag/LaTeX-Editor/pull/7) was merged into `main` on GitHub. The browser build, Biome check, GitHub CodeQL checks, 40 existing unit tests, and 14 user, project, and archive API integration tests passed. Chromium verification covered another account's profile, keyboard access and focus restoration, missing last login, and editor navigation after a delayed 404 response.
 
-## PR 08 — Permissões definidas no banco de dados
+## PR 08 — Database-backed permissions
 
 - **Branch** `feature-backend-rbac` → `main`
-- **Título** `feat: enforce database role permissions in the API`
-- **Antecessor** 07
+- **Title** `feat: enforce database role permissions in the API`
+- **Predecessor** 07
 
-- [x] Autorize as operações existentes em espaços de trabalho e projetos com `roles`, `permissions` e `role_permissions`. Preserve os formatos de resposta da API.
-- [x] Confira o escopo do papel e o vencimento da associação ao projeto na listagem, na consulta individual, nas etiquetas, nos arquivos e na compilação.
-- [x] Preserve a leitura e a compilação por usuários autenticados em projetos públicos e por membros do espaço de trabalho em projetos visíveis ao workspace.
-- [x] Permita que editores salvem arquivos. No papel de editor padrão, negue a edição de metadados do projeto, a substituição de etiquetas e a exclusão de arquivos.
-- [x] Oculte projetos ativos e arquivados de espaços de trabalho excluídos logicamente.
+- [x] Authorize existing workspace and project operations using `roles`, `permissions`, and `role_permissions`. Preserve API response formats.
+- [x] Check role scope and project membership expiration on project listing, detail, tags, files, and compilation.
+- [x] Preserve authenticated reading and compilation for public projects and for workspace members on workspace-visible projects.
+- [x] Allow editors to save files. Deny edits to project metadata, tag replacement, and file deletion under the default editor role.
+- [x] Hide active and archived projects of soft-deleted workspaces.
 
-### Resultados da verificação
+### Verification results
 
-Os seis testes de integração de controle de acesso por papéis falharam na API original e passaram com a implementação. A suíte completa do servidor passou nos 76 testes com a API, PostgreSQL descartável inicializado com `db/schema.sql` e compilação real de PDF via `latexmk`. A verificação do Biome e a compilação do código para o navegador passaram. O diff do PR contém apenas mudanças no servidor, nos testes e na documentação.
+The six RBAC integration tests failed against the original API and passed with the implementation. The complete backend suite passed all 76 tests with the API, a disposable PostgreSQL database initialized from `db/schema.sql`, and real PDF compilation through `latexmk`. The Biome check and browser build passed. The PR diff contains backend, tests, and documentation only.
 
-## PR 09 — Membros do espaço de trabalho
+## PR 09 — Workspace members
 
 - **Branch** `feature-workspace-members` → `main`
-- **Título** `feat: manage workspace members`
-- **Antecessor** 08
+- **Title** `feat: manage workspace members`
+- **Predecessor** 08
 
-- [x] Adicione `GET /workspaces/:id/members` e `PATCH` e `DELETE /workspaces/:id/members/:userId`.
-- [x] Aplique `workspace.member.update_role` e `workspace.member.remove`. Rejeite papéis de outros escopos e proteja o proprietário de alterações genéricas de papel e de remoção.
-- [x] Transfira a propriedade a um membro ativo em uma transação, passe o proprietário anterior para `admin` e mantenha `workspaces.owner_id` como o ID do criador.
+- [x] Add `GET /workspaces/:id/members` and `PATCH` and `DELETE /workspaces/:id/members/:userId`.
+- [x] Apply `workspace.member.update_role` and `workspace.member.remove`. Reject roles from other scopes and protect the owner from generic role changes and removal.
+- [x] Transfer ownership to an active member in a transaction, demote the previous owner to `admin`, and keep `workspaces.owner_id` as the creator ID.
 
-### Resultados da verificação
+### Verification results
 
-Os quatro testes de integração iniciais demonstraram que as rotas de membros estavam ausentes na API anterior. A suíte completa do servidor passou nos 81 testes com a API, PostgreSQL descartável inicializado com `db/schema.sql` e compilação real com `latexmk`. Os cinco testes de membros incluem transferências simultâneas e exclusão de espaço de trabalho concorrente com uma transferência. A verificação do Biome e a compilação do código para o navegador passaram.
+The four initial integration tests demonstrated that the previous API lacked the member endpoints. The complete backend suite passed all 81 tests with the API, disposable PostgreSQL initialized from `db/schema.sql`, and real `latexmk` compilation. The five membership tests include concurrent transfers and workspace deletion racing with a transfer. The Biome check and browser build passed.
 
-## PR 10 — Convites para espaços de trabalho
+## PR 10 — Workspace invitations
 
 - **Branch** `feature-workspace-invitations` → `main`
-- **Título** `feat: invite users to workspaces`
-- **Antecessor** 09
+- **Title** `feat: invite users to workspaces`
+- **Predecessor** 09
 
-- [x] Gerencie convites por `/workspaces/:id/invitations`. A renovação substitui o convite pendente para o mesmo espaço de trabalho e endereço de e-mail. A revogação remove somente convites pendentes.
-- [x] Armazene o hash de um token aleatório e revele o link `/invite/:token` somente na criação. A consulta pelo link é uma operação de leitura.
-- [x] Permita que usuários autenticados listem convites pendentes para o próprio e-mail e aceitem um convite pelo ID ou por `POST /invite/:token/accept`.
-- [x] Valide o endereço de e-mail, o escopo do papel e a expiração. Registre a associação ao espaço de trabalho e a aceitação na mesma transação. Teste a aceitação concorrente e a divergência do endereço de e-mail.
+- [x] Manage invitations through `/workspaces/:id/invitations`. Renewal replaces a pending invitation for the same workspace and email. Revocation removes only pending invitations.
+- [x] Store a hash of a random token and expose the link `/invite/:token` only on creation. Looking up the link is read-only.
+- [x] Let authenticated users list pending invitations for their own email and accept one by ID or through `POST /invite/:token/accept`.
+- [x] Validate email, role scope, and expiration. Record membership and acceptance in one transaction and test concurrent acceptance and an email mismatch.
 
-### Resultados da verificação
+### Verification results
 
-Os cinco testes de integração de convites falharam na API anterior e passaram após a implementação. A suíte completa do servidor passou nos 86 testes com a API e PostgreSQL descartável inicializado apenas com `db/schema.sql`, com compilação real via `latexmk`. A verificação do Biome e a compilação do código para o navegador passaram.
+The five invitation integration tests failed against the previous API and passed after implementation. The complete backend suite passed all 86 tests against the API and a disposable PostgreSQL database initialized only with `db/schema.sql`, with real compilation through `latexmk`. The Biome check and browser build passed.
 
-## PR 11 — Membros do projeto
+## PR 11 — Project members
 
 - **Branch** `feature-project-members` → `main`
-- **Título** `feat: manage project members`
-- **Antecessor** 10
+- **Title** `feat: manage project members`
+- **Predecessor** 10
 
-- [x] Adicione listagem e concessões em `/projects/:id/members` e alterações e remoções em `/projects/:id/members/:userId`.
-- [x] Permita que o proprietário do projeto conceda os papéis `editor`, `commenter` ou `reader` a contas existentes, com expiração opcional. Proteja a associação do proprietário.
-- [x] Conceda acesso a projetos privados enquanto a associação estiver ativa, independentemente de o usuário ser membro do espaço de trabalho do projeto. Verifique isolamento e expiração.
+- [x] Add listing and grants at `/projects/:id/members` and updates and removal at `/projects/:id/members/:userId`.
+- [x] Let the project owner grant existing accounts `editor`, `commenter`, or `reader` with optional expiration. Protect the owner membership.
+- [x] Grant access to private projects while membership is active, regardless of membership in the parent workspace. Verify isolation and expiration.
 
-### Resultados da verificação
+### Verification results
 
-Os quatro testes de integração de membros de projeto falharam na API anterior e passaram após a implementação. A suíte completa do servidor passou nos 90 testes com a API e PostgreSQL descartável inicializado apenas com `db/schema.sql`, com compilação real via `latexmk`. A verificação do Biome e a compilação do código para o navegador passaram.
+The four project member integration tests failed against the previous API and passed after implementation. The complete backend suite passed all 90 tests against the API and a disposable PostgreSQL database initialized only with `db/schema.sql`, with real compilation through `latexmk`. The Biome check and browser build passed.
 
-## PR 12 — Perfis de usuário editáveis
+## PR 12 — Editable user profiles
 
 - **Branch** `feature-user-profiles` → `main`
-- **Título** `feat: allow users to edit their profiles`
-- **Antecessor** 11
+- **Title** `feat: allow users to edit their profiles`
+- **Predecessor** 11
 
-- [x] Adicione `display_name` e `bio` às respostas autenticadas de `GET /users/:id`. Use o nome de usuário como nome de exibição para contas sem perfil.
-- [x] Adicione `PATCH /users/me/profile` para a conta autenticada e crie o perfil no primeiro salvamento.
+- [x] Add `display_name` and `bio` to authenticated `GET /users/:id` responses. Default the display name to the username for accounts without a profile.
+- [x] Add `PATCH /users/me/profile` for the authenticated account and create its profile on the first save.
 
-### Resultados da verificação
+### Verification results
 
-Os três novos testes de integração de perfis falharam na API anterior. Todos os 32 testes que cobrem usuários, autenticação, contas, convites para espaços de trabalho e membros de projeto passaram com a API e PostgreSQL descartável inicializado apenas com `db/schema.sql`. A verificação do Biome e a compilação do código para o navegador passaram.
+The three new profile integration tests failed against the previous API. All 32 tests covering users, authentication, accounts, workspace invitations, and project membership passed with the API and disposable PostgreSQL initialized only from `db/schema.sql`. The Biome check and browser build passed.
 
-## PR 13 — Etiquetas de espaço de trabalho
+## PR 13 — Workspace tags
 
 - **Branch** `feature-workspace-tags` → `main`
-- **Título** `feat: manage workspace tags in the API`
-- **Antecessor** 12
+- **Title** `feat: manage workspace tags in the API`
+- **Predecessor** 12
 
-- [x] Adicione `GET` e `PUT /workspaces/:id/tags` com o formato das etiquetas de projeto.
-- [x] Substitua os vínculos de etiquetas do espaço de trabalho em uma transação, permitindo limpá-los com uma lista vazia. Preserve os registros e vínculos de etiquetas usados por outros espaços de trabalho e projetos.
+- [x] Add `GET` and `PUT /workspaces/:id/tags` using the project tag format.
+- [x] Replace workspace tag links transactionally, including clearing them with an empty list. Preserve tag records and links used by other workspaces and projects.
 
-### Resultados da verificação
+### Verification results
 
-Os três testes de etiquetas de espaço de trabalho falharam na API anterior. Os 32 testes de integração afetados passaram com a API e PostgreSQL descartável inicializado apenas com `db/schema.sql`. A cobertura inclui permissões, preservação de etiquetas compartilhadas, substituições concorrentes e a requisição de verificação prévia do PUT. A verificação do Biome e a compilação do código para o navegador passaram.
+The three workspace tag tests failed against the previous API. All 32 affected integration tests passed against the API and disposable PostgreSQL initialized only with `db/schema.sql`. Coverage includes permission checks, shared tag preservation, overlapping replacements, and PUT preflight. The Biome check and browser build passed.
 
-## PR 14 — Comentários de projeto
+## PR 14 — Project comments
 
 - **Branch** `feature-project-comments` → `main`
-- **Título** `feat: add project comment threads`
-- **Antecessor** 13
+- **Title** `feat: add project comment threads`
+- **Predecessor** 13
 
-- [x] Adicione listagem e criação em `/projects/:id/comments`, alterações e exclusão por `:commentId` e `PATCH /projects/:id/comments/:commentId/resolution`.
-- [x] Aceite âncoras de projeto, arquivo e linha. As respostas herdam a âncora da conversa. Rejeite âncoras ou comentários pai de outro projeto ou de contextos incompatíveis.
-- [x] Permita que autores com acesso ativo editem os próprios comentários. Permita que o autor ou o proprietário do projeto exclua o comentário. Exija `project.comment.resolve` para resolver e reabrir conversas e preserve no histórico as conversas resolvidas.
+- [x] Add listing and creation at `/projects/:id/comments`, updates and deletion by `:commentId`, and `PATCH /projects/:id/comments/:commentId/resolution`.
+- [x] Support project, file, and line anchors. Replies inherit their thread anchor. Reject anchors and parents from another project or mismatched contexts.
+- [x] Let active authors edit their comments. Let the author or project owner delete a comment. Require `project.comment.resolve` for resolution and reopening and retain resolved threads in history.
 
-### Resultados da verificação
+### Verification results
 
-Os quatro novos testes de comentários falharam na API anterior e passaram após a implementação. Os 36 testes de integração afetados passaram com a API e PostgreSQL descartável inicializado com `db/schema.sql`. A cobertura inclui herança de âncoras, isolamento entre projetos, permissões do autor, resolução e preservação das conversas resolvidas. A verificação do Biome e a compilação do código para o navegador passaram.
+The four new comment tests failed against the previous API and passed after implementation. All 36 affected integration tests passed against the API and disposable PostgreSQL initialized from `db/schema.sql`. Coverage includes anchor inheritance, project isolation, author permissions, resolution, and retention of resolved threads. The Biome check and browser build passed.
 
-## PR 15 — Histórico de arquivos
+## PR 15 — File history
 
 - **Branch** `feature-file-versions` → `main`
-- **Título** `feat: track and restore file versions`
-- **Antecessor** 14
+- **Title** `feat: track and restore file versions`
+- **Predecessor** 14
 
-- [x] Adicione `GET` e `POST /files/:id/versions`, a consulta por `:versionId` e `POST /files/:id/versions/:versionId/restore`.
-- [x] Salve o conteúdo do arquivo e a versão elegível na mesma transação. Evite duplicatas de conteúdo idêntico em versões consecutivas e imponha um intervalo mínimo de dez minutos entre os pedidos de criação de versão do cliente.
-- [x] Derive `version_hash` da versão anterior e do conteúdo. Serialize as escritas e restaurações por arquivo. Restaurar conteúdo diferente cria uma versão imediatamente.
+- [x] Add `GET` and `POST /files/:id/versions`, a lookup by `:versionId`, and `POST /files/:id/versions/:versionId/restore`.
+- [x] Save the file content and eligible snapshot in one transaction. Deduplicate consecutive identical content and enforce a ten-minute minimum interval between client-requested snapshots.
+- [x] Derive `version_hash` from the previous revision and content. Serialize writes and restoration per file. Restoring different content creates a revision immediately.
 
-### Resultados da verificação
+### Verification results
 
-Os quatro novos testes de versões falharam na API anterior. Os 104 testes do servidor passaram com PostgreSQL inicializado apenas com o esquema e compilação real com `latexmk`. A compilação e a verificação do Biome passaram. Os testes cobrem o intervalo mínimo, a eliminação de duplicatas, a cadeia de hashes, salvamentos simultâneos, restauração, permissões e reversão da transação.
+The four new version tests failed against the previous API. All 104 backend tests passed with schema-only PostgreSQL and real `latexmk` compilation. The build and Biome check passed. Tests cover cooldown, deduplication, the hash chain, concurrent saves, restoration, permission checks, and rollback.
 
-## PR 16 — Cópias de projetos e exclusão permanente
+## PR 16 — Project forks and permanent deletion
 
 - **Branch** `feature-project-fork-and-purge` → `main`
-- **Título** `feat: fork and permanently delete projects`
-- **Antecessor** 15
+- **Title** `feat: fork and permanently delete projects`
+- **Predecessor** 15
 
-- [x] Adicione `POST /projects/:id/fork`. Exija `project.fork` na origem e `workspace.project.create` no destino.
-- [x] Crie uma cópia privada que pertença ao solicitante e copie os arquivos atuais, o arquivo principal e os vínculos das etiquetas em uma única transação. Registre `forked_from_id`. As associações de membros, os comentários e o histórico do projeto de origem permanecem nele.
-- [x] Adicione `DELETE /projects/:id/permanent`. Exija que o solicitante seja o proprietário, tenha `project.delete` e confirme explicitamente no corpo da requisição que deseja excluir o projeto já arquivado. Verifique as exclusões em cascata do esquema e a preservação de cópias existentes apenas com projetos de teste descartáveis. O `DELETE` existente arquiva projetos.
+- [x] Add `POST /projects/:id/fork`. Require `project.fork` on the source and `workspace.project.create` on the destination.
+- [x] Create a private fork owned by the caller and copy the current files, main file, and tag links in one transaction. Record `forked_from_id`. Source memberships, comments, and history stay with the source.
+- [x] Add `DELETE /projects/:id/permanent`. Require ownership, `project.delete`, prior archiving, and explicit body confirmation. Verify schema cascades and survival of existing forks exclusively with disposable test projects. The existing `DELETE` archives projects.
 
-### Resultados da verificação
+### Verification results
 
-Os três novos testes de cópia e exclusão permanente falharam na API anterior. Todos os 107 testes do servidor passaram com a API, PostgreSQL descartável inicializado apenas com `db/schema.sql` e compilação real via `latexmk`. A cobertura inclui as duas permissões de cópia, cópias privadas, reversão da transação, requisitos de arquivamento e confirmação, exclusões em cascata e preservação das cópias. A compilação e a verificação do Biome passaram.
+The three new fork and purge tests failed against the previous API. All 107 backend tests passed with the API, disposable PostgreSQL initialized only from `db/schema.sql`, and real compilation through `latexmk`. Coverage includes both fork permissions, private copies, transaction rollback, archive and confirmation requirements, cascades, and fork survival. The build and Biome check passed.
 
-## Fase do interface — Critérios de aceitação comuns
+## Frontend phase — Common acceptance criteria
 
-Os PRs 17–25 usam as APIs existentes e seguem o fluxo da fase do interface no [ROADMAP.md](ROADMAP.md). O navegador usa `role` do espaço de trabalho e `effectiveRole` dos detalhes do projeto para orientar os controles dos papéis padrão. A API decide o acesso em cada operação. Ela expõe os nomes dos papéis, portanto o navegador não consegue deduzir o conjunto efetivo de permissões de papéis personalizados. Trate acessos negados ou desatualizados, preserve os rascunhos editáveis e sinalize sucesso somente quando a operação for concluída. Mantenha IDs do tipo bigint como strings e renderize com segurança o texto recebido da API.
+PRs 17–25 use the existing APIs and follow the frontend phase workflow in [ROADMAP.md](ROADMAP.md). The browser uses workspace `role` and project detail `effectiveRole` to guide controls for the default roles. The API decides access on every operation. It exposes role names, so the browser cannot derive the effective permission set of customized roles. Handle denied or stale access without showing success or losing editable drafts. Keep bigint IDs as strings and render API-provided text safely.
 
-Cada PR inclui testes de interface que falham antes da implementação, as verificações de integração existentes correspondentes, testes de navegação por teclado no navegador e uma atualização do README sobre o fluxo para o usuário. Teste operações bem-sucedidas e negadas com contas distintas. Registre os comandos, os resultados, os cenários testados no navegador e eventuais limitações em **Resultados da verificação**.
+Each PR includes relevant failing frontend tests before implementation, the matching existing API integration checks, keyboard-accessible browser verification, and a README update for the user-facing workflow. Exercise successful and denied operations with separate accounts. Record commands and results, browser scenarios, and any limitations under **Verification results**.
 
-## PR 17 — Membros de espaço de trabalho e controles de acesso
+## PR 17 — Workspace members and access controls
 
 - **Branch** `feature-workspace-members-ui` → `main`
-- **Título** `feat: manage workspace members and align access controls`
+- **Title** `feat: manage workspace members and align access controls`
 - **Predecessor** 16
-- **Cobertura do servidor** 08, 09
+- **Backend coverage** 08, 09
 
-Adicione o gerenciamento de membros ao espaço de trabalho ativo. Alinhe as ações do painel e do editor à matriz de permissões padrão, reservando as ações do proprietário a quem tem esse papel mesmo quando outros usuários podem salvar arquivos.
+Add member management to the active workspace. Align the existing dashboard and editor actions with the default permission matrix so a user's ability to save files does not expose unrelated owner actions.
 
-- [ ] Liste os membros ativos com nome de usuário, papel e data de entrada usando `GET /workspaces/:id/members`. Proprietários podem alterar papéis com `PATCH /workspaces/:id/members/:userId`. Proprietários e administradores podem remover membros elegíveis com `DELETE` no mesmo recurso. Proteja o proprietário atual contra rebaixamento direto e remoção.
-- [ ] Ofereça ao proprietário atual uma ação com confirmação para transferir a propriedade a outro membro ativo usando `{ "role": "owner" }`. Atualize a lista de membros e os controles do espaço de trabalho ativo para que o antigo proprietário veja imediatamente as ações de administrador. Determine a propriedade atual pelo papel do membro, pois `owner_id` identifica o criador.
-- [ ] Aplique os papéis padrão aos controles de edição e exclusão de espaço de trabalho e de criação de projetos. No editor, permita que editores de projeto criem e salvem arquivos e definam o arquivo principal. Reserve aos proprietários a exclusão de arquivos, as alterações de metadados e etiquetas do projeto, o arquivamento e a restauração. Preserve a leitura e a compilação concedidas pela visibilidade do projeto.
-- [ ] Verifique os estados de proprietário, administrador, editor, somente leitura e perda de acesso, incluindo uma ação negada após mudança de papel ou acesso.
+- [ ] List active members with username, role, and join date using `GET /workspaces/:id/members`. Workspace owners can update roles with `PATCH /workspaces/:id/members/:userId`. Owners and admins can remove eligible members with `DELETE` on that resource. Protect the current owner from direct demotion and removal.
+- [ ] Give the current owner a confirmed transfer action for another active member using `{ "role": "owner" }`. Refresh the member list and active workspace controls so the former owner immediately sees admin actions. Determine current ownership from the membership role because `owner_id` identifies the creator.
+- [ ] Apply the default roles to workspace edit, delete, and project creation controls. In the editor, allow project editors to create, save, and set the main file. Reserve file deletion, project metadata and tag changes, and archiving and restoration for owners. Preserve visibility-based reading and compilation.
+- [ ] Verify owner, admin, editor, read-only and lost-access states, including a denied action after role or access changes.
 
-**Fora do escopo** — Administração de papéis personalizados e rotas para consulta de permissões.
+**Outside scope** — Custom role administration and permission discovery endpoints.
 
-### Resultados da verificação
+### Verification results
 
-Todos os 34 testes de interface passaram. A compilação do código do navegador e a verificação do Biome passaram com avisos preexistentes no backend. Os 22 testes de integração da API aplicáveis passaram com PostgreSQL descartável e `latexmk` funcional, incluindo a compilação real de PDF. No Chromium, foram verificados o foco e o fechamento por teclado, a reabertura rápida, a transferência de propriedade e seu cancelamento, a remoção de membros, o acesso desatualizado e as ações do editor para os papéis de proprietário e editor e para acessos por visibilidade de espaço de trabalho ou pública. A verificação do editor no navegador usou uma resposta de PDF simulada.
+The frontend suite passed all 34 tests. The browser build and Biome check passed with existing backend warnings. All 22 applicable API integration tests passed against disposable PostgreSQL and a working `latexmk`, including real PDF compilation. Chromium verified keyboard focus and dismissal, rapid reopening, ownership transfer and cancellation, member removal, stale access, and editor actions for owner, editor, workspace, and public roles. The editor browser check used a simulated PDF response.
 
-## PR 18 — Convites de espaço de trabalho
+## PR 18 — Workspace invitations
 
 - **Branch** `feature-workspace-invitations-ui` → `main`
-- **Título** `feat: manage and accept workspace invitations in the browser`
+- **Title** `feat: manage and accept workspace invitations in the browser`
 - **Predecessor** 17
-- **Cobertura do servidor** 10
+- **Backend coverage** 10
 
-Use as interfaces do espaço de trabalho e da conta para completar os fluxos de quem envia e de quem recebe, incluindo um link que funciona no navegador com as rotas JSON existentes.
+Use the workspace and account surfaces to complete the sender and recipient flows, including a browser link that works with the existing JSON endpoints.
 
-- [ ] Liste convites pendentes, aceitos e expirados. Permita que usuários autorizados criem ou renovem convites por e-mail com um papel compatível diferente de proprietário e revoguem convites pendentes usando `GET/POST /workspaces/:id/invitations` e `DELETE /workspaces/:id/invitations/:invitationId`.
-- [ ] Ofereça um link copiável na criação usando o campo `inviteUrl`, retornado uma única vez. Aponte para uma página estática e pública de convite, com o token no fragmento da URL. Use `GET /invite/:token` para a prévia de somente leitura e `POST /invite/:token/accept` para a aceitação explícita. Preserve o destino durante o login na mesma origem e mantenha o token fora dos parâmetros de consulta da página, do armazenamento do navegador e dos logs do cliente.
-- [ ] Liste os convites da conta autenticada com `GET /users/me/invitations` e aceite-os com `POST /users/me/invitations/:invitationId/accept`. Atualize a lista de convites e disponibilize o espaço de trabalho no painel após a aceitação por qualquer um dos fluxos.
-- [ ] Verifique a aceitação com o e-mail correspondente, a tentativa com outro e-mail, os links renovados ou revogados, os convites expirados ou já usados e a aceitação por um membro que mantém seu papel atual.
+- [ ] List invitations with pending, accepted, and expired states. Let authorized workspace users create or renew invitations by email and a supported non-owner role, and revoke pending invitations using `GET/POST /workspaces/:id/invitations` and `DELETE /workspaces/:id/invitations/:invitationId`.
+- [ ] Offer a copyable link on creation using the one-time `inviteUrl` response. Point the link at a public static invitation page with the token in its fragment. Use `GET /invite/:token` for the read-only preview and `POST /invite/:token/accept` for explicit acceptance. Preserve the destination across same-origin sign-in without placing the invitation token in a document query string, browser storage, or client logs.
+- [ ] List invitations for the signed-in account via `GET /users/me/invitations` and accept via `POST /users/me/invitations/:invitationId/accept`. Refresh invitations and make the joined workspace available in the dashboard after either acceptance path.
+- [ ] Verify a matching email, a different email, a renewed or revoked link, an expired or used invitation, and acceptance by an existing member who keeps their role.
 
-**Fora do escopo** — Envio de e-mails e alterações na API de convites.
+**Outside scope** — Email delivery and changes to the invitation API.
 
-### Resultados da verificação
+### Verification results
 
-Todos os 45 testes de interface e os 19 testes de integração da API aplicáveis passaram. A compilação do interface, o Biome e a checagem estrita do ponto de entrada do TypeScript passaram. Os testes no Chromium com a API em execução cobriram criação, renovação, revogação, cancelamento, estado aceito, prévia pública, recusa para a conta incorreta e recuperação por login, aceitação pelo link e pelo ID, convites desatualizados e seleção do espaço de trabalho recém-adicionado.
+All 45 frontend tests and 19 applicable API integration tests passed. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium against the live API covered creation and renewal, revocation and cancellation, accepted state, public preview, wrong-account denial and sign-in recovery, successful link acceptance, acceptance by ID, stale invitations, and selection of the joined workspace.
 
-## PR 19 — Membros de projeto e compartilhamento direto
+## PR 19 — Project members and direct sharing
 
 - **Branch** `feature-project-members-ui` → `main`
-- **Título** `feat: manage direct project access in the dashboard`
+- **Title** `feat: manage direct project access in the dashboard`
 - **Predecessor** 18
-- **Cobertura do servidor** 11
+- **Backend coverage** 11
 
-Permita que proprietários compartilhem projetos privados diretamente com contas existentes, inclusive as que estão fora do espaço de trabalho do projeto.
+Let owners share private projects directly with existing accounts, including accounts outside the parent workspace.
 
-- [ ] Disponibilize a lista de membros e o formulário de concessão de acesso por `GET/POST /projects/:id/members`. Use o ID da conta e os papéis compatíveis `editor`, `commenter` e `reader`. Mostre mensagens claras para contas indisponíveis e permissões de acesso duplicadas.
-- [ ] Atualize ou revogue acessos elegíveis com `PATCH/DELETE /projects/:id/members/:userId`. Mostre acessos expirados, permita renová-los e proteja o proprietário. Valide a data de expiração futura opcional e serialize-a em ISO 8601. Na atualização, omitir a expiração mantém o valor atual e enviar `null` remove o prazo.
-- [ ] Verifique se uma conta de fora do espaço de trabalho vê o projeto privado em **All projects** enquanto o acesso está ativo e se o perde ao expirar ou ser revogado. Verifique mudanças de papel no editor e a recusa de solicitações de gerenciamento de membros.
+- [ ] Expose the member list and grant form through `GET/POST /projects/:id/members`. Use the account ID and the supported `editor`, `commenter`, and `reader` roles. Show useful feedback for an unavailable account or a duplicate grant.
+- [ ] Update or revoke eligible grants through `PATCH/DELETE /projects/:id/members/:userId`. Show expired grants, allow renewal, and protect the owner. Validate optional future expiration and serialize it as ISO 8601. An omitted expiration preserves the existing value on update and `null` removes the expiry.
+- [ ] Verify that a recipient outside the workspace sees the private project in **All projects** while their grant is active and loses access when it expires or is revoked. Verify role changes in the editor and denied member-management requests.
 
-**Fora do escopo** — Diretório de usuários, busca por e-mail ou nome de usuário e papéis adicionais de compartilhamento.
+**Outside scope** — A directory, email or username search, and additional sharing roles.
 
-### Resultados da verificação
+### Verification results
 
-Todos os 50 testes de interface e os 15 testes de integração da API aplicáveis passaram. A compilação do interface, o Biome e a checagem estrita do ponto de entrada do TypeScript passaram. Os testes no Chromium com a API em execução cobriram IDs de conta, a proteção do proprietário, o compartilhamento privado com contas externas ao espaço de trabalho, a atualização só do papel, a remoção e a renovação de prazos, o acesso por quem recebeu o compartilhamento e a revogação.
+All 50 frontend tests and 15 applicable API integration tests passed. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium against the live API covered account IDs, protected owners, external private sharing, a role-only update, clearing and renewing expiration, recipient access, and revocation.
 
-## PR 20 — Perfis de usuário editáveis
+## PR 20 — Editable user profiles
 
 - **Branch** `feature-user-profiles-ui` → `main`
-- **Título** `feat: edit and display user profiles`
+- **Title** `feat: edit and display user profiles`
 - **Predecessor** 19
-- **Cobertura do servidor** 12
+- **Backend coverage** 12
 
-Exiba os campos do perfil na página da conta e no diálogo de perfil do proprietário que já existe no painel.
+Show profile fields on the account page and in the dashboard's existing owner profile dialog.
 
-- [ ] Carregue o nome de exibição e a biografia com `GET /users/:id`. Continue usando `/auth/me` para os dados privados da conta. Exiba o nome de usuário como alternativa e trate biografias vazias.
-- [ ] Salve alterações com `PATCH /users/me/profile`, incluindo o primeiro salvamento de uma conta ainda sem perfil. Remova os espaços nas extremidades do nome de exibição e valide o limite de 1 a 100 caracteres. Permita atualizar cada campo separadamente e use `bio: null` para limpar a biografia. Preserve as edições quando a solicitação falhar.
-- [ ] Verifique o primeiro salvamento, a atualização parcial, a remoção da biografia e a visualização do perfil público por outra conta, que deve ter acesso apenas aos dados públicos.
+- [ ] Load display name and biography with `GET /users/:id`. Keep private account information sourced from `/auth/me`. Show the username fallback and handle an empty biography.
+- [ ] Save changes via `PATCH /users/me/profile`, including the first save for an account without a profile. Trim and validate the display name at 1–100 characters, allow updating either field independently, and use `bio: null` to clear the biography. Keep the edited values on failed requests.
+- [ ] Verify first save, partial update, cleared biography, and a second account viewing the owner's public profile without seeing private account data.
 
-**Fora do escopo** — Avatares e edição do perfil de outra conta.
+**Outside scope** — Avatars and editing another account's profile.
 
-### Resultados da verificação
+### Verification results
 
-Todos os 55 testes de interface e os 14 testes de integração da API aplicáveis passaram. A compilação do interface, o Biome e a checagem estrita do ponto de entrada do TypeScript passaram. Os testes no Chromium com contas distintas verificaram o uso do nome de usuário como alternativa, o primeiro salvamento, atualizações parciais, a remoção da biografia, a renderização segura e a privacidade dos campos públicos, além da preservação de rascunhos após falha ou demora no salvamento.
+All 55 frontend tests and 14 applicable API integration tests passed. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium with separate test accounts verified the username fallback, first save, partial updates, clearing the biography, safe rendering and public field privacy, and draft preservation after a failed or delayed save.
 
-## PR 21 — Etiquetas compartilhadas de espaço de trabalho
+## PR 21 — Shared workspace tags
 
 - **Branch** `feature-workspace-tags-ui` → `main`
-- **Título** `feat: manage shared workspace tags in the dashboard`
+- **Title** `feat: manage shared workspace tags in the dashboard`
 - **Predecessor** 20
-- **Cobertura do servidor** 13
+- **Backend coverage** 13
 
-Use a API como fonte de verdade para as etiquetas compartilhadas. Dê aos editores autorizados um meio explícito de revisar e publicar etiquetas selecionadas entre os dados do espaço de trabalho salvos no navegador atual.
+Make the API the source of truth for shared tags. Give authorized editors an explicit way to review and publish selected tags from the current browser's existing workspace data.
 
-- [ ] Carregue as etiquetas compartilhadas com `GET /workspaces/:id/tags` e mostre os valores retornados pelo servidor. Substitua o conjunto com `PUT /workspaces/:id/tags` e `{ "tags": [{ "title": "Example" }] }`. Use um array vazio para limpar o conjunto. Aceite até 20 títulos de 1 a 50 caracteres após remover espaços nas extremidades e verifique duplicatas sem distinguir maiúsculas de minúsculas.
-- [ ] Importe as etiquetas locais somente após a revisão do usuário e a confirmação do conjunto compartilhado resultante. Inclua por padrão as etiquetas compartilhadas já existentes na proposta. Preserve os dados locais após importação, cancelamento ou erro da API. Respeite a permissão de edição do espaço de trabalho e diferencie os dados locais das etiquetas publicadas.
-- [ ] Verifique a leitura das etiquetas após recarregar e em outro navegador ou conta. Verifique valores inválidos, edições negadas, falhas de leitura e gravação e a troca de espaço de trabalho durante uma solicitação. Se a criação de espaço de trabalho permitir salvar etiquetas, uma falha nessa etapa deve permitir nova tentativa sem criar um espaço de trabalho duplicado.
+- [ ] Load shared tags using `GET /workspaces/:id/tags` and render the server's canonical results. Replace them via `PUT /workspaces/:id/tags` with `{ "tags": [{ "title": "Example" }] }`, including an empty array to clear the set. Allow up to 20 trimmed titles of 1–50 characters with case-insensitive duplicate checks.
+- [ ] Import only after the user reviews the saved local tags and confirms the resulting shared set. Keep the existing shared tags in the proposed set by default. Preserve local data after import, cancellation, or an API error. Respect the workspace edit permission and keep local data distinct from the published tags.
+- [ ] Verify reload and a second browser or account reading the saved tags. Verify invalid input, denied edits, failed reads and writes, and switching workspaces during a request. If tags can be saved during workspace creation, a failed tag request must be retryable without creating a duplicate workspace.
 
-**Fora do escopo** — Publicação automática de etiquetas locais e administração global de tags.
+**Outside scope** — Automatic upload of local tags and global tag administration.
 
-### Resultados da verificação
+### Verification results
 
-Todos os 39 testes de interface e os 14 testes de integração da API aplicáveis passaram. A compilação do interface, o Biome e a checagem estrita do ponto de entrada do TypeScript passaram. Os testes no Chromium verificaram as etiquetas servidas pela API, a troca de espaço de trabalho durante uma resposta demorada, a seleção e publicação explícita de etiquetas locais, a nova tentativa após falha ao salvar, a preservação dos dados locais, a leitura por outra conta, a remoção de etiquetas e o acesso de somente leitura. A edição de metadados e de etiquetas do espaço de trabalho usa diálogos distintos.
+All 39 frontend tests and 14 applicable API integration tests passed. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium verified API-backed tags, workspace switching during a delayed response, selection and explicit publication of local tags, retry after a failed save, preservation of local data, reading from a second account, clearing tags, and read-only access. Workspace metadata and tag updates use separate dialogs.
 
-## PR 22 — Conversas em comentários de projeto
+## PR 22 — Project comment threads
 
 - **Branch** `feature-project-comments-ui` → `main`
-- **Título** `feat: discuss projects and files in the editor`
+- **Title** `feat: discuss projects and files in the editor`
 - **Predecessor** 21
-- **Cobertura do servidor** 14
+- **Backend coverage** 14
 
-Adicione um painel de discussão ao editor para conversas vinculadas a projetos, arquivos e linhas, com histórico visível das conversas resolvidas.
+Add an editor discussion panel for project, file, and line threads with visible resolved history.
 
-- [ ] Liste e crie conversas com `GET/POST /projects/:id/comments`. Exiba cada âncora e permita vincular a conversa ao projeto, ao arquivo aberto ou a um número de linha positivo nesse arquivo. Envie `parentId` nas respostas para que a API herde a âncora.
-- [ ] Permita que autores elegíveis editem seus comentários e que o autor ou o proprietário do projeto os exclua com `PATCH/DELETE /projects/:id/comments/:commentId`. Solicite confirmação em exclusões que também removem respostas.
-- [ ] Resolva ou reabra a conversa no comentário raiz com `PATCH /projects/:id/comments/:commentId/resolution`, quando o proprietário, editor ou comentarista tiver permissão pela matriz padrão. Mantenha as conversas resolvidas disponíveis para leitura.
-- [ ] Verifique âncoras de projeto, arquivo e linha, respostas, histórico de conversas resolvidas, acesso de somente leitura e restrições de papel ou autoria. Trate âncoras de linha como posições registradas, inclusive quando alterações posteriores tornam a âncora indisponível.
+- [ ] List and create threads via `GET/POST /projects/:id/comments`. Show each anchor and let users attach a thread to the project, the open file, or a positive line number in that file. Send `parentId` for replies and let the API inherit the anchor.
+- [ ] Allow eligible authors to edit their comments and the author or project owner to delete through `PATCH/DELETE /projects/:id/comments/:commentId`. Confirm deletion that removes replies.
+- [ ] Resolve or reopen the root thread through `PATCH /projects/:id/comments/:commentId/resolution` as an eligible owner, editor, or commenter under the default matrix. Keep resolved threads available to readers.
+- [ ] Verify project, file, and line anchors, replies, resolved history, read-only access, and role or author restrictions. Treat line anchors as stored positions, including when later edits make an anchor unavailable.
 
-**Fora do escopo** — Atualizações em tempo real, edição colaborativa e remapeamento automático de âncoras de linha.
+**Outside scope** — Live updates, collaborative editing, and automatic line-anchor remapping.
 
-### Resultados da verificação
+### Verification results
 
-Todos os 54 testes de interface e os 13 testes de integração da API aplicáveis passaram. A compilação do interface, o Biome e a checagem estrita do ponto de entrada do TypeScript passaram. Os testes no Chromium verificaram âncoras de projeto, arquivo e linha, renderização sem executar o conteúdo, herança de âncoras nas respostas, resolução e reabertura, visualização de somente leitura, edição pelo autor após rebaixamento de papel, posições desatualizadas, preservação de rascunho após uma gravação negada, cancelamento de exclusão e exclusões em cascata.
+All 54 frontend tests and 13 applicable API integration tests passed. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium verified project, file, and line anchors, inert rendering, inherited replies, resolution and reopening, a read-only view, author edits after a role downgrade, stale positions, draft retention after a denied write, and deletion cancellation and cascades.
 
-## PR 23 — Histórico e restauração de arquivos
+## PR 23 — File history and restoration
 
 - **Branch** `feature-file-versions-ui` → `main`
-- **Título** `feat: inspect and restore file versions in the editor`
+- **Title** `feat: inspect and restore file versions in the editor`
 - **Predecessor** 22
-- **Cobertura do servidor** 15
+- **Backend coverage** 15
 
-Adicione o histórico do arquivo aberto e a ação explícita **Save version**. Preserve o comportamento de **Save** e do salvamento durante a compilação.
+Add history for the current file and an explicit **Save version** action. The existing Save and compile-time save retain their current behavior.
 
-- [ ] Use `GET /files/:id/versions` para listar revisões e `GET /files/:id/versions/:versionId` para pré-visualizar o conteúdo de uma revisão, preservando o rascunho atual.
-- [ ] Use `POST /files/:id/versions` para o salvamento explícito de uma versão, com o conteúdo atual e uma mensagem opcional. Trate `201` com uma revisão e `200` com `version: null` como salvamentos bem-sucedidos. Explique que conteúdo duplicado ou o intervalo de dez minutos pode impedir a criação de outra revisão.
-- [ ] Restaure com `POST /files/:id/versions/:versionId/restore`. Confirme o efeito sobre as edições não salvas antes de enviar a solicitação. Aplique o arquivo retornado e atualize o editor e o histórico somente após o sucesso, inclusive quando a restauração resultar em conteúdo idêntico.
-- [ ] Verifique a navegação de somente leitura, as restrições de gravação, o salvamento sem revisão, a preservação do rascunho após falha na restauração e a troca de arquivo durante uma solicitação, mantendo a resposta tardia associada ao arquivo correto.
+- [ ] Use `GET /files/:id/versions` to list revisions and `GET /files/:id/versions/:versionId` to preview revision content without replacing the current draft.
+- [ ] Use `POST /files/:id/versions` for the explicit version save, with current content and an optional message. Handle `201` with a revision and `200` with `version: null` as successful saves. Explain that duplicate content or the ten-minute interval can prevent a new revision.
+- [ ] Restore via `POST /files/:id/versions/:versionId/restore`. Confirm the effect on unsaved edits before sending the request. Apply the returned file and refresh editor and history only after success, including restoration to identical content.
+- [ ] Verify read-only browsing, write restrictions, a save without a revision, a failed restore that preserves the draft, and switching files without displaying a late response in the wrong file.
 
-**Fora do escopo** — Criação automática de versões, sincronização em segundo plano e visualização de diferenças entre versões.
+**Outside scope** — Automatic snapshots, background sync, and a version diff viewer.
 
-### Resultados da verificação
+### Verification results
 
-Todos os 57 testes de interface e os 11 testes de integração da API aplicáveis passaram. A compilação, o Biome e a checagem estrita do ponto de entrada do TypeScript passaram. Os testes no Chromium cobriram a criação explícita de versões, os salvamentos sem nova revisão durante o intervalo, a prévia sem alteração do conteúdo atual, o cancelamento e a recusa de restauração com preservação do rascunho, a restauração bem-sucedida, as leituras demoradas durante atualizações ou troca de arquivo e o acesso de somente leitura.
+All 57 frontend tests and 11 applicable API integration tests passed. The build, Biome, and strict TypeScript entrypoint check passed. Chromium covered explicit snapshots, cooldown saves without new revisions, preview without changing source, canceled and denied restoration with draft retention, successful restoration, delayed reads while updating or switching files, and read-only access.
 
-## PR 24 — Cópias de projeto
+## PR 24 — Project forks
 
 - **Branch** `feature-project-fork-ui` → `main`
-- **Título** `feat: fork projects from the dashboard`
+- **Title** `feat: fork projects from the dashboard`
 - **Predecessor** 23
-- **Cobertura do servidor** 16
+- **Backend coverage** 16
 
-Permita que um usuário elegível faça um cópia de um projeto ativo em um espaço de trabalho onde possa criar projetos.
+Let an eligible user fork an active project into a workspace where they can create projects.
 
-- [ ] Ofereça a ação segundo os dados disponíveis sobre o papel na origem e mostre os destinos onde a matriz de papéis padrão permite criar projetos. Exiba um estado vazio quando não houver destino elegível.
-- [ ] Envie `POST /projects/:id/fork` com o `workspaceId` do destino. Evite envios duplicados e atualize o destino ou abra o novo projeto pelo ID retornado. Mostre erros de permissão ou indisponibilidade e preserve o destino selecionado para correção.
-- [ ] Explique que o cópia é privado, pertence a quem o criou e copia os arquivos atuais, o arquivo principal e as etiquetas do projeto. Verifique se o cópia abre de forma independente e se a origem continua acessível de acordo com as permissões.
+- [ ] Offer the action using available source role data and present destinations using workspace creation eligibility in the default role matrix. Show an empty state when no eligible destination exists.
+- [ ] Submit `POST /projects/:id/fork` with a destination `workspaceId`. Prevent duplicate submissions and refresh the destination or open the new project from the returned project ID. Show permission or availability errors and retain the selected destination for correction.
+- [ ] Explain that the fork is private, belongs to the caller, and copies current files, the main file, and project tags. Verify that the fork opens independently and that the source remains accessible as permitted.
 
-**Fora do escopo** — Cópia de membros, comentários ou histórico de revisões e alterações no comportamento dos cópias na API.
+**Outside scope** — Copying memberships, comments, or revision history, and changing fork behavior in the API.
 
-### Resultados da verificação
+### Verification results
 
-Todos os 65 testes de interface e os 11 testes de integração da API aplicáveis passaram. A compilação do interface, o Biome e a checagem estrita do ponto de entrada do TypeScript passaram. Os testes no Chromium verificaram cópias por leitores com acesso direto, acesso apenas por visibilidade, ausência de destinos, recusa após revogação do acesso ou arquivamento, preservação do destino selecionado, prevenção de envios duplicados, criação do cópia privado com seus arquivos, arquivo principal e etiquetas, além do acesso independente ao projeto original.
+All 65 frontend tests and 11 applicable API integration tests passed. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium verified forks by direct readers, visibility-only access, empty destinations, rejection after a grant revocation or archive, retained destination, duplicate-submit prevention, the private fork and its copied files, main file and tags, and independent source access.
 
-## PR 25 — Exclusão permanente de projetos
+## PR 25 — Permanent project deletion
 
 - **Branch** `feature-project-permanent-deletion-ui` → `main`
-- **Título** `feat: permanently delete archived projects from the dashboard`
+- **Title** `feat: permanently delete archived projects from the dashboard`
 - **Predecessor** 24
-- **Cobertura do servidor** 16
+- **Backend coverage** 16
 
-Ofereça ao proprietário uma ação irreversível para excluir um único projeto diretamente na lista de arquivados.
+Expose irreversible deletion as a distinct single-project action in the archived list for the owner.
 
-- [ ] Exija uma confirmação explícita que identifique o projeto e explique que a exclusão permanente remove seu conteúdo e histórico associado. Ao cancelar, preserve os dados. Na confirmação, envie `DELETE /projects/:id/permanent` com `{ "confirm": true }` e impeça envios duplicados.
-- [ ] Atualize a lista de arquivados após a resposta `204`. Trate estados de arquivamento desatualizados, perda de acesso e projetos indisponíveis, informando exclusão somente quando confirmada pela API. Preserve os fluxos existentes de **Archive** e **Restore**.
-- [ ] Use apenas projetos descartáveis para verificar o cancelamento, a permissão negada, o estado desatualizado e a exclusão bem-sucedida. Confirme que um cópia existente continua acessível e preserva seu conteúdo.
+- [ ] Require an explicit confirmation that identifies the project and explains that permanent deletion removes its content and associated history. Cancel without a mutation. On confirmation, send `DELETE /projects/:id/permanent` with `{ "confirm": true }` and prevent duplicate submissions.
+- [ ] Refresh the archived list after the `204` response. Handle stale archive state, lost access, and unavailable projects without reporting deletion. Keep Archive and Restore available through their existing workflows.
+- [ ] Verify cancellation, permission denial, stale state, and successful deletion exclusively with disposable projects. Confirm an existing fork remains accessible with its own content.
 
-**Fora do escopo** — Exclusão permanente em lote e exclusão permanente de workspaces.
+**Outside scope** — Bulk permanent deletion and permanent deletion of workspaces.
 
-### Resultados da verificação
+### Verification results
 
-Todos os 65 testes de interface e a suíte completa de 107 testes do servidor passaram com PostgreSQL descartável e compilação real de PDF. A compilação do interface, o Biome e a checagem estrita do ponto de entrada do TypeScript passaram. Os testes no Chromium com projetos descartáveis verificaram os controles de arquivamento exclusivos do proprietário, o cancelamento, uma exclusão negada, um conflito no estado de arquivamento, a ação existente **Restore**, a prevenção de envios duplicados, a exclusão concluída e a preservação de um cópia existente.
+All 65 frontend tests and the full 107-test backend suite passed against disposable PostgreSQL with real PDF compilation. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium with disposable projects verified owner-only archive controls, cancellation, a denied deletion, conflicting archive state, the existing Restore action, duplicate-submit prevention, completed deletion, and survival of an existing fork.
 
-## PR 26 — Imagem versionada da aplicação e fluxo de publicação
+## PR 26 — Versioned application image and publication pipeline
 
 - **Branch** `feature-v1-docker-image` → `main`
-- **Título** `feat: build and publish versioned Docker images`
+- **Title** `feat: build and publish versioned Docker images`
 - **Predecessor** 25
 
-Empacote Bun, os arquivos compilados do interface, o esquema existente do banco e o TeX Live com `latexmk` na imagem da aplicação. Adicione um fluxo de publicação no GitHub Actions para `ghcr.io/caetanoag/latex-editor`. Permita testar uma versão candidata antes de avançar o canal estável de atualização.
+Package Bun, the compiled browser assets, the existing database schema, and TeX Live with `latexmk` in the application image. Add a GitHub Actions publication pipeline for `ghcr.io/caetanoag/latex-editor`. A release candidate must be testable without advancing the stable update channel.
 
-### Critérios de aceitação
+### Acceptance criteria
 
-- [ ] Construa a imagem a partir de uma cópia limpa do repositório usando as dependências fixadas. Garanta que os arquivos do interface correspondam ao código-fonte e que a imagem final fique livre de arquivos locais de ambiente e credenciais. Verifique se a aplicação e o compilador LaTeX executam com um usuário sem privilégios de root.
-- [ ] Construa e verifique a imagem em cada arquitetura anunciada. Registre a lista de arquiteturas compatíveis com base nessas verificações.
-- [ ] Publique uma versão candidata identificável e verifique se um cliente Docker consegue baixá-la sem autenticação. Defina etiquetas de imagem com versões exatas, como `1.0.0`, com base nas etiquetas Git. Publique ou avance a etiqueta estável `1.0` apenas após a aprovação das verificações de lançamento do PR 28. Mantenha as versões exatas já publicadas disponíveis para recuperação.
-- [ ] Execute `bun run check`, compile o interface e faça um teste básico do contêiner com um PostgreSQL descartável. Verifique se o interface carrega e se é possível compilar um documento LaTeX real em PDF.
+- [ ] Build from a clean checkout using the locked dependencies. Ensure frontend assets match their source and keep the running image free of local environment files and credentials. Verify the app and LaTeX compiler run as a non-root user.
+- [ ] Build and verify the image on each advertised architecture. Record the supported architecture list based on those checks.
+- [ ] Publish an identifiable candidate and verify that an unauthenticated Docker client can pull it. Define Git-tag-based exact release image tags such as `1.0.0`. Publish or advance the stable `1.0` tag only after the release checks in PR 28 pass. Keep already published exact versions available for recovery.
+- [ ] Run `bun run check`, the browser build, and a container smoke test against disposable PostgreSQL. Verify the frontend loads and compiles a real LaTeX document to PDF.
 
-### Fora do escopo
+### Outside scope
 
-Instalação com Compose independente, atualizações agendadas e publicação da versão final no GitHub Releases antes da validação.
+Standalone Compose installation, scheduled updates, and publishing the final GitHub Release before validation.
 
-### Resultados da verificação
+### Verification results
 
-Implementação pendente.
+Pending implementation.
 
-## PR 27 — Instalação com Compose independente
+## PR 27 — Standalone Compose installation
 
 - **Branch** `feature-v1-standalone-compose` → `main`
-- **Título** `feat: install LaTeX Editor from a standalone Docker Compose file`
+- **Title** `feat: install LaTeX Editor from a standalone Docker Compose file`
 - **Predecessor** 26
 
-Documente um `compose.yaml` que possa ser copiado para um diretório vazio e iniciado com `docker compose up -d`. Use a imagem pré-construída da aplicação e uma imagem do PostgreSQL 16 com versão fixada. Mantenha disponível o fluxo existente de desenvolvimento a partir do código-fonte.
+Provide a documented `compose.yaml` that can be copied into an empty directory and started with `docker compose up -d`. Use the prebuilt application image and a pinned PostgreSQL 16 image. Keep the existing source-based development path available.
 
-### Critérios de aceitação
+### Acceptance criteria
 
-- [ ] Instale em um host Docker limpo e compatível, copiando o arquivo Compose e executando o comando de inicialização. Verifique se as imagens podem ser baixadas sem autenticação no registro e se o fluxo dispensa construção local, cópia do código-fonte, arquivo `.env` ou download separado do esquema. Documente as versões testadas de Docker e Compose e como alterar a porta e o endereço em que a aplicação escuta.
-- [ ] Inicialize um banco PostgreSQL vazio com o `db/schema.sql` incluído na imagem, usando um provisionador que aceite novas tentativas com segurança. Faça a aplicação atender solicitações somente após a inicialização bem-sucedida. Verifique se um volume já inicializado pode ser reutilizado sem reaplicar o esquema. Mantenha o banco na rede interna, gere credenciais específicas da instalação na primeira execução e preserve-as entre reinicializações.
-- [ ] Verifique a saúde da aplicação com o PostgreSQL pronto, o cadastro, a criação de projetos e arquivos e a compilação real de PDF. Recrie os contêineres com os mesmos volumes nomeados e verifique se a conta e o projeto continuam utilizáveis. Inclua o exemplo completo de Compose e as opções compatíveis de personalização na documentação de instalação.
-- [ ] Documente a cópia de segurança e a restauração para instalações que usam o Compose atual com o código-fonte. Execute a migração documentada em uma instalação descartável com dados e verifique se eles estão disponíveis na nova instalação. Descreva a migração em um fluxo separado da instalação limpa.
+- [ ] Install on a supported clean Docker host by copying the Compose file and running the startup command. Verify pulls without registry login, local builds, a source checkout, a `.env` file, or a separately downloaded schema. Document the Docker and Compose versions tested and how to change the application port and bind address.
+- [ ] Bootstrap an empty PostgreSQL database from the packaged `db/schema.sql` with a provisioner that can be retried safely. Wait for successful initialization before the app serves requests. Verify an existing initialized volume is reused without reapplying the schema. Keep the database on the internal network, generate installation-specific database credentials on first run, and retain them across restarts.
+- [ ] Verify app health with PostgreSQL ready, registration, project and file creation, and real PDF compilation. Recreate the containers using the same named volumes and verify the account and project remain usable. Include the literal Compose example and the supported configuration overrides in the installation documentation.
+- [ ] Document backup and restore for installations using the existing source Compose. Exercise the documented migration path with a disposable populated installation and verify data is available in the new stack. Keep this migration separate from clean installation.
 
-### Fora do escopo
+### Outside scope
 
-Atualizações automáticas, mudanças de versão principal do PostgreSQL e alterações de esquema.
+Automatic updates, PostgreSQL major upgrades, and changes to the schema.
 
-### Resultados da verificação
+### Verification results
 
-Implementação pendente.
+Pending implementation.
 
-## PR 28 — Atualizações automáticas opcionais de correções e validação do lançamento
+## PR 28 — Optional automatic patch updates and release validation
 
 - **Branch** `feature-v1-docker-auto-updates` → `main`
-- **Título** `feat: add optional automatic Docker patch updates`
+- **Title** `feat: add optional automatic Docker patch updates`
 - **Predecessor** 27
 
-Documente um serviço e um temporizador do systemd para hosts Linux compatíveis. A pessoa responsável pela instalação pode habilitá-los após instalar a aplicação. O temporizador acompanha a etiqueta estável `1.0` e atualiza somente a aplicação. A instalação base por Compose também permite selecionar uma versão exata da imagem e atualizar manualmente.
+Provide a documented systemd service and timer for supported Linux hosts. The operator opts in after the application is installed. The timer follows the stable `1.0` image tag and updates only the app. The base Compose installation also supports selecting an exact release image and updating manually.
 
-### Critérios de aceitação
+### Acceptance criteria
 
-- [ ] Instale, habilite, inspecione e desabilite o temporizador pelo procedimento documentado. Execute o atualizador no projeto Compose correto com a CLI do Docker do host. Mantenha a aplicação e os outros contêineres sem montagem do socket Docker. Impeça execuções simultâneas do atualizador e registre os resultados nos logs do serviço.
-- [ ] Verifique que uma imagem igual à atual mantém o contêiner em execução, que uma falha no registro mantém a versão atual disponível e que uma nova correção compatível substitui apenas a aplicação. Confirme a preservação do contêiner e da imagem do PostgreSQL, dos volumes nomeados e dos dados de teste do projeto. Teste a atualização entre duas versões distintas da imagem antes da implantação.
-- [ ] Verifique se a aplicação está pronta antes de relatar sucesso. Se a implantação falhar, restaure a imagem da aplicação pelo digest usado anteriormente e informe o resultado. Teste a recuperação com uma versão candidata que falhe na verificação de saúde. Documente como fixar uma versão exata, atualizar manualmente e recuperar a instalação caso o digest anterior não possa ser restaurado automaticamente.
-- [ ] Restrinja o canal estável a correções `1.0.x` verificadas e compatíveis com o esquema. Planeje separadamente as mudanças de esquema ou de versão do PostgreSQL. Verifique a instalação limpa da versão candidata e a atualização com dados existentes, incluindo compilação real de PDF e login após a atualização.
-- [ ] Registre os digests das imagens candidata e final, os resultados por plataforma compatível, os resultados de instalação e recuperação e eventuais limitações. Após o proprietário publicar `v1.0.0`, confirme a publicação no GitHub Releases, verifique se o exemplo independente de Compose baixa a imagem pública e se a etiqueta `1.0` aponta para a versão validada.
+- [ ] Install, enable, inspect, and disable the timer using the documented procedure. Run the updater against the intended Compose project with the host's Docker CLI. Keep the app and other containers free of a Docker socket mount. Prevent overlapping update runs and record outcomes in the service logs.
+- [ ] Verify that an unchanged image causes no container restart, a registry failure leaves the running release available, and a new compatible patch replaces only the application. Confirm the PostgreSQL container, image, named volumes, and seeded project data remain intact. Test the upgrade with two distinct, testable image versions before rollout.
+- [ ] Check application readiness before reporting success. On a failed rollout, restore the previously running application digest and report the outcome. Exercise recovery using an unhealthy candidate. Document exact-version pinning, the manual update path, and how to recover if the previous digest cannot be restored automatically.
+- [ ] Restrict the stable channel to verified, schema-compatible `1.0.x` patches. Make a schema change or a PostgreSQL version change a separately planned operation. Verify a clean install from the release candidate and an upgrade with existing data, including real PDF compilation and login after the update.
+- [ ] Record the candidate and release image digests, supported platform results, install and recovery outcomes, and any limitations. After the owner publishes `v1.0.0`, confirm the GitHub Release, that its standalone Compose example pulls the public image, and that the `1.0` tag points to the validated release.
 
-### Fora do escopo
+### Outside scope
 
-Automação de atualizações em Windows ou macOS, atualizador em contêiner e atualizações do banco de dados.
+Windows or macOS update automation, a containerized updater, and database upgrades.
 
-### Resultados da verificação
+### Verification results
 
-Implementação pendente.
+Pending implementation.
