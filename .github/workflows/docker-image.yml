@@ -45,7 +45,7 @@ jobs:
   candidate:
     name: Publish and verify Linux amd64 candidate
     if: >-
-      github.repository == 'Caetanoag/LaTeX-Editor' &&
+      github.repository == 'Caetanoag/Axioma' &&
       github.event_name != 'pull_request' &&
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -103,7 +103,7 @@ jobs:
   release:
     name: Publish and promote a verified 1.0 patch
     if: >-
-      github.repository == 'Caetanoag/LaTeX-Editor' &&
+      github.repository == 'Caetanoag/Axioma' &&
       github.event_name == 'push' &&
       github.ref_type == 'tag'
     runs-on: ubuntu-24.04

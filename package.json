@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "A self-hosted, open-source LaTeX editor built with TypeScript.",
 	"main": "src/server/server.ts",
-	"repository": "https://github.com/caetanoag/LaTeX-Editor.git",
+	"repository": "https://github.com/caetanoag/Axioma.git",
 	"author": "Caetano G.",
 	"license": "AGPL-3.0-only",
 	"scripts": {
