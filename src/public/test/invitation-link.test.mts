@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+	createAuthSwitchUrl,
 	createInvitationLink,
 	createInvitationLoginUrl,
 	getInvitationToken,
@@ -67,4 +68,45 @@ describe("workspace invitation links", () => {
 		expect(resolveLoginDestination(login).href).toBe(dashboard);
 		expect(createInvitationLoginUrl(new URL(dashboard))).toBeUndefined();
 	});
+});
+
+it("switching between sign-in and registration preserves the invitation fragment", () => {
+	const token = "x".repeat(43);
+	const login = new URL(`https://example.com/app/index.html#invite=${token}`);
+	const register = createAuthSwitchUrl(login, "register");
+	expect(register.href).toBe(
+		`https://example.com/app/html/register.html#invite=${token}`,
+	);
+	expect(createAuthSwitchUrl(register, "login").href).toBe(login.href);
+	expect(resolveLoginDestination(register).href).toBe(
+		`https://example.com/app/html/invite.html#${token}`,
+	);
+	expect(register.search).toBe("");
+});
+
+it("registration defaults to the application dashboard or restores a safe local destination", () => {
+	const page = new URL(
+		"https://example.com/app/html/register.html#invite=invalid",
+	);
+	expect(resolveLoginDestination(page).href).toBe(
+		"https://example.com/app/html/dashboard.html",
+	);
+	page.searchParams.set("next", "/app/html/account.html");
+	expect(createAuthSwitchUrl(page, "login").href).toBe(
+		"https://example.com/app/index.html?next=%2Fapp%2Fhtml%2Faccount.html",
+	);
+	expect(resolveLoginDestination(page).href).toBe(
+		"https://example.com/app/html/account.html",
+	);
+	page.searchParams.set("next", "/\\attacker.example/");
+	expect(createAuthSwitchUrl(page, "login").search).toBe("");
+});
+
+it("moves a legacy invitation destination out of the auth query", () => {
+	const token = "j".repeat(43);
+	const page = new URL("https://example.com/app/index.html");
+	page.searchParams.set("next", `/app/html/invite.html#${token}`);
+	const register = createAuthSwitchUrl(page, "register");
+	expect(register.search).toBe("");
+	expect(register.hash).toBe(`#invite=${token}`);
 });

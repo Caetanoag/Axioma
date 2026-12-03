@@ -40,3 +40,16 @@ test("the dashboard links use an accessible native disclosure", () => {
 	expect(disclosure).toContain('href="./account.html"');
 	expect(disclosure).toContain('href="https://github.com/Caetanoag/Axioma"');
 });
+
+test("authentication forms declare autofill purposes and focusable validation feedback", () => {
+	const login = publicFile("index.html");
+	const registration = publicFile("html/register.html");
+	expect(login).toContain('autocomplete="current-password"');
+	expect(registration.match(/autocomplete="new-password"/g)).toHaveLength(2);
+	expect(registration).toContain('autocomplete="username"');
+	for (const page of [login, registration]) {
+		expect(page).toContain('autocomplete="email"');
+		expect(page).toContain('role="alert" tabindex="-1"');
+		expect(page).toContain('id="auth-switch"');
+	}
+});

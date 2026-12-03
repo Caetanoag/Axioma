@@ -22,7 +22,7 @@ export function showManagementDialog(dialog: HTMLDialogElement | null): void {
 		const parent = [...document.querySelectorAll("dialog[open]")].at(-1);
 		const fallback =
 			parent?.querySelector<HTMLElement>("[autofocus]") ??
-			document.getElementById("dashboard-title");
+			document.querySelector<HTMLElement>('h1[tabindex="-1"]');
 		fallback?.focus();
 	});
 }

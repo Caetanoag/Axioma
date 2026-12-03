@@ -1,0 +1,116 @@
+.account-header {
+	flex-wrap: wrap;
+	min-inline-size: 0;
+	max-width: 64rem;
+	margin: 0 auto var(--space-6);
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-4);
+}
+.account-header h1 {
+	margin: 0;
+	font-size: 1.75rem;
+}
+.account-back-link {
+	color: var(--accent);
+	text-decoration: none;
+	font-weight: 600;
+}
+.account-back-link:hover {
+	text-decoration: underline;
+}
+.account-page {
+	max-width: 64rem;
+	margin: 0 auto;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-4);
+}
+.account-card {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+	background-color: var(--surface-subtle);
+	padding: var(--space-5);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+}
+.account-card-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-4);
+	margin-bottom: var(--space-4);
+}
+.account-card h2 {
+	margin: 0;
+}
+.account-details {
+	margin: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+	gap: var(--space-4);
+}
+.account-detail dt {
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--text-muted);
+}
+.account-detail dd {
+	margin: var(--space-1) 0 0;
+	word-break: break-word;
+}
+.account-table-region {
+	max-inline-size: 100%;
+	overflow-x: auto;
+}
+
+.account-table-region table {
+	min-inline-size: 30rem;
+}
+
+.account-table-region td {
+	overflow-wrap: anywhere;
+}
+.session-badge {
+	margin-left: var(--space-2);
+	padding: 0.1rem 0.4rem;
+	border: 1px solid var(--accent);
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+.account-danger-zone p {
+	max-width: 40rem;
+}
+
+.account-profile-form {
+	display: grid;
+	gap: var(--space-2);
+	max-width: 36rem;
+	margin-top: var(--space-4);
+}
+.account-profile-form textarea {
+	min-height: 5rem;
+	resize: vertical;
+}
+.account-profile-form button {
+	justify-self: start;
+}
+
+body[data-page="invite"] {
+	margin: 0;
+	padding: var(--space-4);
+}
+
+.invitation-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	margin-block-start: var(--space-4);
+}
+
+.account-card > .feedback:not(:empty) {
+	margin-block: var(--space-2);
+}

@@ -145,78 +145,6 @@
 	font-weight: 600;
 	letter-spacing: 0.02em;
 }
-.account-header {
-	max-width: 64rem;
-	margin: 0 auto var(--space-6);
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-4);
-}
-.account-header h1 {
-	margin: 0;
-	font-size: 1.75rem;
-}
-.account-back-link {
-	color: var(--accent);
-	text-decoration: none;
-	font-weight: 600;
-}
-.account-back-link:hover {
-	text-decoration: underline;
-}
-.account-page {
-	max-width: 64rem;
-	margin: 0 auto;
-	display: grid;
-	gap: var(--space-6);
-}
-.account-card {
-	background-color: var(--surface-subtle);
-	padding: var(--space-5);
-	border: 1px solid var(--border);
-	border-radius: var(--radius);
-	box-shadow: var(--shadow);
-}
-.account-card-header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-4);
-	margin-bottom: var(--space-4);
-}
-.account-card h2 {
-	margin: 0;
-}
-.account-details {
-	margin: 0;
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-	gap: var(--space-4);
-}
-.account-detail dt {
-	font-size: 0.8rem;
-	font-weight: 600;
-	color: var(--text-muted);
-}
-.account-detail dd {
-	margin: var(--space-1) 0 0;
-	word-break: break-word;
-}
-.account-sessions-table {
-	width: 100%;
-}
-.session-badge {
-	margin-left: var(--space-2);
-	padding: 0.1rem 0.4rem;
-	border: 1px solid var(--accent);
-	font-size: 0.75rem;
-	font-weight: 600;
-}
-.account-danger-zone p {
-	max-width: 40rem;
-}
-
 .editor-header {
 	gap: var(--space-4);
 }
@@ -458,19 +386,6 @@
 	white-space: pre-wrap;
 }
 
-.account-profile-form {
-	display: grid;
-	gap: var(--space-2);
-	max-width: 36rem;
-	margin-top: var(--space-4);
-}
-.account-profile-form textarea {
-	min-height: 5rem;
-	resize: vertical;
-}
-.account-profile-form button {
-	justify-self: start;
-}
 #project-comments-dialog {
 	width: min(44rem, calc(100% - 2rem));
 }
@@ -581,10 +496,6 @@
 
 .page-heading {
 	min-width: 0;
-}
-
-.account-header {
-	flex-wrap: wrap;
 }
 
 .theme-select {

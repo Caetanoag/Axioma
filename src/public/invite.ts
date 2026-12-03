@@ -1,5 +1,6 @@
 import { AuthRequestError, AuthService, requestMessage } from "./shared/auth";
 import {
+	createAuthSwitchUrl,
 	createInvitationLoginUrl,
 	getInvitationToken,
 } from "./shared/invitation-link";
@@ -17,6 +18,7 @@ const role = document.querySelector<HTMLElement>("#invite-role");
 const expiration = document.querySelector<HTMLElement>("#invite-expiration");
 const error = document.querySelector<HTMLElement>("#invite-error");
 const signIn = document.querySelector<HTMLAnchorElement>("#invite-sign-in");
+const signUp = document.querySelector<HTMLAnchorElement>("#invite-sign-up");
 const accept = document.querySelector<HTMLButtonElement>("#invite-accept");
 const switchAccount = document.querySelector<HTMLButtonElement>(
 	"#invite-switch-account",
@@ -31,6 +33,7 @@ const initInvitation = (): void => {
 		!expiration ||
 		!error ||
 		!signIn ||
+		!signUp ||
 		!accept ||
 		!switchAccount
 	)
@@ -41,7 +44,6 @@ const initInvitation = (): void => {
 
 	const showError = (message: string): void => {
 		error.textContent = message;
-		error.classList.toggle("hidden", !message);
 	};
 
 	const showUnavailable = (): void => {
@@ -60,9 +62,11 @@ const initInvitation = (): void => {
 		workspaceName.textContent = "Invitation details";
 		details.classList.add("hidden");
 		signIn.classList.add("hidden");
+		signUp.classList.add("hidden");
 		accept.classList.add("hidden");
 		switchAccount.classList.add("hidden");
 		accept.disabled = false;
+		accept.textContent = "Accept invitation";
 		switchAccount.disabled = false;
 		showError("");
 
@@ -102,6 +106,8 @@ const initInvitation = (): void => {
 				if (login) {
 					signIn.href = login.href;
 					signIn.classList.remove("hidden");
+					signUp.href = createAuthSwitchUrl(login, "register").href;
+					signUp.classList.remove("hidden");
 				}
 			}
 		} catch {
@@ -124,6 +130,7 @@ const initInvitation = (): void => {
 		)
 			return;
 		accept.disabled = true;
+		accept.textContent = "Accepting invitation…";
 		showError("");
 		try {
 			const response = await auth.fetchAuthenticated(
@@ -146,15 +153,21 @@ const initInvitation = (): void => {
 			if (active.signal.aborted) return;
 			if (cause instanceof AuthRequestError && cause.status === 404) {
 				showUnavailable();
+				status.focus();
 			} else if (cause instanceof AuthRequestError && cause.status === 403) {
 				accept.classList.add("hidden");
 				showError(cause.message);
 				switchAccount.classList.remove("hidden");
+				switchAccount.focus();
 			} else {
 				showError(requestMessage("Unable to accept the invitation.", cause));
+				error.focus();
 			}
 		} finally {
-			if (!active.signal.aborted) accept.disabled = false;
+			if (!active.signal.aborted) {
+				accept.disabled = false;
+				accept.textContent = "Accept invitation";
+			}
 		}
 	});
 

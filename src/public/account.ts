@@ -4,8 +4,17 @@ import {
 	requestMessage,
 	type SessionInfo,
 } from "./shared/auth";
+import { clearFormError, showFormError } from "./shared/auth-form";
+import {
+	confirmManagementAction,
+	showManagementDialog,
+} from "./shared/management-dialog";
 import { hasValidSession } from "./shared/page-guard";
-import { type ProfileDraft, profileChanges } from "./shared/profile-changes";
+import {
+	type ProfileDraft,
+	ProfileValidationError,
+	profileChanges,
+} from "./shared/profile-changes";
 
 type AccountInvitation = {
 	id: string;
@@ -49,6 +58,9 @@ const saveProfileButton = profileForm?.querySelector<HTMLButtonElement>(
 const profileStatus = profileForm?.querySelector<HTMLElement>(
 	"#account-profile-status",
 );
+const profileError = document.getElementById("account-profile-error");
+const sessionsTitle = document.getElementById("account-sessions-title");
+const invitationsRegion = document.getElementById("account-invitations-region");
 const sessionsBody =
 	document.querySelector<HTMLTableSectionElement>("#sessions-body");
 const invitationsTable = document.querySelector<HTMLTableElement>(
@@ -97,12 +109,6 @@ const showMessage = (
 	if (!accountMessage) return;
 	accountMessage.dataset.state = state;
 	accountMessage.textContent = message;
-};
-
-const setDialogError = (message: string): void => {
-	if (!deleteAccountError) return;
-	deleteAccountError.textContent = message;
-	deleteAccountError.classList.toggle("hidden", message === "");
 };
 
 const formatDate = (value: string | null): string => {
@@ -158,6 +164,15 @@ const loadProfile = async (): Promise<void> => {
 	saveProfileButton.disabled = false;
 };
 
+profileForm?.addEventListener("input", (event) => {
+	if (
+		profileError &&
+		event.target instanceof HTMLElement &&
+		event.target.getAttribute("aria-errormessage") === profileError.id
+	)
+		clearFormError(profileForm, profileError);
+});
+
 profileForm?.addEventListener("submit", async (event) => {
 	event.preventDefault();
 	if (
@@ -166,13 +181,17 @@ profileForm?.addEventListener("submit", async (event) => {
 		!bioInput ||
 		!saveProfileButton ||
 		saveProfileButton.disabled ||
-		!profileStatus
+		!profileStatus ||
+		!profileError
 	)
 		return;
 
+	clearFormError(profileForm, profileError);
+	profileStatus.textContent = "";
 	if (profileSessionToken !== authService.getSession()?.token) {
-		profileStatus.textContent =
-			"Your session changed. Reload to edit your profile.";
+		showFormError(profileForm, profileError, {
+			message: "Your session changed. Reload to edit your profile.",
+		});
 		return;
 	}
 
@@ -181,8 +200,11 @@ profileForm?.addEventListener("submit", async (event) => {
 	try {
 		changes = profileChanges(savedProfile, draft);
 	} catch (error) {
-		profileStatus.textContent =
-			error instanceof Error ? error.message : "Enter a valid profile.";
+		showFormError(profileForm, profileError, {
+			message:
+				error instanceof Error ? error.message : "Enter a valid profile.",
+			field: error instanceof ProfileValidationError ? error.field : undefined,
+		});
 		return;
 	}
 	if (changes.displayName === undefined && changes.bio === undefined) {
@@ -191,6 +213,8 @@ profileForm?.addEventListener("submit", async (event) => {
 	}
 
 	saveProfileButton.disabled = true;
+	saveProfileButton.textContent = "Saving profile…";
+	profileForm.setAttribute("aria-busy", "true");
 	profileStatus.textContent = "Saving profile…";
 	try {
 		const response = await authService.fetchAuthenticated("/users/me/profile", {
@@ -214,12 +238,15 @@ profileForm?.addEventListener("submit", async (event) => {
 				? "Profile saved. You have unsaved changes."
 				: "Profile saved.";
 	} catch (error) {
-		profileStatus.textContent = requestMessage(
-			"Unable to save profile.",
-			error,
-		);
+		profileStatus.textContent = "";
+		profileForm.removeAttribute("aria-busy");
+		showFormError(profileForm, profileError, {
+			message: requestMessage("Unable to save profile.", error),
+		});
 	} finally {
 		saveProfileButton.disabled = false;
+		saveProfileButton.textContent = "Save profile";
+		profileForm.removeAttribute("aria-busy");
 	}
 });
 
@@ -259,6 +286,12 @@ const loadSessions = async (): Promise<void> => {
 		revokeButton.type = "button";
 		revokeButton.className = "account-button";
 		revokeButton.textContent = "Revoke";
+		revokeButton.setAttribute(
+			"aria-label",
+			session.isCurrent
+				? "Revoke current session"
+				: `Revoke session ${session.maskedToken}`,
+		);
 		revokeButton.addEventListener("click", () => {
 			void revokeSession(session, revokeButton);
 		});
@@ -347,7 +380,8 @@ const updateInvitationInbox = async (selection?: {
 	} catch (error) {
 		messages.push(requestMessage("Unable to load invitations.", error));
 	} finally {
-		invitationsTable.hidden = invitationsBody.rows.length === 0;
+		if (invitationsRegion)
+			invitationsRegion.hidden = invitationsBody.rows.length === 0;
 		invitationsTable.removeAttribute("aria-busy");
 		for (const button of invitationsBody.querySelectorAll("button"))
 			button.disabled = false;
@@ -389,14 +423,23 @@ const loadAccount = async (): Promise<void> => {
 
 retryAccountButton?.addEventListener("click", () => void loadAccount());
 
+let revokingSession = false;
+
 const revokeSession = async (
 	session: SessionInfo,
 	button: HTMLButtonElement,
 ): Promise<void> => {
-	const label = session.isCurrent
-		? "Revoke the current session? You will be signed out."
-		: "Revoke this session?";
-	if (!window.confirm(label)) return;
+	if (revokingSession) return;
+	const restoreFocus = button === document.activeElement;
+	const confirmed = await confirmManagementAction(
+		session.isCurrent ? "Revoke current session?" : "Revoke session?",
+		session.isCurrent
+			? "You will be signed out of this device."
+			: "The device using this session will be signed out.",
+		"Revoke session",
+	);
+	if (!confirmed || revokingSession || !button.isConnected) return;
+	revokingSession = true;
 	button.disabled = true;
 	try {
 		await authService.revokeSession(session.id);
@@ -417,7 +460,10 @@ const revokeSession = async (
 	} catch (error) {
 		showMessage(requestMessage("Unable to revoke session.", error));
 	} finally {
+		revokingSession = false;
 		button.disabled = false;
+		if (restoreFocus && document.activeElement === document.body)
+			(button.isConnected ? button : sessionsTitle)?.focus();
 	}
 };
 
@@ -434,7 +480,13 @@ logoutButton?.addEventListener("click", async () => {
 });
 
 logoutAllButton?.addEventListener("click", async () => {
-	if (!window.confirm("Log out from all devices?")) return;
+	if (logoutAllButton.disabled) return;
+	const confirmed = await confirmManagementAction(
+		"Log out from all devices?",
+		"All active sessions, including this one, will end.",
+		"Log out everywhere",
+	);
+	if (!confirmed || logoutAllButton.disabled) return;
 	logoutAllButton.disabled = true;
 	try {
 		await authService.logoutAll();
@@ -447,36 +499,64 @@ logoutAllButton?.addEventListener("click", async () => {
 });
 
 deleteAccountButton?.addEventListener("click", () => {
-	setDialogError("");
-	deleteAccountForm?.reset();
-	deleteAccountDialog?.showModal();
-	deleteAccountPassword?.focus();
+	if (!deleteAccountForm || !deleteAccountError || deleteAccountDialog?.open)
+		return;
+	clearFormError(deleteAccountForm, deleteAccountError);
+	deleteAccountForm.reset();
+	showManagementDialog(deleteAccountDialog);
 });
 
 cancelDeleteAccount?.addEventListener("click", () =>
 	deleteAccountDialog?.close(),
 );
 
+deleteAccountDialog?.addEventListener("cancel", (event) => {
+	if (confirmDeleteAccount?.disabled) event.preventDefault();
+});
+
+deleteAccountPassword?.addEventListener("input", () => {
+	if (deleteAccountForm && deleteAccountError)
+		clearFormError(deleteAccountForm, deleteAccountError);
+});
+
 deleteAccountForm?.addEventListener("submit", async (event) => {
 	event.preventDefault();
+	if (
+		!deleteAccountError ||
+		!confirmDeleteAccount ||
+		confirmDeleteAccount.disabled
+	)
+		return;
+	clearFormError(deleteAccountForm, deleteAccountError);
 	const password = deleteAccountPassword?.value ?? "";
 	if (!password) {
-		setDialogError("Password is required.");
+		showFormError(deleteAccountForm, deleteAccountError, {
+			message: "Password is required.",
+			field: "password",
+		});
 		return;
 	}
 
-	if (confirmDeleteAccount) confirmDeleteAccount.disabled = true;
+	confirmDeleteAccount.disabled = true;
+	confirmDeleteAccount.textContent = "Deleting account…";
+	if (cancelDeleteAccount) cancelDeleteAccount.disabled = true;
+	deleteAccountForm.setAttribute("aria-busy", "true");
 	try {
 		await authService.deleteAccount(password);
 		authService.endSession(false);
 	} catch (error) {
-		setDialogError(
-			error instanceof AuthRequestError && error.code === "invalid_credentials"
+		const incorrect =
+			error instanceof AuthRequestError && error.code === "invalid_credentials";
+		deleteAccountForm.removeAttribute("aria-busy");
+		showFormError(deleteAccountForm, deleteAccountError, {
+			message: incorrect
 				? "Incorrect password. Try again."
 				: requestMessage("Unable to delete account.", error),
-		);
-	} finally {
-		if (confirmDeleteAccount) confirmDeleteAccount.disabled = false;
+			field: incorrect ? "password" : undefined,
+		});
+		confirmDeleteAccount.disabled = false;
+		confirmDeleteAccount.textContent = "Delete account";
+		if (cancelDeleteAccount) cancelDeleteAccount.disabled = false;
 	}
 });
 
