@@ -145,40 +145,6 @@
 	font-weight: 600;
 	letter-spacing: 0.02em;
 }
-.editor-header {
-	gap: var(--space-4);
-}
-.editor-header-title {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-1);
-	min-width: 0;
-}
-.editor-header-title h1 {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.editor-message {
-	margin: 0;
-	font-size: 0.85rem;
-}
-.editor-actions {
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	flex-wrap: wrap;
-	gap: var(--space-2);
-}
-.editor-sidebar {
-	grid-area: tree;
-	height: 100dvh;
-	justify-content: flex-start;
-	overflow: auto;
-}
-.editor-sidebar .sidebar-section {
-	align-self: stretch;
-}
 .file-tree {
 	display: flex;
 	flex-direction: column;
@@ -239,34 +205,6 @@
 .tree-empty {
 	font-size: 0.85rem;
 	color: var(--text-muted);
-}
-.editor-pane,
-.preview-pane {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2);
-	min-width: 0;
-	min-height: 0;
-	padding: var(--space-4);
-	box-sizing: border-box;
-}
-.editor-pane {
-	position: relative;
-}
-.pane-header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-2);
-	min-height: 1.5rem;
-	overflow: hidden;
-	font-size: 0.9rem;
-	font-weight: 600;
-}
-.pane-header > span:first-child {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 .dirty-indicator {
 	padding: 0 0.4rem;

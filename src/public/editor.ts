@@ -1,3 +1,4 @@
+import { setupEditorLayout } from "./editor-layout";
 import { type FileVersionSummary, showFileHistory } from "./file-history";
 import { showProjectComments } from "./project-comments";
 import { AuthRequestError, AuthService } from "./shared/auth";
@@ -43,6 +44,7 @@ type TreeNode = {
 
 const projectId = new URLSearchParams(window.location.search).get("projectId");
 const authService = new AuthService();
+const editorLayout = setupEditorLayout();
 
 const projectTitle = document.querySelector<HTMLElement>(
 	"#editor-project-title",
@@ -474,8 +476,10 @@ const appendNode = (
 			if (file.id === activeFile?.id) {
 				button.setAttribute("aria-current", "true");
 			}
-			button.addEventListener("click", () => {
-				if (!changingFiles) void openFile(file);
+			button.addEventListener("click", async () => {
+				if (changingFiles) return;
+				await openFile(file);
+				if (activeFile?.id === file.id) editorLayout?.showSelectedFile();
 			});
 			row.appendChild(button);
 
@@ -564,8 +568,10 @@ const selectFile = (file?: EditorFile): void => {
 	if (codeEditor) codeEditor.value = file?.file_content ?? "";
 	resetEditorTracking();
 	renderHighlight();
-	if (filePathLabel)
+	if (filePathLabel) {
 		filePathLabel.textContent = file?.file_path ?? "No file selected";
+		filePathLabel.title = file?.file_path ?? "";
+	}
 	setDirty(false);
 	renderTree();
 };
@@ -1106,7 +1112,10 @@ const initEditor = async (): Promise<void> => {
 		);
 		project = loaded;
 		fileAccess = getProjectFileAccess(loaded.effectiveRole);
-		if (projectTitle) projectTitle.textContent = loaded.title;
+		if (projectTitle) {
+			projectTitle.textContent = loaded.title;
+			projectTitle.title = loaded.title;
+		}
 	} catch (error) {
 		showError(error, "Unable to load project.");
 		return;

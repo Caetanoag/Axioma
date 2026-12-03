@@ -22,7 +22,7 @@
 		<header class="dashboard-header editor-header" id="editor-header">
 			<div class="editor-header-title">
 				<span class="wordmark">Axioma</span>
-				<h1 class="dashboard-title" id="editor-project-title">Editor</h1>
+				<h1 class="dashboard-title" id="editor-project-title" tabindex="-1">Editor</h1>
 				<p id="editor-message" class="editor-message hidden" role="status"></p>
 			</div>
 			<div class="editor-actions" role="group" aria-label="Editor actions">
@@ -31,13 +31,18 @@
 					Save
 				</button>
 				<button type="button" id="file-history-button" disabled>History</button>
-				<button type="button" id="set-main-button" disabled>Set as main</button>
-				<button type="button" id="delete-file-button" disabled>Delete file</button>
+				<details class="action-menu editor-file-actions" id="editor-file-actions">
+					<summary class="button">File actions</summary>
+					<div class="action-menu-items">
+						<button type="button" id="set-main-button" disabled>Set as main</button>
+						<button type="button" id="delete-file-button" class="button-danger" disabled>Delete file</button>
+					</div>
+				</details>
 				<button type="button" id="project-comments-button" disabled>Comments</button>
 				<button
 					type="button"
 					id="compile-button"
-					class="account-button"
+					class="button-primary"
 					disabled
 				>
 					Compile PDF
@@ -48,58 +53,67 @@
 					<option value="dark">Dark theme</option>
 				</select>
 			</div>
+			<div class="editor-pane-toggles" role="group" aria-label="Editor panes">
+				<button type="button" id="show-editor-files" aria-controls="editor-sidebar" aria-pressed="true">Files</button>
+				<button type="button" id="show-editor-code" aria-controls="editor-pane" aria-pressed="true" hidden>Code</button>
+				<button type="button" id="show-editor-pdf" aria-controls="preview-pane" aria-pressed="true">PDF</button>
+			</div>
 		</header>
 
-		<aside class="sidebar editor-sidebar" id="editor-sidebar">
-			<div class="sidebar-section">
-				<div class="sidebar-label">Files</div>
-				<div id="editor-file-tree" class="file-tree"></div>
-				<p id="main-file-status" class="form-help hidden" role="status"></p>
-				<button type="button" id="new-file-button" class="create-button" disabled>
-					+ New File
-				</button>
-			</div>
-		</aside>
+		<main id="editor-workspace" class="editor-workspace" aria-label="Project editor">
+			<aside class="sidebar editor-sidebar" id="editor-sidebar" aria-label="Files">
+				<div class="sidebar-section">
+					<div class="sidebar-label">Files</div>
+					<div id="editor-file-tree" class="file-tree"></div>
+					<p id="main-file-status" class="form-help hidden" role="status"></p>
+					<button type="button" id="new-file-button" class="create-button" disabled>
+						+ New File
+					</button>
+				</div>
+			</aside>
+			<div class="editor-divider" id="editor-files-divider" role="separator" aria-label="Resize files pane" aria-orientation="vertical" aria-controls="editor-sidebar" tabindex="0" hidden></div>
 
-		<section class="editor-pane" id="editor-pane">
-			<div class="pane-header">
-				<span id="editor-file-path">No file selected</span>
-				<span id="editor-dirty-indicator" class="dirty-indicator hidden">
-					Unsaved changes
-				</span>
-			</div>
-			<div class="editor-input-wrap">
-				<pre id="highlight-layer" class="highlight-layer" aria-hidden="true"></pre>
-				<textarea
-					id="code-editor"
-					class="code-editor"
-					aria-label="LaTeX source"
-					spellcheck="false"
-					placeholder="Select a file to start editing."
-					disabled
-				></textarea>
-			</div>
-			<div
-				id="autocomplete-menu"
-				class="autocomplete-menu hidden"
-				role="listbox"
-				aria-label="LaTeX completions"
-			></div>
-		</section>
+			<section class="editor-pane" id="editor-pane" aria-label="Code">
+				<div class="pane-header">
+					<span id="editor-file-path">No file selected</span>
+					<span id="editor-dirty-indicator" class="dirty-indicator hidden">
+						Unsaved changes
+					</span>
+				</div>
+				<div class="editor-input-wrap">
+					<pre id="highlight-layer" class="highlight-layer" aria-hidden="true"></pre>
+					<textarea
+						id="code-editor"
+						class="code-editor"
+						aria-label="LaTeX source"
+						spellcheck="false"
+						placeholder="Select a file to start editing."
+						disabled
+					></textarea>
+				</div>
+				<div
+					id="autocomplete-menu"
+					class="autocomplete-menu hidden"
+					role="listbox"
+					aria-label="LaTeX completions"
+				></div>
+			</section>
+			<div class="editor-divider" id="editor-pdf-divider" role="separator" aria-label="Resize PDF pane" aria-orientation="vertical" aria-controls="preview-pane" tabindex="0" hidden></div>
 
-		<section class="preview-pane" id="preview-pane">
-			<div class="pane-header">
-				<span>PDF preview</span>
-				<a id="pdf-download" class="hidden" download>Download PDF</a>
-			</div>
-			<iframe
-				id="pdf-preview"
-				class="pdf-preview"
-				title="PDF preview"
-				src="about:blank"
-			></iframe>
-			<pre id="compile-log" class="compile-log hidden" role="alert"></pre>
-		</section>
+			<section class="preview-pane" id="preview-pane" aria-label="PDF">
+				<div class="pane-header">
+					<span>PDF preview</span>
+					<a id="pdf-download" class="hidden" download>Download PDF</a>
+				</div>
+				<iframe
+					id="pdf-preview"
+					class="pdf-preview"
+					title="PDF preview"
+					src="about:blank"
+				></iframe>
+				<pre id="compile-log" class="compile-log hidden" role="alert"></pre>
+			</section>
+		</main>
 
 		<dialog id="project-comments-dialog" class="app-dialog" aria-labelledby="project-comments-title">
 			<div class="account-card-header">

@@ -1,0 +1,208 @@
+body[data-page="editor"] {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto minmax(14rem, 1fr);
+	grid-template-areas:
+		"header"
+		"workspace";
+	block-size: 100dvh;
+	margin: 0;
+}
+
+.editor-header {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(22rem, 2fr);
+	gap: var(--space-2) var(--space-4);
+}
+
+.editor-header-title {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+	min-width: 0;
+}
+
+.editor-header-title h1 {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.editor-message {
+	margin: 0;
+	font-size: 0.85rem;
+	overflow-wrap: anywhere;
+}
+
+.editor-actions,
+.editor-pane-toggles {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	min-width: 0;
+}
+
+.editor-actions {
+	justify-content: flex-end;
+}
+
+.editor-pane-toggles {
+	grid-column: 1 / -1;
+}
+
+.editor-pane-toggles button[aria-pressed="true"] {
+	border-color: var(--accent);
+	background-color: var(--accent-surface);
+}
+
+.editor-file-actions {
+	position: relative;
+}
+
+.editor-file-actions[open] {
+	z-index: 20;
+}
+
+.editor-file-actions .action-menu-items {
+	position: absolute;
+	inset-inline-end: 0;
+	min-inline-size: 9rem;
+	box-shadow: var(--shadow);
+}
+
+.editor-file-actions button {
+	text-align: start;
+}
+
+.editor-workspace {
+	display: grid;
+	grid-area: workspace;
+	grid-template-columns: 15rem minmax(0, 1fr) minmax(15rem, 30%);
+	grid-template-rows: minmax(0, 1fr);
+	min-inline-size: 0;
+	min-block-size: 0;
+}
+
+.editor-sidebar {
+	grid-area: auto;
+	position: static;
+	block-size: auto;
+	min-inline-size: 0;
+	min-block-size: 0;
+	justify-content: flex-start;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+.editor-sidebar .sidebar-section {
+	align-self: stretch;
+}
+
+.editor-divider {
+	display: grid;
+	place-items: stretch center;
+	min-block-size: 0;
+	touch-action: none;
+	cursor: col-resize;
+}
+
+.editor-divider::before {
+	inline-size: 2px;
+	background: var(--border);
+	content: "";
+}
+
+.editor-divider:hover::before,
+.editor-divider:focus-visible::before,
+.is-resizing .editor-divider:focus::before {
+	background: var(--accent);
+}
+
+.editor-divider:focus-visible {
+	outline-offset: -2px;
+}
+
+.editor-workspace.is-resizing {
+	user-select: none;
+	cursor: col-resize;
+}
+
+.editor-workspace.is-resizing .pdf-preview {
+	pointer-events: none;
+}
+
+.editor-pane,
+.preview-pane {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	min-width: 0;
+	min-height: 0;
+	padding: var(--space-3);
+	box-sizing: border-box;
+}
+
+.editor-pane {
+	position: relative;
+}
+
+.pane-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2);
+	min-height: 1.5rem;
+	font-size: 0.9rem;
+	font-weight: 600;
+}
+
+.pane-header > span:first-child {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.preview-pane .pane-header {
+	flex-wrap: wrap;
+}
+
+#pdf-download,
+.dirty-indicator {
+	flex-shrink: 0;
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+	.editor-workspace:not([data-editor-layout]) {
+		grid-template-columns: minmax(0, 1fr) minmax(15rem, 40%);
+	}
+
+	.editor-workspace:not([data-editor-layout]) .editor-sidebar {
+		display: none;
+	}
+}
+
+@media (max-width: 767px) {
+	.editor-header {
+		grid-template-columns: minmax(0, 1fr);
+		padding-inline: var(--space-3);
+	}
+
+	.editor-actions {
+		justify-content: flex-start;
+	}
+
+	.editor-file-actions .action-menu-items {
+		inset-inline: 0 auto;
+		min-inline-size: 8rem;
+	}
+
+	.editor-workspace:not([data-editor-layout]) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.editor-workspace:not([data-editor-layout]) :is(.editor-sidebar, .preview-pane) {
+		display: none;
+	}
+}
