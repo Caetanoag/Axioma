@@ -51,3 +51,30 @@ Implement the capabilities already modeled in `db/schema.sql`. This phase covers
 | 16 | Project forks and permanent deletion | `feature-project-fork-and-purge` | 15 | Implemented ([PR #16](https://github.com/Caetanoag/LaTeX-Editor/pull/16)) | Merged (`6ee76f4`) |
 
 All nine backend increments have merged. The final backend suite passed 107 tests with the API, disposable PostgreSQL initialized from `db/schema.sql`, and real `latexmk` compilation. The build and Biome check passed. The phase diff preserves the database schema and frontend files.
+
+## Planned phase — Frontend for the schema-backed APIs
+
+Expose the APIs delivered in 08–16 through the dashboard, account page, and editor. The baseline is `main` at `502643e`. Begin with access and sharing, then add profile and content workflows. Workspace tags saved in the browser are available for manual review and import by an authorized workspace editor.
+
+### Development workflow
+
+- Follow [AGENTS.md](AGENTS.md) and [PRS.md](PRS.md). Implement the approved order with one branch, one dedicated worktree, and one PR per increment. Start from updated `main` after the preceding merge is confirmed. When the owner authorizes stacked PRs, base each new branch on its immediate predecessor and target that branch on GitHub. Link the PRs as a GitHub stack and verify each layer's base, diff, and merge status. The repository owner performs merges on GitHub.
+- Keep implementation in the browser client and its tests and documentation. Use the existing API contracts. Leave `src/server/`, `db/`, and generated schema artifacts outside these PRs.
+- Write the relevant failing frontend tests first. Run `bun test src/public/test`, `bun run build` after source changes, and `bun run check` before each commit. Include the generated `public/js/` outputs in the PR. Follow the commit authorization, identity, and English Conventional Commit rules in AGENTS.md.
+- Run relevant existing API integration tests against a test API and disposable PostgreSQL. Use real `latexmk` when verifying compilation. Verify the browser flows with separate test accounts and disposable projects. Record automated checks and browser verification separately, along with any blockers and the merge status.
+
+| ID | Feature | Branch | Predecessor | Backend coverage | Implementation | Merge |
+| --- | --- | --- | --- | --- | --- | --- |
+| 17 | Workspace members and access controls | `feature-workspace-members-ui` | 16 | 08, 09 | Implemented | Pending |
+| 18 | Workspace invitations | `feature-workspace-invitations-ui` | 17 | 10 | Implemented | Pending |
+| 19 | Project members and direct sharing | `feature-project-members-ui` | 18 | 11 | Implemented | Pending |
+| 20 | Editable user profiles | `feature-user-profiles-ui` | 19 | 12 | Implemented | Pending |
+| 21 | Shared workspace tags | `feature-workspace-tags-ui` | 20 | 13 | Implemented | Pending |
+| 22 | Project comment threads | `feature-project-comments-ui` | 21 | 14 | Implemented | Pending |
+| 23 | File history and restoration | `feature-file-versions-ui` | 22 | 15 | Implemented | Pending |
+| 24 | Project forks | `feature-project-fork-ui` | 23 | 16 | Implemented | Pending |
+| 25 | Permanent project deletion | `feature-project-permanent-deletion-ui` | 24 | 16 | Implemented | Pending |
+
+Mark implementation complete when the acceptance criteria, applicable checks, and documentation are complete. Record a merge after confirming it on GitHub.
+
+All nine frontend increments are implemented. The final stack passed 65 frontend tests, the full 107-test server suite against disposable PostgreSQL with real PDF compilation, the browser build, and the strict TypeScript entrypoint check. Biome passed with existing server warnings. Browser verification for each increment is recorded in [PRS.md](PRS.md).

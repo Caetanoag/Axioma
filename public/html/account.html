@@ -38,6 +38,10 @@
 						<dd id="account-username">—</dd>
 					</div>
 					<div class="account-detail">
+						<dt>Account ID</dt>
+						<dd id="account-id">—</dd>
+					</div>
+					<div class="account-detail">
 						<dt>Email</dt>
 						<dd id="account-email">—</dd>
 					</div>
@@ -50,6 +54,16 @@
 						<dd id="account-last-login">—</dd>
 					</div>
 				</dl>
+				<form id="account-profile-form" class="account-profile-form">
+					<label for="account-display-name">Display name</label>
+					<input id="account-display-name" name="displayName" type="text" disabled>
+					<label for="account-bio">Bio</label>
+					<textarea id="account-bio" name="bio" rows="3" disabled></textarea>
+					<button type="submit" id="save-profile-button" class="account-button" disabled>
+						Save profile
+					</button>
+					<p id="account-profile-status" role="status"></p>
+				</form>
 			</section>
 
 			<section class="account-card">
@@ -74,6 +88,33 @@
 						</tr>
 					</thead>
 					<tbody id="sessions-body"></tbody>
+				</table>
+			</section>
+
+			<section class="account-card" aria-labelledby="invitation-inbox-title">
+				<div class="account-card-header">
+					<h2 id="invitation-inbox-title">Workspace invitations</h2>
+					<button type="button" id="refresh-invitations-button" class="account-button">
+						Refresh
+					</button>
+				</div>
+				<p id="invitation-inbox-status" role="status"></p>
+				<a
+					id="open-joined-workspace"
+					class="account-back-link"
+					href="./dashboard.html"
+					hidden
+				></a>
+				<table id="account-invitations-table" class="account-sessions-table" hidden>
+					<thead>
+						<tr>
+							<th scope="col">Workspace</th>
+							<th scope="col">Role</th>
+							<th scope="col">Expires</th>
+							<th scope="col">Action</th>
+						</tr>
+					</thead>
+					<tbody></tbody>
 				</table>
 			</section>
 

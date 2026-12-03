@@ -1,0 +1,1 @@
+var n=(e)=>e==="owner",t=(e)=>({canWrite:e==="owner"||e==="editor",canDelete:e==="owner"}),o=(e)=>e==="owner"||e==="editor"||e==="commenter"||e==="reader";export{o as canForkProject,n as canManageProject,t as getProjectFileAccess};

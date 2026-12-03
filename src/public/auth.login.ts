@@ -1,4 +1,5 @@
 import { AuthRequestError, AuthService } from "./shared/auth";
+import { resolveLoginDestination } from "./shared/invitation-link";
 
 const loginForm = document.querySelector<HTMLFormElement>("#auth-form");
 const errorBox = loginForm
@@ -33,18 +34,6 @@ const apiErrorMessages: Record<string, string> = {
 	invalid_credentials: "Error: invalid email or password",
 };
 
-const loginDestination = (): string => {
-	const { href, origin, search } = window.location;
-	const requestedPath = new URLSearchParams(search).get("next");
-	if (requestedPath?.startsWith("/") && !requestedPath.startsWith("//")) {
-		try {
-			const destination = new URL(requestedPath, origin);
-			if (destination.origin === origin) return destination.href;
-		} catch {}
-	}
-	return new URL("html/dashboard.html", href).href;
-};
-
 if (loginForm && errorBox) {
 	loginForm.addEventListener("submit", async (event) => {
 		event.preventDefault();
@@ -68,7 +57,9 @@ if (loginForm && errorBox) {
 			console.log(
 				`User ${response.user.username} logged in (${response.user.created_at})`,
 			);
-			window.location.assign(loginDestination());
+			window.location.assign(
+				resolveLoginDestination(new URL(window.location.href)),
+			);
 		} catch (err) {
 			if (err instanceof AuthRequestError) {
 				showError(apiErrorMessages[err.code] ?? `Error: ${err.message}`);

@@ -1,3 +1,5 @@
+import { createInvitationLoginUrl, isInvitationPage } from "./invitation-link";
+
 export type Session = {
 	token: string;
 	expiresAt: string; // ISO
@@ -128,8 +130,10 @@ export class AuthService {
 		localStorage.removeItem("session");
 		localStorage.removeItem("currentWorkspaceId");
 		const { href, pathname, search, hash } = window.location;
-		const loginUrl = new URL("../index.html", href);
-		if (returnToPage)
+		const loginUrl =
+			(returnToPage && createInvitationLoginUrl(new URL(href))) ||
+			new URL("../index.html", href);
+		if (returnToPage && !isInvitationPage(pathname))
 			loginUrl.searchParams.set("next", `${pathname}${search}${hash}`);
 		window.location.replace(loginUrl.toString());
 	}

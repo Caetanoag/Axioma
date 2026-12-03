@@ -24,8 +24,10 @@
 				<button type="button" id="save-button" class="account-button" disabled>
 					Save
 				</button>
+				<button type="button" id="file-history-button" disabled>History</button>
 				<button type="button" id="set-main-button" disabled>Set as main</button>
 				<button type="button" id="delete-file-button" disabled>Delete file</button>
+				<button type="button" id="project-comments-button" disabled>Comments</button>
 				<button
 					type="button"
 					id="compile-button"
@@ -87,6 +89,60 @@
 			></iframe>
 			<pre id="compile-log" class="compile-log hidden" role="alert"></pre>
 		</section>
+
+		<dialog id="project-comments-dialog" class="app-dialog" aria-labelledby="project-comments-title">
+			<div class="account-card-header">
+				<h2 id="project-comments-title">Project comments</h2>
+				<button type="button" id="comment-close" autofocus>Close</button>
+			</div>
+			<p id="project-comments-status" class="form-help" role="status"></p>
+			<p id="project-comments-error" class="form-error" role="alert"></p>
+			<form id="comment-form" class="hidden">
+				<h3 id="comment-composer-title">New comment</h3>
+				<div id="comment-anchor-fields">
+					<label for="comment-anchor">Anchor</label>
+					<select id="comment-anchor">
+						<option value="project">Project</option>
+						<option value="file">Current file</option>
+						<option value="line">Current line</option>
+					</select>
+				</div>
+				<label for="comment-content">Comment</label>
+				<textarea id="comment-content" required></textarea>
+				<div class="dialog-actions">
+					<button type="button" id="comment-cancel" class="hidden">Cancel</button>
+					<button type="submit" id="comment-submit">Post comment</button>
+				</div>
+			</form>
+			<ol id="project-comments-list"></ol>
+		</dialog>
+
+		<dialog id="file-history-dialog" class="app-dialog" aria-labelledby="file-history-title">
+			<div class="account-card-header">
+				<h2 id="file-history-title">File history</h2>
+				<button type="button" id="close-file-history" autofocus>Close</button>
+			</div>
+			<p id="file-history-status" class="form-help" role="status"></p>
+			<p id="file-history-error" class="form-error hidden" role="alert"></p>
+			<form id="save-file-version-form" hidden>
+				<label for="file-version-message">Version message (optional)</label>
+				<input type="text" id="file-version-message">
+				<div class="dialog-actions">
+					<button type="submit" id="save-file-version">Save version</button>
+				</div>
+			</form>
+			<div class="file-history-layout">
+				<ol id="file-history-list" aria-label="File versions"></ol>
+				<section aria-labelledby="file-version-preview-title">
+					<h3 id="file-version-preview-title">Preview</h3>
+					<p id="file-version-preview-status" class="form-help" role="status"></p>
+					<pre id="file-version-preview" aria-label="Version contents" tabindex="0" hidden></pre>
+					<div class="dialog-actions">
+						<button type="button" id="restore-file-version" hidden disabled>Restore version</button>
+					</div>
+				</section>
+			</div>
+		</dialog>
 
 		<dialog id="new-file-dialog" class="app-dialog">
 			<form id="new-file-form">

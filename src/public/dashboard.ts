@@ -1,20 +1,12 @@
+import { showProjectFork } from "./project-fork";
+import { showProjectMembers } from "./project-members";
 import { AuthService, requestMessage } from "./shared/auth";
 import { hasValidSession } from "./shared/page-guard";
-import {
-	formatTagsInput,
-	isValidTags,
-	normalizeTags,
-	readWorkspaceTags,
-	removeWorkspaceTags,
-	TAGS_CHIPS_LABEL,
-	TAGS_FIELD_LABEL,
-	TAGS_GROUP_ARIA_LABEL,
-	TAGS_HELP_TEXT,
-	TAGS_MORE_TITLE,
-	TAGS_SAVE_ERROR,
-	TAGS_VALIDATION_ERROR,
-	writeWorkspaceTags,
-} from "./shared/workspace-tags";
+import { canForkProject, canManageProject } from "./shared/project-access";
+import { workspaceActions } from "./shared/workspace-access";
+import { showWorkspaceInvitations } from "./workspace-invitations";
+import { showWorkspaceMembers } from "./workspace-members";
+import { getWorkspaceTags, showWorkspaceTags } from "./workspace-tags-dialog";
 
 type Workspace = {
 	id: string;
@@ -39,6 +31,8 @@ type ProjectDetail = Project & { effectiveRole: string };
 
 type OwnerProfile = {
 	username: string;
+	display_name: string;
+	bio: string | null;
 	created_at: string;
 	last_login_at: string | null;
 };
@@ -47,6 +41,9 @@ const WORKSPACE_STORAGE_KEY = "currentWorkspaceId";
 const authService = new AuthService();
 let currentWorkspace: Workspace | undefined;
 let workspaceNames = new Map<string, string>();
+const sharedWorkspaceTags = new Map<string, string[]>();
+let workspaceTagsRequest: AbortController | undefined;
+let workspaceTagsStatus = "";
 
 const projectsBody =
 	document.querySelector<HTMLTableSectionElement>("#projects-body");
@@ -76,19 +73,14 @@ const workspaceNameInput =
 const workspaceDescriptionInput = document.querySelector<HTMLTextAreaElement>(
 	"#workspace-description",
 );
-const workspaceTagsInput =
-	document.querySelector<HTMLInputElement>("#workspace-tags");
-const workspaceTagsHelp = document.querySelector<HTMLElement>(
-	"#workspace-tags-help",
-);
 const workspaceTagsGroup = document.querySelector<HTMLElement>(
 	"#workspace-selection-tags",
 );
-const workspaceTagsFieldLabel = document.querySelector<HTMLLabelElement>(
-	'label[for="workspace-tags"]',
+const workspaceTagsButton = document.querySelector<HTMLButtonElement>(
+	"#workspace-tags-button",
 );
-const workspaceTagsLabel = document.querySelector<HTMLElement>(
-	"#workspace-tags-label",
+const workspaceTagStatus = document.querySelector<HTMLElement>(
+	"#workspace-selection-tags-status",
 );
 const workspaceSelectionChips = document.querySelector<HTMLElement>(
 	"#workspace-selection-chips",
@@ -137,6 +129,9 @@ const selectionCount = document.querySelector<HTMLElement>("#selection-count");
 const editProjectButton = document.querySelector<HTMLButtonElement>(
 	"#edit-project-button",
 );
+const forkProjectButton = document.querySelector<HTMLButtonElement>(
+	"#fork-project-button",
+);
 const archiveProjectsButton = document.querySelector<HTMLButtonElement>(
 	"#archive-projects-button",
 );
@@ -149,6 +144,12 @@ const workspaceSelectionCard = document.querySelector<HTMLElement>(
 const workspaceSelectionName = document.querySelector<HTMLElement>(
 	"#workspace-selection-name",
 );
+const workspaceInvitationsButton = document.querySelector<HTMLButtonElement>(
+	"#workspace-invitations-button",
+);
+const workspaceMembersButton = document.querySelector<HTMLButtonElement>(
+	"#workspace-members-button",
+);
 const editWorkspaceButton = document.querySelector<HTMLButtonElement>(
 	"#edit-workspace-button",
 );
@@ -160,6 +161,7 @@ const workspaceDialogTitle = document.querySelector<HTMLElement>(
 );
 
 const selectedProjects = new Map<string, Project>();
+const pendingArchiveActions = new Set<string>();
 let selectedProjectDetail: ProjectDetail | undefined;
 let projectDetailRequest: AbortController | undefined;
 let projectListRequest = 0;
@@ -168,15 +170,7 @@ let archivingProjects = false;
 let editingProjectId: string | null = null;
 let selectedWorkspaceId: string | null = null;
 let editingWorkspaceId: string | null = null;
-let originalWorkspaceFields: { name: string; description: string } | null =
-	null;
 let showArchived = false;
-
-if (workspaceTagsHelp) workspaceTagsHelp.textContent = TAGS_HELP_TEXT;
-if (workspaceTagsFieldLabel)
-	workspaceTagsFieldLabel.textContent = TAGS_FIELD_LABEL;
-if (workspaceTagsLabel) workspaceTagsLabel.textContent = TAGS_CHIPS_LABEL;
-workspaceTagsGroup?.setAttribute("aria-label", TAGS_GROUP_ARIA_LABEL);
 
 const renderTagChips = (
 	container: HTMLElement,
@@ -195,7 +189,7 @@ const renderTagChips = (
 		const more = document.createElement("span");
 		more.className = "tag-chip tag-chip-more";
 		more.textContent = `+${hiddenCount}`;
-		more.title = TAGS_MORE_TITLE(hiddenCount);
+		more.title = `${hiddenCount} more tags`;
 		container.appendChild(more);
 	}
 };
@@ -205,8 +199,39 @@ const refreshWorkspaceTags = (workspaceId: string): void => {
 		(item) => item.dataset.workspaceId === workspaceId,
 	);
 	const chips = button?.querySelector<HTMLElement>(".tag-chips");
-	if (chips) renderTagChips(chips, readWorkspaceTags(workspaceId), 3);
+	if (chips)
+		renderTagChips(chips, sharedWorkspaceTags.get(workspaceId) ?? [], 3);
 	updateSelectionCard();
+};
+
+const publishWorkspaceTags = (workspaceId: string, tags: string[]): void => {
+	sharedWorkspaceTags.set(workspaceId, tags);
+	if (currentWorkspace?.id === workspaceId) {
+		workspaceTagsRequest?.abort();
+		workspaceTagsStatus = "";
+	}
+	refreshWorkspaceTags(workspaceId);
+};
+
+const loadSelectedWorkspaceTags = async (): Promise<void> => {
+	workspaceTagsRequest?.abort();
+	const workspaceId = currentWorkspace?.id;
+	workspaceTagsStatus = workspaceId ? "Loading shared tags…" : "";
+	updateSelectionCard();
+	if (!workspaceId) return;
+
+	const request = new AbortController();
+	workspaceTagsRequest = request;
+	try {
+		const titles = await getWorkspaceTags(workspaceId, request.signal);
+		if (request.signal.aborted || currentWorkspace?.id !== workspaceId) return;
+		publishWorkspaceTags(workspaceId, titles);
+	} catch (error) {
+		if (request.signal.aborted || currentWorkspace?.id !== workspaceId) return;
+		sharedWorkspaceTags.delete(workspaceId);
+		workspaceTagsStatus = requestMessage("Unable to load shared tags.", error);
+		refreshWorkspaceTags(workspaceId);
+	}
 };
 
 const showMessage = (message: string): void => {
@@ -231,7 +256,7 @@ const ownsProject = (project: Project): boolean =>
 	currentUserId === String(project.owner_id);
 
 const canEditProject = ({ effectiveRole }: ProjectDetail): boolean =>
-	effectiveRole === "owner" || effectiveRole === "editor";
+	canManageProject(effectiveRole);
 
 const updateSelectionCard = (): void => {
 	const count = selectedProjects.size;
@@ -244,6 +269,11 @@ const updateSelectionCard = (): void => {
 	if (editProjectButton)
 		editProjectButton.disabled =
 			!selectedProjectDetail || !canEditProject(selectedProjectDetail);
+	if (forkProjectButton)
+		forkProjectButton.disabled =
+			!hasProjects ||
+			showArchived ||
+			!canForkProject(selectedProjectDetail?.effectiveRole);
 	if (archiveProjectsButton)
 		archiveProjectsButton.disabled =
 			archivingProjects ||
@@ -257,15 +287,17 @@ const updateSelectionCard = (): void => {
 	workspaceSelectionCard?.classList.toggle("hidden", !showWorkspace);
 	const workspaceTags =
 		showWorkspace && selectedWorkspaceId
-			? readWorkspaceTags(selectedWorkspaceId)
+			? (sharedWorkspaceTags.get(selectedWorkspaceId) ?? [])
 			: [];
 	workspaceTagsGroup?.classList.toggle(
 		"hidden",
-		!showWorkspace || workspaceTags.length === 0,
+		!showWorkspace || (workspaceTags.length === 0 && !workspaceTagsStatus),
 	);
 	if (showWorkspace) {
 		if (workspaceSelectionName)
 			workspaceSelectionName.textContent = currentWorkspace?.name ?? "";
+		if (workspaceTagStatus)
+			workspaceTagStatus.textContent = workspaceTagsStatus;
 		if (workspaceSelectionChips)
 			renderTagChips(
 				workspaceSelectionChips,
@@ -273,15 +305,12 @@ const updateSelectionCard = (): void => {
 				workspaceTags.length,
 			);
 	}
-	if (editWorkspaceButton) {
-		editWorkspaceButton.disabled =
-			!showWorkspace ||
-			!["owner", "admin"].includes(currentWorkspace?.role ?? "");
-	}
-	if (deleteWorkspaceButton) {
-		deleteWorkspaceButton.disabled =
-			!showWorkspace || currentWorkspace?.role !== "owner";
-	}
+	const actions = workspaceActions(currentWorkspace?.role);
+	workspaceInvitationsButton?.classList.toggle("hidden", !actions.inviteMember);
+	if (editWorkspaceButton)
+		editWorkspaceButton.disabled = !showWorkspace || !actions.edit;
+	if (deleteWorkspaceButton)
+		deleteWorkspaceButton.disabled = !showWorkspace || !actions.deleteWorkspace;
 };
 
 const clearSelection = (): void => {
@@ -308,7 +337,10 @@ const renderView = (): void => {
 		archivedButton.textContent = showArchived ? "Back to projects" : "Archived";
 		archivedButton.setAttribute("aria-pressed", String(showArchived));
 	}
-	createProjectButton?.classList.toggle("hidden", showArchived || allProjects);
+	createProjectButton?.classList.toggle(
+		"hidden",
+		showArchived || !workspaceActions(currentWorkspace?.role).createProject,
+	);
 	if (dashboardTitle) {
 		const name = currentWorkspace?.name ?? "All projects";
 		dashboardTitle.textContent = showArchived ? `Archived · ${name}` : name;
@@ -383,17 +415,32 @@ const showOwnerProfile = (owner: OwnerProfile): void => {
 	const username = document.querySelector<HTMLElement>(
 		"#owner-profile-username",
 	);
+	const displayName = document.querySelector<HTMLElement>(
+		"#owner-profile-display-name",
+	);
+	const bio = document.querySelector<HTMLElement>("#owner-profile-bio");
 	const created = document.querySelector<HTMLElement>("#owner-profile-created");
 	const lastLogin = document.querySelector<HTMLElement>(
 		"#owner-profile-last-login",
 	);
-	if (!dialog || dialog.open || !username || !created || !lastLogin) return;
+	if (
+		!dialog ||
+		dialog.open ||
+		!username ||
+		!displayName ||
+		!bio ||
+		!created ||
+		!lastLogin
+	)
+		return;
 
 	const format = new Intl.DateTimeFormat(undefined, {
 		dateStyle: "medium",
 		timeStyle: "short",
 	});
 	username.textContent = owner.username;
+	displayName.textContent = owner.display_name || owner.username;
+	bio.textContent = owner.bio?.trim() ? owner.bio : "No biography provided.";
 	created.textContent = format.format(new Date(owner.created_at));
 	lastLogin.textContent = owner.last_login_at
 		? format.format(new Date(owner.last_login_at))
@@ -563,7 +610,7 @@ const openProjectTagsDialog = async (
 		]);
 		if (signal.aborted || !dialog.open) return;
 		titles = tags.map(({ title }) => title);
-		canWrite = ["owner", "editor"].includes(detail.effectiveRole);
+		canWrite = canManageProject(detail.effectiveRole);
 		entry.classList.toggle("hidden", !canWrite);
 		save.classList.toggle("hidden", !canWrite);
 		renderTags();
@@ -658,14 +705,29 @@ const loadProjects = async (): Promise<void> => {
 
 			const actionsCell = document.createElement("td");
 			if (archived && ownsProject(project)) {
+				actionsCell.classList.add("project-row-actions");
 				const restoreButton = document.createElement("button");
 				restoreButton.type = "button";
 				restoreButton.textContent = "Restore";
 				restoreButton.setAttribute("aria-label", `Restore ${project.title}`);
+				restoreButton.disabled = pendingArchiveActions.has(project.id);
 				restoreButton.addEventListener("click", () => {
-					void restoreProject(project, restoreButton);
+					void updateArchivedProject(project, actionsCell, "restore");
 				});
-				actionsCell.appendChild(restoreButton);
+
+				const purgeButton = document.createElement("button");
+				purgeButton.type = "button";
+				purgeButton.className = "account-button account-button-danger";
+				purgeButton.textContent = "Delete permanently";
+				purgeButton.setAttribute(
+					"aria-label",
+					`Permanently delete ${project.title}`,
+				);
+				purgeButton.disabled = pendingArchiveActions.has(project.id);
+				purgeButton.addEventListener("click", () => {
+					void updateArchivedProject(project, actionsCell, "delete");
+				});
+				actionsCell.append(restoreButton, purgeButton);
 			} else if (!archived) {
 				actionsCell.classList.add("project-row-actions");
 				const editorLink = document.createElement("a");
@@ -685,6 +747,16 @@ const loadProjects = async (): Promise<void> => {
 					void openProjectTagsDialog(project, chips);
 				});
 				actionsCell.appendChild(tagsButton);
+				if (ownsProject(project)) {
+					const shareButton = document.createElement("button");
+					shareButton.type = "button";
+					shareButton.textContent = "Share";
+					shareButton.setAttribute("aria-label", `Share ${project.title}`);
+					shareButton.addEventListener("click", () =>
+						showProjectMembers(project),
+					);
+					actionsCell.appendChild(shareButton);
+				}
 			}
 			row.appendChild(actionsCell);
 
@@ -720,24 +792,50 @@ const loadProjects = async (): Promise<void> => {
 	}
 };
 
-const restoreProject = async (
+const updateArchivedProject = async (
 	project: Project,
-	button: HTMLButtonElement,
+	actions: HTMLTableCellElement,
+	operation: "restore" | "delete",
 ): Promise<void> => {
-	if (!ownsProject(project) || button.disabled) return;
-	if (!window.confirm(`Restore "${project.title}"?`)) return;
+	if (
+		!showArchived ||
+		!ownsProject(project) ||
+		pendingArchiveActions.has(project.id)
+	)
+		return;
 
-	button.disabled = true;
+	const removing = operation === "delete";
+	const confirmation = removing
+		? `Permanently delete "${project.title}"? This permanently removes its files, comments, and revision history.`
+		: `Restore "${project.title}"?`;
+	if (!window.confirm(confirmation)) return;
+
+	pendingArchiveActions.add(project.id);
+	for (const button of actions.querySelectorAll("button"))
+		button.disabled = true;
+	let message = removing
+		? `Permanently deleted "${project.title}".`
+		: `Restored "${project.title}".`;
+
 	try {
-		await apiFetch(`/projects/${project.id}/restore`, { method: "POST" });
-		await loadProjects();
-		showMessage(`Restored "${project.title}".`);
+		const path = `/projects/${project.id}`;
+		if (removing) {
+			await apiFetch<void>(`${path}/permanent`, {
+				method: "DELETE",
+				body: JSON.stringify({ confirm: true }),
+			});
+		} else {
+			await apiFetch(`${path}/restore`, { method: "POST" });
+		}
 	} catch (error) {
-		const reason = error instanceof Error ? ` ${error.message}` : "";
-		showMessage(`Unable to restore "${project.title}".${reason}`);
+		const action = removing ? "permanently delete" : "restore";
+		message = requestMessage(`Unable to ${action} "${project.title}".`, error);
 	} finally {
-		button.disabled = false;
+		pendingArchiveActions.delete(project.id);
 	}
+
+	await loadProjects();
+	showMessage(message);
 };
 
 const renderWorkspaceButtons = (workspaces: Workspace[]): void => {
@@ -758,7 +856,7 @@ const renderWorkspaceButtons = (workspaces: Workspace[]): void => {
 		const chips = document.createElement("div");
 		chips.className = "tag-chips";
 		chips.setAttribute("aria-hidden", "true");
-		renderTagChips(chips, readWorkspaceTags(workspace.id), 3);
+		renderTagChips(chips, sharedWorkspaceTags.get(workspace.id) ?? [], 3);
 		button.appendChild(chips);
 
 		button.addEventListener("click", () => {
@@ -766,6 +864,7 @@ const renderWorkspaceButtons = (workspaces: Workspace[]): void => {
 			selectedWorkspaceId = workspace.id;
 			localStorage.setItem(WORKSPACE_STORAGE_KEY, String(workspace.id));
 			renderView();
+			void loadSelectedWorkspaceTags();
 			void loadProjects();
 		});
 		workspaceList.appendChild(button);
@@ -788,6 +887,9 @@ const loadWorkspaces = async (preferredId?: string): Promise<void> => {
 		if (selectedWorkspaceId !== currentWorkspace?.id)
 			selectedWorkspaceId = null;
 		workspaceNames = new Map(workspaces.map(({ id, name }) => [id, name]));
+		for (const id of sharedWorkspaceTags.keys()) {
+			if (!workspaceNames.has(id)) sharedWorkspaceTags.delete(id);
+		}
 		renderWorkspaceButtons(workspaces);
 	} catch (error) {
 		setDialogError(
@@ -796,6 +898,7 @@ const loadWorkspaces = async (preferredId?: string): Promise<void> => {
 		);
 	}
 	renderView();
+	void loadSelectedWorkspaceTags();
 	await loadProjects();
 };
 
@@ -804,6 +907,7 @@ allProjectsButton?.addEventListener("click", () => {
 	selectedWorkspaceId = null;
 	localStorage.removeItem(WORKSPACE_STORAGE_KEY);
 	renderView();
+	void loadSelectedWorkspaceTags();
 	void loadProjects();
 });
 
@@ -826,13 +930,11 @@ const createWorkspace = async (
 
 const resetWorkspaceDialog = (): void => {
 	editingWorkspaceId = null;
-	originalWorkspaceFields = null;
 	if (workspaceDialogTitle)
 		workspaceDialogTitle.textContent = "Create Workspace";
 	if (submitWorkspaceButton) submitWorkspaceButton.textContent = "Create";
 	setDialogError(workspaceDialogError, "");
 	createWorkspaceForm?.reset();
-	if (workspaceTagsInput) workspaceTagsInput.value = "";
 };
 
 createWorkspaceButton?.addEventListener("click", () => {
@@ -853,20 +955,12 @@ const openEditWorkspaceDialog = async (workspaceId: string): Promise<void> => {
 			`/workspaces/${workspaceId}`,
 		);
 		editingWorkspaceId = workspaceId;
-		originalWorkspaceFields = {
-			name: workspace.name,
-			description: workspace.description ?? "",
-		};
 		if (workspaceDialogTitle)
 			workspaceDialogTitle.textContent = "Edit Workspace";
 		if (submitWorkspaceButton) submitWorkspaceButton.textContent = "Save";
 		if (workspaceNameInput) workspaceNameInput.value = workspace.name;
 		if (workspaceDescriptionInput)
 			workspaceDescriptionInput.value = workspace.description ?? "";
-		if (workspaceTagsInput)
-			workspaceTagsInput.value = formatTagsInput(
-				readWorkspaceTags(workspaceId),
-			);
 		workspaceDialog?.showModal();
 		workspaceNameInput?.focus();
 	} catch (error) {
@@ -876,14 +970,44 @@ const openEditWorkspaceDialog = async (workspaceId: string): Promise<void> => {
 	}
 };
 
+workspaceInvitationsButton?.addEventListener("click", () => {
+	const workspace = currentWorkspace;
+	if (
+		!workspace ||
+		workspace.id !== selectedWorkspaceId ||
+		!workspaceActions(workspace.role).inviteMember
+	)
+		return;
+	showWorkspaceInvitations(workspace);
+});
+
+workspaceMembersButton?.addEventListener("click", () => {
+	const workspace = currentWorkspace;
+	if (!workspace || workspace.id !== selectedWorkspaceId) return;
+	showWorkspaceMembers(workspace, currentUserId, () =>
+		loadWorkspaces(workspace.id),
+	);
+});
+
+workspaceTagsButton?.addEventListener("click", () => {
+	const workspace = currentWorkspace;
+	if (!workspace || workspace.id !== selectedWorkspaceId) return;
+	showWorkspaceTags(workspace, publishWorkspaceTags);
+});
+
 editWorkspaceButton?.addEventListener("click", () => {
-	if (!selectedWorkspaceId) return;
+	if (!selectedWorkspaceId || editWorkspaceButton.disabled) return;
 	void openEditWorkspaceDialog(selectedWorkspaceId);
 });
 
 deleteWorkspaceButton?.addEventListener("click", () => {
 	const workspaceId = selectedWorkspaceId;
-	if (!workspaceId || currentWorkspace?.id !== workspaceId) return;
+	if (
+		!workspaceId ||
+		currentWorkspace?.id !== workspaceId ||
+		deleteWorkspaceButton.disabled
+	)
+		return;
 	if (!window.confirm(`Delete workspace "${currentWorkspace.name}"?`)) return;
 
 	void (async () => {
@@ -891,7 +1015,7 @@ deleteWorkspaceButton?.addEventListener("click", () => {
 			await apiFetch<void>(`/workspaces/${workspaceId}`, {
 				method: "DELETE",
 			});
-			removeWorkspaceTags(workspaceId);
+			sharedWorkspaceTags.delete(workspaceId);
 			if (localStorage.getItem(WORKSPACE_STORAGE_KEY) === workspaceId) {
 				localStorage.removeItem(WORKSPACE_STORAGE_KEY);
 			}
@@ -909,60 +1033,32 @@ deleteWorkspaceButton?.addEventListener("click", () => {
 
 createWorkspaceForm?.addEventListener("submit", async (event) => {
 	event.preventDefault();
+	if (submitWorkspaceButton?.disabled) return;
 	const name = workspaceNameInput?.value.trim() ?? "";
 	if (!name) {
 		setDialogError(workspaceDialogError, "Name is required.");
 		return;
 	}
 
-	const tagsValue = workspaceTagsInput?.value ?? "";
-	if (!isValidTags(tagsValue)) {
-		setDialogError(workspaceDialogError, TAGS_VALIDATION_ERROR);
-		return;
-	}
-	const tags = normalizeTags(tagsValue);
 	const description = workspaceDescriptionInput?.value.trim() ?? "";
 	const payload = {
 		name,
 		description: description === "" ? null : description,
 	};
-	const tagsOnly =
-		editingWorkspaceId !== null &&
-		originalWorkspaceFields !== null &&
-		name === originalWorkspaceFields.name &&
-		description === originalWorkspaceFields.description;
 	const wasCreating = editingWorkspaceId === null;
 	if (submitWorkspaceButton) submitWorkspaceButton.disabled = true;
 	try {
-		let workspaceId = editingWorkspaceId;
-		let savedWorkspace: Workspace | undefined;
-		if (!tagsOnly) {
-			if (editingWorkspaceId) {
-				const response = await apiFetch<{ workspace: Workspace }>(
-					`/workspaces/${editingWorkspaceId}`,
-					{ method: "PATCH", body: JSON.stringify(payload) },
-				);
-				savedWorkspace = response.workspace;
-			} else {
-				savedWorkspace = await createWorkspace(name, description);
-			}
-			workspaceId = savedWorkspace.id;
-			// A failed local save keeps the dialog open; retrying must not POST again.
-			editingWorkspaceId = workspaceId;
-			originalWorkspaceFields = {
-				name: savedWorkspace.name,
-				description: savedWorkspace.description ?? "",
-			};
-		}
-		if (!workspaceId) return;
-		if (!writeWorkspaceTags(workspaceId, tags)) {
-			setDialogError(workspaceDialogError, TAGS_SAVE_ERROR);
-			return;
-		}
+		const workspace = editingWorkspaceId
+			? (
+					await apiFetch<{ workspace: Workspace }>(
+						`/workspaces/${editingWorkspaceId}`,
+						{ method: "PATCH", body: JSON.stringify(payload) },
+					)
+				).workspace
+			: await createWorkspace(name, description);
 		workspaceDialog?.close();
-		selectedWorkspaceId = workspaceId;
-		if (savedWorkspace) await loadWorkspaces(workspaceId);
-		else refreshWorkspaceTags(workspaceId);
+		selectedWorkspaceId = workspace.id;
+		await loadWorkspaces(workspace.id);
 	} catch (error) {
 		setDialogError(
 			workspaceDialogError,
@@ -987,7 +1083,8 @@ const resetProjectDialog = (): void => {
 };
 
 createProjectButton?.addEventListener("click", () => {
-	if (!currentWorkspace || showArchived) return;
+	if (showArchived || !workspaceActions(currentWorkspace?.role).createProject)
+		return;
 
 	resetProjectDialog();
 	projectDialog?.showModal();
@@ -995,6 +1092,12 @@ createProjectButton?.addEventListener("click", () => {
 });
 
 cancelProjectButton?.addEventListener("click", () => projectDialog?.close());
+
+forkProjectButton?.addEventListener("click", () => {
+	const project = selectedProjectDetail;
+	if (!project || forkProjectButton.disabled) return;
+	showProjectFork(project);
+});
 
 editProjectButton?.addEventListener("click", () => {
 	const project = selectedProjectDetail;
@@ -1064,7 +1167,11 @@ archiveProjectsButton?.addEventListener("click", async () => {
 
 createProjectForm?.addEventListener("submit", async (event) => {
 	event.preventDefault();
-	if (!editingProjectId && (!currentWorkspace || showArchived)) return;
+	if (
+		!editingProjectId &&
+		(showArchived || !workspaceActions(currentWorkspace?.role).createProject)
+	)
+		return;
 
 	const title = projectTitleInput?.value.trim() ?? "";
 	if (!title) {
