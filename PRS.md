@@ -440,3 +440,73 @@ Expose irreversible deletion as a distinct single-project action in the archived
 ### Verification results
 
 All 65 frontend tests and the full 107-test backend suite passed against disposable PostgreSQL with real PDF compilation. The browser build, Biome, and strict TypeScript entrypoint check passed. Chromium with disposable projects verified owner-only archive controls, cancellation, a denied deletion, conflicting archive state, the existing Restore action, duplicate-submit prevention, completed deletion, and survival of an existing fork.
+
+## PR 26 — Versioned application image and publication pipeline
+
+- **Branch** `feature-v1-docker-image` → `main`
+- **Title** `feat: build and publish versioned Docker images`
+- **Predecessor** 25
+
+Package Bun, the compiled browser assets, the existing database schema, and TeX Live with `latexmk` in the application image. Add a GitHub Actions publication pipeline for `ghcr.io/caetanoag/latex-editor`. A release candidate must be testable without advancing the stable update channel.
+
+### Acceptance criteria
+
+- [ ] Build from a clean checkout using the locked dependencies. Ensure frontend assets match their source and keep the running image free of local environment files and credentials. Verify the app and LaTeX compiler run as a non-root user.
+- [ ] Build and verify the image on each advertised architecture. Record the supported architecture list based on those checks.
+- [ ] Publish an identifiable candidate and verify that an unauthenticated Docker client can pull it. Define Git-tag-based exact release image tags such as `1.0.0`. Publish or advance the stable `1.0` tag only after the release checks in PR 28 pass. Keep already published exact versions available for recovery.
+- [ ] Run `bun run check`, the browser build, and a container smoke test against disposable PostgreSQL. Verify the frontend loads and compiles a real LaTeX document to PDF.
+
+### Outside scope
+
+Standalone Compose installation, scheduled updates, and publishing the final GitHub Release before validation.
+
+### Verification results
+
+Pending implementation.
+
+## PR 27 — Standalone Compose installation
+
+- **Branch** `feature-v1-standalone-compose` → `main`
+- **Title** `feat: install LaTeX Editor from a standalone Docker Compose file`
+- **Predecessor** 26
+
+Provide a documented `compose.yaml` that can be copied into an empty directory and started with `docker compose up -d`. Use the prebuilt application image and a pinned PostgreSQL 16 image. Keep the existing source-based development path available.
+
+### Acceptance criteria
+
+- [ ] Install on a supported clean Docker host by copying the Compose file and running the startup command. Verify pulls without registry login, local builds, a source checkout, a `.env` file, or a separately downloaded schema. Document the Docker and Compose versions tested and how to change the application port and bind address.
+- [ ] Bootstrap an empty PostgreSQL database from the packaged `db/schema.sql` with a provisioner that can be retried safely. Wait for successful initialization before the app serves requests. Verify an existing initialized volume is reused without reapplying the schema. Keep the database on the internal network, generate installation-specific database credentials on first run, and retain them across restarts.
+- [ ] Verify app health with PostgreSQL ready, registration, project and file creation, and real PDF compilation. Recreate the containers using the same named volumes and verify the account and project remain usable. Include the literal Compose example and the supported configuration overrides in the installation documentation.
+- [ ] Document backup and restore for installations using the existing source Compose. Exercise the documented migration path with a disposable populated installation and verify data is available in the new stack. Keep this migration separate from clean installation.
+
+### Outside scope
+
+Automatic updates, PostgreSQL major upgrades, and changes to the schema.
+
+### Verification results
+
+Pending implementation.
+
+## PR 28 — Optional automatic patch updates and release validation
+
+- **Branch** `feature-v1-docker-auto-updates` → `main`
+- **Title** `feat: add optional automatic Docker patch updates`
+- **Predecessor** 27
+
+Provide a documented systemd service and timer for supported Linux hosts. The operator opts in after the application is installed. The timer follows the stable `1.0` image tag and updates only the app. The base Compose installation also supports selecting an exact release image and updating manually.
+
+### Acceptance criteria
+
+- [ ] Install, enable, inspect, and disable the timer using the documented procedure. Run the updater against the intended Compose project with the host's Docker CLI. Keep the app and other containers free of a Docker socket mount. Prevent overlapping update runs and record outcomes in the service logs.
+- [ ] Verify that an unchanged image causes no container restart, a registry failure leaves the running release available, and a new compatible patch replaces only the application. Confirm the PostgreSQL container, image, named volumes, and seeded project data remain intact. Test the upgrade with two distinct, testable image versions before rollout.
+- [ ] Check application readiness before reporting success. On a failed rollout, restore the previously running application digest and report the outcome. Exercise recovery using an unhealthy candidate. Document exact-version pinning, the manual update path, and how to recover if the previous digest cannot be restored automatically.
+- [ ] Restrict the stable channel to verified, schema-compatible `1.0.x` patches. Make a schema change or a PostgreSQL version change a separately planned operation. Verify a clean install from the release candidate and an upgrade with existing data, including real PDF compilation and login after the update.
+- [ ] Record the candidate and release image digests, supported platform results, install and recovery outcomes, and any limitations. After the owner publishes `v1.0.0`, confirm the GitHub Release, that its standalone Compose example pulls the public image, and that the `1.0` tag points to the validated release.
+
+### Outside scope
+
+Windows or macOS update automation, a containerized updater, and database upgrades.
+
+### Verification results
+
+Pending implementation.

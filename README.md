@@ -28,9 +28,13 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 - **PDF preview:** the editor shows the project's main file and compiles it from any open file. Unsaved changes to the open file are saved before compiling. The latest successful PDF remains available to preview and download while you fix a compiler error.
 - **Controle de acesso na API:** o dono tem acesso total; papéis de membro e a visibilidade do projeto definem quem pode ler ou editar. A triagem de acesso acontece no backend.
 
-### O que ainda não está implementado
+### Distribuição planejada para a v1.0.0
 
-Real-time collaborative editing is outside the current roadmap.
+A v1.0.0 planeja uma imagem pública no GitHub Container Registry e um `compose.yaml` independente, com PostgreSQL persistente. A instalação planejada exige apenas o arquivo Compose e um host com Docker e Compose. No Linux, um timer opcional do systemd aplicará patches estáveis da série `1.0.x` somente na aplicação.
+
+O [roadmap da v1.0.0](ROADMAP.md#planned-phase--v100-docker-distribution) detalha a publicação da imagem, a instalação e os testes de atualização e recuperação. Para instalar a versão atual, siga o [guia com Docker a partir do código-fonte](#rodando-com-docker-a-partir-do-código-fonte).
+
+A edição colaborativa em tempo real está fora do roadmap atual.
 
 ## Stack
 
@@ -106,12 +110,15 @@ O servidor também lê `PORT` (padrão `3000`) para a porta em que escuta. Rodan
 
 No Docker Compose, `POSTGRES_HOST`, `POSTGRES_PORT` e a porta interna do app são fixos (`postgres`, `5432` e `3000`). O valor de `COMPILE_TIMEOUT_MS` definido no `.env` é repassado ao contêiner; se ausente, o padrão é 15 s.
 
-## Rodando com Docker (recomendado)
+## Rodando com Docker a partir do código-fonte
+
+Na raiz do repositório clonado, inicie a aplicação e o PostgreSQL.
 
 ```bash
-cp .env.example .env
-docker compose up -d
+docker compose up -d --build
 ```
+
+O Compose atual constrói a imagem localmente usando o [Dockerfile](Dockerfile). Use o [arquivo de exemplo](.env.example) se quiser ajustar as portas ou as credenciais antes de iniciar.
 
 A aplicação fica em `http://localhost:3000` (ou na porta definida em `APP_PORT`). Na primeira inicialização, o Postgres aplica `db/schema.sql` automaticamente; o volume `postgres_data` preserva os dados entre reinícios.
 
@@ -139,8 +146,8 @@ Sempre que alterar algo em `src/public/`, rode `bun run build` novamente. O resu
 1. Acesse a página de login (`/`) e crie uma conta em [Registrar](public/html/register.html).
 2. No dashboard, crie um workspace e selecione-o na barra lateral.
 3. Crie um projeto dentro do workspace e abra-o pelo link na tabela de projetos.
-4. No editor, crie um arquivo `/main.tex`, marque-o como principal e escreva o documento.
-5. Clique em compilar para gerar o PDF e acompanhar o log em caso de erro.
+4. O projeto já vem com `/main.tex` marcado como arquivo principal. Abra-o no editor e escreva o documento.
+5. Clique em **Compile PDF** para gerar o PDF. O editor mostra o log quando a compilação falha.
 
 When the app detects an expired or revoked session, it opens the login page. After signing in, the browser returns to the protected page recorded in `next` if the destination is a valid local page. The API requires a Bearer token for protected routes.
 
