@@ -1,6 +1,6 @@
 # LaTeX Editor
 
-Editor de LaTeX self-hosted e open-source. A aplicação roda em um único servidor, expõe a interface e a API HTTP e guarda tudo no PostgreSQL. Basta acessar o endereço do servidor no navegador — não é preciso instalar nada nas máquinas dos usuários. A compilação dos documentos é feita no servidor com `latexmk`, e o PDF resultante aparece direto no editor.
+Editor LaTeX de código aberto para hospedar no seu próprio servidor. A aplicação roda em um único servidor, expõe a interface e a API HTTP e guarda tudo no PostgreSQL. Basta acessar o endereço do servidor no navegador — não é preciso instalar nada nas máquinas dos usuários. A compilação dos documentos é feita no servidor com `latexmk`, e o PDF resultante aparece direto no editor.
 
 Licença: AGPL-3.0-only (declarada em `package.json`).
 
@@ -9,54 +9,54 @@ Licença: AGPL-3.0-only (declarada em `package.json`).
 ### O que já funciona
 
 - **Contas e sessões:** cadastro, login, logout, consulta ao usuário atual (`/auth/me`), lista e revogação de sessões, logout de todos os dispositivos e exclusão da conta protegida por senha. O token é enviado no cabeçalho `Authorization: Bearer <token>` e armazenado no `localStorage` do navegador.
-- **Workspaces e projetos:** criação, edição e exclusão lógica (soft delete) de workspaces e projetos. Projetos têm título, descrição e visibilidade (`private`, `workspace` ou `public`). Projetos arquivados podem ser restaurados.
-- **Project tags:** active and archived projects display their saved tags. Open **Tags** on an active project to view them. Owners can add or remove tags and select **Save** to apply changes. Project tags are shared through the API.
-- **Project actions:** the default API role matrix grants project metadata updates, archiving, and restoration to project owners. When a selection includes projects owned by different users, the archive confirmation shows how many projects will be skipped. The dashboard refreshes the list and reports failed requests after the batch.
-- **Workspace tags:** select a workspace and open **Tags** to view its shared tags. Owners and admins can add, remove, or clear the set and select **Save** to publish it. To reuse tags saved in this browser by an older version, review the local list, select the tags to add to the draft, and save the resulting shared set. The local list remains available after import.
-- **Workspace invitations:** open **Invitations** in a selected workspace to invite an admin, renew a link, or revoke a pending invitation. Copy the link when it appears. Recipients can open the link or accept from **Account → Workspace invitations** while signed in with the invited email.
-- **Workspace members:** select a workspace and open **Members** to see active members and their roles. Owners can promote eligible members to admin and transfer ownership to an active member. The former owner becomes an admin. Owners and admins can remove eligible members.
-- **All projects:** browse projects you can access across workspaces, including public projects and projects shared with your account. Use **Archived** to switch the current list. Select a workspace to filter the list or create a project.
-- **Permanent project deletion:** owners can open **Archived**, choose **Delete permanently** for an archived project, and confirm removal of its files and history. **Archive** and **Restore** remain available for reversible changes. Existing forks retain their content.
-- **Forks:** select a single active project and choose **Fork**. Eligible members can make a private copy in a workspace where they can create projects. The editor opens the new project with the source's current files, main file, and tags.
-- **Direct project sharing:** owners can select **Share** on an active project and enter the recipient's **Account ID** from their Account page. Choose a role and optional expiration. The recipient can find the project under **All projects**, including a private project in a workspace they haven't joined. Owners can update or revoke access from the same dialog.
-- **Owner profiles:** select an owner in the project list to see their username, display name, biography, account creation date, and last login when available. Edit your display name and biography in **Account → Profile**. Clearing the biography removes it from your public profile.
-- **Editor de arquivos:** árvore de arquivos por caminho (`/main.tex`, `capitulos/intro.tex`, etc.), criação e exclusão de arquivos, definição do arquivo principal, edição com destaque de sintaxe LaTeX, autocomplete de comandos e trechos (snippets) com tab stops.
-- **File limits and unsaved edits:** use an absolute path such as `/sections/intro.tex` with up to 255 characters. Files can contain up to 500,000 characters. The editor warns before discarding unsaved changes and keeps the current draft open when creating another file. If the project has no main file, select a replacement and choose **Set as main**.
+- **Espaços de trabalho e projetos:** criação, edição e exclusão lógica de espaços de trabalho e projetos. Projetos têm título, descrição e visibilidade (`private`, `workspace` ou `public`). Projetos arquivados podem ser restaurados.
+- **Etiquetas de projeto:** projetos ativos e arquivados exibem as etiquetas salvas. Em um projeto ativo, abra **Tags** para consultá-las. Proprietários podem adicionar ou remover etiquetas e clicar em **Save** para aplicar as alterações. A API compartilha as etiquetas entre os usuários do projeto.
+- **Ações de projeto:** pelas permissões padrão, o proprietário pode alterar os dados do projeto, arquivá-lo e restaurá-lo. Se a seleção incluir projetos de outros proprietários, a confirmação informa quantos serão ignorados. O painel atualiza a lista e mostra as falhas após a operação.
+- **Etiquetas de espaços de trabalho:** selecione um espaço de trabalho e abra **Tags** para consultar as etiquetas compartilhadas. Proprietários e administradores podem adicionar, remover ou limpar as etiquetas e clicar em **Save** para publicá-las. Para aproveitar etiquetas de uma versão anterior salvas no navegador, revise a lista local, selecione as etiquetas a incluir no rascunho e salve o conjunto compartilhado. A lista local continua disponível após a importação.
+- **Convites para espaços de trabalho:** abra **Invitations** no espaço de trabalho selecionado para convidar um administrador, renovar um link ou revogar um convite pendente. Copie o link quando ele aparecer. O destinatário pode abrir o link ou aceitar o convite em **Account → Workspace invitations**, usando a conta com o e-mail convidado.
+- **Membros de espaço de trabalho:** selecione um espaço de trabalho e abra **Members** para ver os membros ativos e seus papéis. O proprietário pode promover membros elegíveis a administradores e transferir a propriedade a um membro ativo. O antigo proprietário passa a administrador. Proprietários e administradores podem remover membros elegíveis.
+- **Todos os projetos:** use **All projects** para acessar projetos de diferentes espaços de trabalho, incluindo projetos públicos e projetos compartilhados com sua conta. Use **Archived** para alternar para os arquivados. Selecione um espaço de trabalho para filtrar a lista ou criar um projeto.
+- **Exclusão permanente de projetos:** o proprietário pode abrir **Archived**, escolher **Delete permanently** no projeto arquivado e confirmar a remoção dos arquivos e do histórico. **Archive** e **Restore** permitem arquivar e restaurar projetos. Cópias feitas com **Fork** preservam seu conteúdo.
+- **Cópias de projetos:** selecione um único projeto ativo e clique em **Fork**. Membros com permissão podem criar uma cópia privada em um espaço de trabalho no qual possam criar projetos. O editor abre o novo projeto com os arquivos atuais, o arquivo principal e as etiquetas da origem.
+- **Compartilhamento direto:** o proprietário pode selecionar **Share** em um projeto ativo e informar o **Account ID** exibido na página da conta do destinatário. Escolha o papel e, se quiser, um prazo de acesso. O projeto aparece em **All projects** para o destinatário, inclusive se for privado e estiver em um espaço de trabalho do qual ele não faz parte. O proprietário pode alterar ou revogar o acesso na mesma janela.
+- **Perfis de proprietários:** selecione um proprietário na lista de projetos para ver nome de usuário, nome de exibição, biografia, data de criação da conta e último acesso, quando disponível. Edite seu nome de exibição e sua biografia em **Account → Profile**. Limpar a biografia a remove do perfil público.
+- **Editor de arquivos:** árvore de arquivos por caminho (`/main.tex`, `capitulos/intro.tex`, etc.), criação e exclusão de arquivos, definição do arquivo principal, edição com destaque de sintaxe LaTeX, preenchimento automático de comandos e trechos com pontos de navegação pela tecla Tab.
+- **Limites e alterações em arquivos:** use um caminho absoluto de até 255 caracteres, como `/sections/intro.tex`. Cada arquivo suporta até 500.000 caracteres. O editor avisa antes de descartar alterações e mantém o rascunho aberto ao criar outro arquivo. Se o projeto estiver sem arquivo principal, selecione um arquivo e clique em **Set as main**.
 - **Compilação para PDF:** todos os arquivos do projeto são copiados para um diretório temporário e compilados com `latexmk`. A resposta é o PDF ou o log de erro; compilações que excedem o timeout retornam HTTP 504.
-- **File history:** open **History** for the current file to inspect and restore its revisions. **Save version** saves the draft with an optional note. During the ten-minute interval or when the content matches the latest revision, the file can be saved without a new revision. Restoring different saved content records a new revision.
-- **Project comments:** open **Comments** in the editor to start or read a thread on the project, open file, or current line. Eligible members can reply and resolve or reopen a thread. Resolved discussions remain visible. Line anchors refer to the line number at the time of posting.
-- **PDF preview:** the editor shows the project's main file and compiles it from any open file. Unsaved changes to the open file are saved before compiling. The latest successful PDF remains available to preview and download while you fix a compiler error.
-- **Controle de acesso na API:** o dono tem acesso total; papéis de membro e a visibilidade do projeto definem quem pode ler ou editar. A triagem de acesso acontece no backend.
+- **Histórico de arquivos:** abra **History** para consultar e restaurar versões do arquivo atual. **Save version** salva o rascunho com uma nota opcional. Durante o intervalo de dez minutos, ou se o conteúdo for igual ao da última versão, é possível salvar o arquivo sem criar uma nova versão. Restaurar um conteúdo diferente do arquivo salvo registra uma nova versão.
+- **Comentários de projeto:** abra **Comments** no editor para iniciar ou ler uma discussão sobre o projeto, o arquivo aberto ou a linha atual. Membros com permissão podem responder, resolver e reabrir discussões. As discussões resolvidas continuam visíveis. As referências de linha registram o número da linha no momento do comentário.
+- **Prévia de PDF:** o editor indica o arquivo principal e pode compilá-lo mesmo com outro arquivo aberto. Antes de compilar, salva as alterações do arquivo aberto. O último PDF gerado com sucesso fica disponível para consulta e download enquanto você corrige um erro de compilação.
+- **Controle de acesso na API:** o proprietário tem acesso total; papéis de membro e a visibilidade do projeto definem quem pode ler ou editar. O servidor verifica o acesso.
 
 ### Distribuição planejada para a v1.0.0
 
-A v1.0.0 planeja uma imagem pública no GitHub Container Registry e um `compose.yaml` independente, com PostgreSQL persistente. A instalação planejada exige apenas o arquivo Compose e um host com Docker e Compose. No Linux, um timer opcional do systemd aplicará patches estáveis da série `1.0.x` somente na aplicação.
+O plano da v1.0.0 prevê uma imagem pública no GitHub Container Registry e um `compose.yaml` independente, com PostgreSQL persistente. A instalação planejada exige apenas o arquivo Compose e um host com Docker e Compose. No Linux, um temporizador opcional do systemd aplicará correções estáveis da série `1.0.x` somente na aplicação.
 
-O [roadmap da v1.0.0](ROADMAP.md#planned-phase--v100-docker-distribution) detalha a publicação da imagem, a instalação e os testes de atualização e recuperação. Para instalar a versão atual, siga o [guia com Docker a partir do código-fonte](#rodando-com-docker-a-partir-do-código-fonte).
+O [roadmap da v1.0.0](ROADMAP.md#fase-planejada--distribuição-docker-da-v100) detalha a publicação da imagem, a instalação e os testes de atualização e recuperação. Para instalar a versão atual, siga o [guia com Docker a partir do código-fonte](#rodando-com-docker-a-partir-do-código-fonte).
 
 A edição colaborativa em tempo real está fora do roadmap atual.
 
-## Stack
+## Tecnologias
 
 | Camada     | Tecnologia                                                                |
 | ---------- | ------------------------------------------------------------------------- |
-| Backend    | Bun, TypeScript, Express 5, Zod (validação) e `pg`                        |
-| Frontend   | HTML, CSS e TypeScript compilado para JavaScript, sem framework           |
+| Servidor    | Bun, TypeScript, Express 5, Zod (validação) e `pg`                        |
+| Interface   | HTML, CSS e TypeScript compilado para JavaScript, sem framework           |
 | Banco      | PostgreSQL (schema em `db/schema.sql`)                                    |
 | Compilação | `latexmk` + TeX Live no servidor                                          |
-| Build/dev  | Bun (`dev/build.ts` gera `public/js/`; `dev/serve.ts` serve a UI isolada) |
-| Container  | Docker + Docker Compose                                                   |
+| Compilação e desenvolvimento | Bun (`dev/build.ts` gera `public/js/`; `dev/serve.ts` serve a interface isolada) |
+| Contêiner  | Docker + Docker Compose                                                   |
 
 ## Estrutura do repositório
 
 ```text
 src/server/                 API (Express)
-  app.ts                    middlewares e montagem das rotas
-  server.ts                 listener, /health e limpeza de sessões
-  modules/<feature>/        routes, service, repository, schemas (Zod) e index
+  app.ts                    intermediários e montagem das rotas
+  server.ts                 servidor HTTP, /health e limpeza de sessões
+  modules/<feature>/        rotas, serviços, repositórios, esquemas (Zod) e índice
   test/                     testes com bun:test
 src/public/                 TypeScript do navegador (uma entrada por arquivo)
-  main.ts                   entrypoint compartilhado carregado pelas páginas
+  main.ts                   ponto de entrada compartilhado pelas páginas
   dashboard.ts, editor.ts, account.ts, auth.*.ts
 public/                     raiz estática servida pelo Express
   index.html                login
@@ -66,7 +66,7 @@ public/                     raiz estática servida pelo Express
 db/schema.sql               schema de referência do PostgreSQL
 db/seed.sql                 dados de exemplo opcionais
 docs/database/              decisões e consultas de referência
-dev/build.ts                build do frontend
+dev/build.ts                compilação do código do navegador
 dev/serve.ts                servidor estático apenas para a UI
 docker-compose.yaml         app + Postgres
 Dockerfile                  imagem com Bun e TeX Live
@@ -134,7 +134,7 @@ docker compose down --volumes # parar e apagar o volume do banco
 bun install                  # instalar dependências
 # Configure .env com POSTGRES_HOST=localhost e os dados do seu Postgres.
 bun run build                # gera public/js/ a partir de src/public/
-bun run dev                  # servidor com watch (ou: bun run start)
+bun run dev                  # servidor com recarregamento automático (ou: bun run start)
 ```
 
 Acesse `http://localhost:3000` (ou a porta definida em `PORT`). O Express serve os arquivos estáticos de `public/` e as rotas da API no mesmo processo.
@@ -144,14 +144,14 @@ Sempre que alterar algo em `src/public/`, rode `bun run build` novamente. O resu
 ## Primeiro uso
 
 1. Acesse a página de login (`/`) e crie uma conta em [Registrar](public/html/register.html).
-2. No dashboard, crie um workspace e selecione-o na barra lateral.
-3. Crie um projeto dentro do workspace e abra-o pelo link na tabela de projetos.
+2. No painel, crie um espaço de trabalho e selecione-o na barra lateral.
+3. Crie um projeto dentro do espaço de trabalho e abra-o pelo link na tabela de projetos.
 4. O projeto já vem com `/main.tex` marcado como arquivo principal. Abra-o no editor e escreva o documento.
 5. Clique em **Compile PDF** para gerar o PDF. O editor mostra o log quando a compilação falha.
 
-When the app detects an expired or revoked session, it opens the login page. After signing in, the browser returns to the protected page recorded in `next` if the destination is a valid local page. The API requires a Bearer token for protected routes.
+Quando a sessão expira ou é revogada, o aplicativo abre a página de login. Após entrar, o navegador retorna à página protegida indicada em `next`, desde que ela seja uma página local válida. A API exige um token Bearer nas rotas protegidas.
 
-On the [account page](public/html/account.html), use **Retry loading account** if the profile or session list fails to load. Entering the wrong password during account deletion leaves your current session active.
+Na [página da conta](public/html/account.html), use **Retry loading account** se o perfil ou a lista de sessões não carregar. Se você informar a senha errada ao excluir a conta, a sessão atual permanece ativa.
 
 <img src="assets/editor.png" alt="Visão do editor de LaTeX">
 
@@ -162,75 +162,75 @@ Em geral as rotas retornam JSON; logout e exclusões respondem `204` sem corpo, 
 | Grupo        | Rotas                                                                                                                                                                              |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Autenticação | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `POST /auth/logout-all`, `DELETE /auth/account` |
-| User profiles | `GET /users/:id`, `PATCH /users/me/profile` |
-| Workspaces   | `GET /workspaces`, `POST /workspaces`, `GET /workspaces/:id`, `PATCH /workspaces/:id`, `DELETE /workspaces/:id`                                                                    |
-| Workspace members | `GET /workspaces/:id/members`, `PATCH /workspaces/:id/members/:userId`, `DELETE /workspaces/:id/members/:userId` |
-| Workspace invitations | `GET/POST /workspaces/:id/invitations`, `DELETE /workspaces/:id/invitations/:invitationId` |
-| Invitation lookup and acceptance | `GET /invite/:token`, `POST /invite/:token/accept`, `GET /users/me/invitations`, `POST /users/me/invitations/:invitationId/accept` |
+| Perfis de usuário | `GET /users/:id`, `PATCH /users/me/profile` |
+| Espaços de trabalho | `GET /workspaces`, `POST /workspaces`, `GET /workspaces/:id`, `PATCH /workspaces/:id`, `DELETE /workspaces/:id`                                                                    |
+| Membros de espaço de trabalho | `GET /workspaces/:id/members`, `PATCH /workspaces/:id/members/:userId`, `DELETE /workspaces/:id/members/:userId` |
+| Convites de espaço de trabalho | `GET/POST /workspaces/:id/invitations`, `DELETE /workspaces/:id/invitations/:invitationId` |
+| Consulta e aceitação de convites | `GET /invite/:token`, `POST /invite/:token/accept`, `GET /users/me/invitations`, `POST /users/me/invitations/:invitationId/accept` |
 | Projetos     | `GET /projects`, `POST /projects`, `GET /projects/:id`, `PATCH /projects/:id`, `DELETE /projects/:id`, `POST /projects/:id/restore`                                                |
-| Project forks and permanent deletion | `POST /projects/:id/fork`, `DELETE /projects/:id/permanent` |
-| Project tags | `GET /projects/:id/tags`, `PUT /projects/:id/tags` |
-| Workspace tags | `GET /workspaces/:id/tags`, `PUT /workspaces/:id/tags` |
-| Project members | `GET/POST /projects/:id/members`, `PATCH/DELETE /projects/:id/members/:userId` |
-| Project comments | `GET/POST /projects/:id/comments`, `PATCH/DELETE /projects/:id/comments/:commentId`, `PATCH /projects/:id/comments/:commentId/resolution` |
+| Cópia e exclusão permanente | `POST /projects/:id/fork`, `DELETE /projects/:id/permanent` |
+| Etiquetas de projeto | `GET /projects/:id/tags`, `PUT /projects/:id/tags` |
+| Etiquetas de espaço de trabalho | `GET /workspaces/:id/tags`, `PUT /workspaces/:id/tags` |
+| Membros de projeto | `GET/POST /projects/:id/members`, `PATCH/DELETE /projects/:id/members/:userId` |
+| Comentários de projeto | `GET/POST /projects/:id/comments`, `PATCH/DELETE /projects/:id/comments/:commentId`, `PATCH /projects/:id/comments/:commentId/resolution` |
 | Arquivos     | `GET/POST /projects/:projectId/files`, `GET/PUT/DELETE /files/:id`, `PATCH /files/:id/main`                                                                                        |
-| File history | `GET/POST /files/:id/versions`, `GET /files/:id/versions/:versionId`, `POST /files/:id/versions/:versionId/restore` |
+| Histórico de arquivos | `GET/POST /files/:id/versions`, `GET /files/:id/versions/:versionId`, `POST /files/:id/versions/:versionId/restore` |
 | Compilação   | `POST /files/:id/compile`                                                                                                                                                          |
 
 `GET /projects` aceita `workspaceId` e `archived=true` para listar projetos arquivados. `GET /health` serve para checar se a API está viva.
 
-Authenticated users can read public profile fields through `GET /users/:id`. The response includes `display_name` and `bio` alongside the account's ID, username, creation date, and last login. Accounts without a profile use their username as the display name and return a null bio.
+Usuários autenticados podem consultar os campos públicos do perfil em `GET /users/:id`. A resposta inclui `display_name` e `bio`, além do ID da conta, do nome de usuário, da data de criação e do último acesso. Contas sem perfil usam o nome de usuário como nome de exibição e retornam `null` na biografia.
 
-Update your own profile through `PATCH /users/me/profile` with `{ "displayName": "Ada Lovelace", "bio": "A short biography." }`. Send either field to update it independently. Display names are trimmed and limited to 100 characters. Send `"bio": null` to clear the bio. The first save creates a profile if needed.
+Atualize seu perfil em `PATCH /users/me/profile` com `{ "displayName": "Ada Lovelace", "bio": "A short biography." }`. Cada campo pode ser atualizado separadamente. O servidor remove os espaços das extremidades do nome de exibição e limita o resultado a 100 caracteres. Envie `"bio": null` para limpar a biografia. O primeiro salvamento cria o perfil, se necessário.
 
-The API checks the database role and permission grants for workspace and project operations. In the default matrix, workspace owners and admins can edit the workspace and create projects. Workspace deletion requires the owner role. Project editors can create files, save content, and set the main file. Project owners can also edit project metadata, replace project tags, archive or restore the project, and delete files.
+A API verifica os papéis e as permissões no banco para cada operação de espaço de trabalho ou projeto. Pelas regras padrão, proprietários e administradores podem editar o espaço de trabalho e criar projetos. Excluir o espaço de trabalho exige o papel de proprietário. Editores de projeto podem criar arquivos, salvar conteúdo e definir o arquivo principal. Proprietários de projeto também podem alterar dados e etiquetas do projeto, arquivar, restaurar e excluir arquivos.
 
-Public projects allow authenticated users to read and compile. Workspace-visible projects extend that access to workspace members. Project membership grants apply until their expiration. Deleting a workspace hides its active and archived projects, files, and tags and prevents compilation. The dashboard and editor guide controls by the default roles. Custom permission grants can differ from those roles, and the API checks each action.
+Usuários autenticados podem ler e compilar projetos públicos. Projetos com visibilidade de espaço de trabalho permitem essas operações aos membros do espaço de trabalho. O acesso concedido diretamente ao projeto vale até expirar. Excluir um espaço de trabalho oculta seus projetos ativos e arquivados, arquivos e etiquetas, e impede a compilação. O painel e o editor exibem controles com base nos papéis padrão. Permissões personalizadas podem divergir dessas regras e a API verifica cada ação.
 
-Workspace members can list active accounts in their workspace. The response contains `{ members }`, with `user_id`, `username`, `role`, and `joined_at` for each member. To change another member's role, send `{ "role": "<workspace role>" }` in a PATCH request. A successful update returns `{ member }`, and a successful removal returns `204`. The API checks `workspace.member.update_role` and `workspace.member.remove` for the corresponding operation.
+Membros podem listar as contas ativas do espaço de trabalho. A resposta contém `{ members }`, com `user_id`, `username`, `role` e `joined_at` para cada membro. Para alterar o papel de outro membro, envie `{ "role": "<workspace role>" }` em uma requisição PATCH. Uma alteração bem-sucedida retorna `{ member }`, e uma remoção retorna `204`. A API verifica `workspace.member.update_role` e `workspace.member.remove` para as operações correspondentes.
 
-The current owner transfers ownership by setting an active member's role to `owner`. The same transaction changes the previous owner's role to `admin`. The workspace's `owner_id` continues to identify its creator. Attempts to demote or remove the current owner directly return `409`.
+O proprietário atual transfere a propriedade atribuindo `owner` a um membro ativo. Na mesma transação, o proprietário anterior passa a `admin`. O campo `owner_id` do espaço de trabalho continua identificando quem o criou. Tentar rebaixar ou remover diretamente o proprietário atual retorna `409`.
 
-Workspace invitation management requires `workspace.member.invite`. Send `{ "email": "guest@example.com", "role": "admin" }` to create an invitation. The `201` response contains `{ invitation, inviteUrl }`. The relative `inviteUrl` is returned once, and the invitation expires after seven days. Creating another invitation for the same workspace and email replaces any pending one. The management list includes accepted and expired invitations, and only pending invitations can be revoked.
+Gerenciar convites de espaço de trabalho exige `workspace.member.invite`. Envie `{ "email": "guest@example.com", "role": "admin" }` para criar um convite. A resposta `201` contém `{ invitation, inviteUrl }`. A API retorna a URL relativa `inviteUrl` uma única vez e o convite expira em sete dias. Criar outro convite para o mesmo espaço de trabalho e e-mail substitui o convite pendente. A lista de gerenciamento inclui convites aceitos e expirados. Convites pendentes podem ser revogados.
 
-Anyone with a valid link can read the workspace name, offered role, and expiration. Signing in with the invited email lets the recipient accept through `POST /invite/:token/accept` or use their account's pending invitation list to accept by ID. Existing members keep their current role. The sender can share the returned link directly with the recipient.
+Qualquer pessoa com um link válido pode consultar o nome do espaço de trabalho, o papel oferecido e a data de expiração. O destinatário pode usar o e-mail convidado para entrar e aceitar pelo endpoint `POST /invite/:token/accept` ou pela lista de convites pendentes da conta, usando o ID. Membros existentes mantêm o papel atual. Quem criou o convite pode compartilhar o link diretamente com o destinatário.
 
-Project owners with `project.member.manage` can share a project directly with an existing account. Send `{ "userId": "42", "role": "editor", "expiresAt": "2030-01-01T12:00:00Z" }` to grant access. Roles are `editor`, `commenter`, and `reader`. The optional `expiresAt` accepts a future ISO 8601 timestamp. A direct grant works for a private project without requiring membership in the project's workspace.
+Proprietários com `project.member.manage` podem compartilhar um projeto diretamente com uma conta existente. Envie `{ "userId": "42", "role": "editor", "expiresAt": "2030-01-01T12:00:00Z" }` para conceder acesso. Os papéis são `editor`, `commenter` e `reader`. O campo opcional `expiresAt` aceita uma data futura em ISO 8601. A concessão direta funciona em projetos privados mesmo para contas de fora do espaço de trabalho.
 
-The list returns `{ members }`, including expired grants. A grant or update returns `{ member }`. Removal returns `204`. Send a new `role`, a new `expiresAt`, or both to update a grant. Omit `expiresAt` in an update to retain the current expiration, or send `null` to grant indefinite access. The project owner membership is protected.
+A lista retorna `{ members }`, incluindo concessões expiradas. Conceder ou atualizar acesso retorna `{ member }`. Remover acesso retorna `204`. Envie um novo `role`, um novo `expiresAt` ou ambos para atualizar a concessão. Em uma atualização, omita `expiresAt` para manter o prazo atual ou envie `null` para conceder acesso por tempo indeterminado. O vínculo do proprietário é protegido.
 
-Fork a project through `POST /projects/:id/fork` with `{ "workspaceId": "42" }`. The source requires `project.fork` and the destination requires `workspace.project.create`. The caller owns the private fork. It copies the current files, main file, and project tags, and records the source in `forked_from_id`. Other memberships, comments, and revisions stay with the source.
+Crie uma cópia com `POST /projects/:id/fork` e envie `{ "workspaceId": "42" }`. A operação exige `project.fork` no projeto de origem e `workspace.project.create` no destino. O solicitante se torna proprietário da cópia privada. A operação copia os arquivos atuais, o arquivo principal e as etiquetas, e grava o projeto de origem em `forked_from_id`. Os demais vínculos, comentários e versões ficam no projeto de origem.
 
-`DELETE /projects/:id` archives a project. To permanently delete an archived project, its owner must have `project.delete` and send `{ "confirm": true }` to `DELETE /projects/:id/permanent`. Existing forks retain their content, and their source reference becomes null.
+A rota `DELETE /projects/:id` arquiva um projeto. Para excluir permanentemente um projeto arquivado, o proprietário precisa da permissão `project.delete` e deve enviar `{ "confirm": true }` para `DELETE /projects/:id/permanent`. As cópias existentes preservam seu conteúdo e passam a ter `null` na referência ao projeto de origem.
 
-Authenticated users with project read access can list comments, including resolved threads. Creating a comment requires `project.comment`. Send `{ "content": "Review this section", "fileId": "42", "lineNumber": 3 }` to anchor a new thread to a file and line. Omit the line for a file-level thread and omit both anchor fields for a project-level thread. Replies use `parentId` and inherit the parent's anchor.
+Usuários autenticados com acesso de leitura ao projeto podem listar comentários, incluindo discussões resolvidas. Criar um comentário exige `project.comment`. Envie `{ "content": "Review this section", "fileId": "42", "lineNumber": 3 }` para vincular uma nova discussão a um arquivo e uma linha. Omita a linha para vincular a discussão ao arquivo inteiro. Omita os dois campos para associá-la ao projeto. Respostas usam `parentId` e herdam a referência do comentário original.
 
-Authors with active project access can edit their own comment's `content`. The author or project owner can delete a comment and its replies. Resolve or reopen a thread through its root comment ID with `{ "resolved": true }` or `{ "resolved": false }`. This requires `project.comment.resolve`.
+Autores com acesso ativo ao projeto podem editar o `content` dos próprios comentários. O autor ou o proprietário do projeto pode excluir um comentário e suas respostas. Use o ID do primeiro comentário da discussão e envie `{ "resolved": true }` para resolvê-la ou `{ "resolved": false }` para reabri-la. A operação exige `project.comment.resolve`.
 
-File history reads require `project.file.read`. Listing returns revision metadata, and reading one revision includes its content. Saving and restoring require `project.file.write`. Send `{ "fileContent": "...", "message": "Optional note" }` to `POST /files/:id/versions`. It saves the content and records a revision if the latest revision differs and is at least ten minutes old. The first request records an initial revision. The response contains `{ file, version }` with status `201` for a new revision or `200` with a null version for a save only.
+Consultar o histórico de arquivos exige `project.file.read`. A listagem retorna os metadados das versões, e a consulta individual inclui o conteúdo. Salvar e restaurar exigem `project.file.write`. Envie `{ "fileContent": "...", "message": "Optional note" }` para `POST /files/:id/versions`. A operação salva o conteúdo e registra uma versão se ele diferir da última versão e tiverem passado pelo menos dez minutos. A primeira requisição registra a versão inicial. A resposta contém `{ file, version }` com `201` quando uma nova versão é criada ou `200` com `version: null` quando o arquivo apenas é salvo.
 
-Restoring a revision records the change immediately if the saved file differs from the selected revision, including when unsnapshotted edits are undone. Restoring identical content returns a null version. Call the snapshot endpoint to record revisions.
+A restauração registra a alteração imediatamente se o conteúdo salvo for diferente da versão selecionada, inclusive quando desfaz edições salvas sem uma nova versão. Restaurar conteúdo idêntico retorna `version: null`. Para registrar versões, use o endpoint de criação de versões.
 
-Workspace members can read tags through `GET /workspaces/:id/tags`. Replacing tags through `PUT /workspaces/:id/tags` requires `workspace.update` and accepts the project tag format `{ "tags": [{ "title": "Documentation" }] }`. Send `{ "tags": [] }` to clear the workspace's tags. The response contains `{ tags }` with each tag's `id`, `title`, and `description`. Tags shared with other workspaces or projects remain available there.
+Membros do espaço de trabalho podem consultar etiquetas em `GET /workspaces/:id/tags`. Substituí-las em `PUT /workspaces/:id/tags` exige `workspace.update` e aceita o mesmo formato das etiquetas de projeto, como `{ "tags": [{ "title": "Documentation" }] }`. Envie `{ "tags": [] }` para limpar as etiquetas do espaço de trabalho. A resposta contém `{ tags }`, com `id`, `title` e `description` para cada tag. As etiquetas compartilhadas com outros espaços de trabalho ou projetos continuam disponíveis nesses locais.
 
 ## Desenvolvimento
 
 | Comando          | Finalidade                                             |
 | ---------------- | ------------------------------------------------------ |
 | `bun install`    | instalar dependências                                  |
-| `bun run dev`    | API com watch, reinicia ao alterar arquivos            |
-| `bun run start`  | API sem watch                                          |
-| `bun run build`  | compilar o frontend para `public/js/`                  |
+| `bun run dev`    | reiniciar a API ao alterar arquivos            |
+| `bun run start`  | iniciar a API                                          |
+| `bun run build`  | compilar o interface para `public/js/`                  |
 | `bun run serve`  | servidor estático da UI (sem API)                      |
 | `bun run test`   | testes; os de integração exigem API e Postgres rodando |
-| `bun run check`  | lint, checagem de formatação e ordem de imports        |
+| `bun run check`  | verificar estilo, formatação e ordem das importações        |
 | `bun run format` | aplicar formatação                                     |
 
 Os scripts `dev`, `start`, `build`, `serve`, `test`, `check` e `format` estão em `package.json`. Não há script `typecheck` nem `tsconfig.json`. Antes de commitar, rode `bun run check` e, se houver alterações em `src/`, `bun run build`.
 
 ## Banco de dados
 
-`db/schema.sql` é a fonte da verdade: cria tabelas, papéis/permissões, workspaces, projetos, arquivos, sessões e dados iniciais de permissões. O Compose monta esse arquivo na pasta de inicialização do Postgres, então ele é aplicado apenas quando o volume está vazio. `db/seed.sql` é dados de exemplo opcionais, não aplicados automaticamente.
+`db/schema.sql` é a fonte da verdade: cria tabelas, papéis/permissões, espaços de trabalho, projetos, arquivos, sessões e dados iniciais de permissões. O Compose monta esse arquivo na pasta de inicialização do Postgres, então ele é aplicado apenas quando o volume está vazio. `db/seed.sql` é dados de exemplo opcionais, não aplicados automaticamente.
 
 - [Decisões de arquitetura do banco](docs/database/SCHEMA.md)
 - [Consultas de referência](docs/database/QUERIES.md)
