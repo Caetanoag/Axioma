@@ -60,6 +60,14 @@ docker exec "$app" bun -e '
     }
     if (!page?.ok || !(await page.text()).includes("js/main.js"))
         throw new Error("Application page does not load the browser bundle.");
+    for (const path of [
+        "/", "/html/register.html", "/html/dashboard.html",
+        "/html/account.html", "/html/editor.html", "/html/invite.html",
+    ]) {
+        const response = await fetch(root + path);
+        if (!response.ok || !(await response.text()).includes("<title>Axioma |"))
+            throw new Error(`Axioma page title missing at ${path}.`);
+    }
     const script = await fetch(root + "/js/main.js");
     if (!script.ok || !(await script.text()).trim())
         throw new Error("Browser bundle is missing or empty.");
